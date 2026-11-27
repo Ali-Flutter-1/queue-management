@@ -23,7 +23,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 - Demo data: the app's fake backend also seeds 14 past days of finished tickets for reports (`seedHistory: true`; tests usually leave it off).
 - Demo data: "Fade Barbers" (2 walk-ins waiting, Chair 1 open, Chair 2 closed) and "City Clinic" (shows the not-an-emergency notice).
 - **Backend is not chosen yet** (Supabase vs custom, e.g. ASP.NET Core). See [ADR-004 in docs/DECISIONS.md](docs/DECISIONS.md). Until it is decided, the Flutter app must stay backend-agnostic (see rules below).
-- Not a git repository yet.
+- Git: `main` on https://github.com/Ali-Flutter-1/queue-management. Commit/push only when asked. No CI yet.
 - Progress is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Documents (read in this order)

@@ -4,7 +4,7 @@ Status markers: `[ ]` todo, `[~]` in progress, `[x]` done. Update this file when
 
 ## Phase 0 — Foundations
 - [ ] Decide backend (ADR-004)
-- [ ] `git init`, CI (analyze + test on every push)
+- [~] `git init` + GitHub remote done (2026-11-27). TODO: CI (analyze + test on every push)
 - [x] Add packages: flutter_riverpod, go_router, l10n (flutter_localizations, intl)
 - [x] Project skeleton per ARCHITECTURE.md §4 (core/, features/, app/)
 - [x] Theme, l10n setup (en + ur ARB), role-based router guards
