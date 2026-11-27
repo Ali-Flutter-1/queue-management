@@ -1013,4 +1013,76 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get errorBedTaken =>
       'That bed was just taken. The board has been refreshed.';
+
+  @override
+  String waitlistTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Waitlist ($count)',
+      zero: 'Waitlist',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addToWaitlist => 'Add to waitlist';
+
+  @override
+  String get waitlistEmpty => 'No one waiting for a bed.';
+
+  @override
+  String offeredBed(String bed) {
+    return 'Bed $bed held';
+  }
+
+  @override
+  String addedAtTime(String time) {
+    return 'added $time';
+  }
+
+  @override
+  String get reserveForPatient => 'Hold for a patient';
+
+  @override
+  String reservedFor(String name) {
+    return 'Held for $name';
+  }
+
+  @override
+  String admitPatient(String name) {
+    return 'Admit $name';
+  }
+
+  @override
+  String get cancelReservation => 'Release hold';
+
+  @override
+  String get cancelReservationConfirm =>
+      'Release this bed? A waitlisted patient is taken off the waitlist and the bed goes to the next patient.';
+
+  @override
+  String get bedsSection => 'Beds';
+
+  @override
+  String get kpiOccupancy => 'Bed occupancy';
+
+  @override
+  String get kpiAdmissions => 'Admissions';
+
+  @override
+  String get kpiAvgStay => 'Average stay';
+
+  @override
+  String get kpiOccupiedNow => 'Occupied now';
+
+  @override
+  String occupiedNowValue(int occupied, int total) {
+    return '$occupied/$total';
+  }
+
+  @override
+  String hoursValue(String hours) {
+    return '$hours h';
+  }
 }

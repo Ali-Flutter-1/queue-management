@@ -1831,6 +1831,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'That bed was just taken. The board has been refreshed.'**
   String get errorBedTaken;
+
+  /// No description provided for @waitlistTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{Waitlist} other{Waitlist ({count})}}'**
+  String waitlistTitle(int count);
+
+  /// No description provided for @addToWaitlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to waitlist'**
+  String get addToWaitlist;
+
+  /// No description provided for @waitlistEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No one waiting for a bed.'**
+  String get waitlistEmpty;
+
+  /// No description provided for @offeredBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed {bed} held'**
+  String offeredBed(String bed);
+
+  /// No description provided for @addedAtTime.
+  ///
+  /// In en, this message translates to:
+  /// **'added {time}'**
+  String addedAtTime(String time);
+
+  /// No description provided for @reserveForPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Hold for a patient'**
+  String get reserveForPatient;
+
+  /// No description provided for @reservedFor.
+  ///
+  /// In en, this message translates to:
+  /// **'Held for {name}'**
+  String reservedFor(String name);
+
+  /// No description provided for @admitPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Admit {name}'**
+  String admitPatient(String name);
+
+  /// No description provided for @cancelReservation.
+  ///
+  /// In en, this message translates to:
+  /// **'Release hold'**
+  String get cancelReservation;
+
+  /// No description provided for @cancelReservationConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Release this bed? A waitlisted patient is taken off the waitlist and the bed goes to the next patient.'**
+  String get cancelReservationConfirm;
+
+  /// No description provided for @bedsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Beds'**
+  String get bedsSection;
+
+  /// No description provided for @kpiOccupancy.
+  ///
+  /// In en, this message translates to:
+  /// **'Bed occupancy'**
+  String get kpiOccupancy;
+
+  /// No description provided for @kpiAdmissions.
+  ///
+  /// In en, this message translates to:
+  /// **'Admissions'**
+  String get kpiAdmissions;
+
+  /// No description provided for @kpiAvgStay.
+  ///
+  /// In en, this message translates to:
+  /// **'Average stay'**
+  String get kpiAvgStay;
+
+  /// No description provided for @kpiOccupiedNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Occupied now'**
+  String get kpiOccupiedNow;
+
+  /// No description provided for @occupiedNowValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{occupied}/{total}'**
+  String occupiedNowValue(int occupied, int total);
+
+  /// No description provided for @hoursValue.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} h'**
+  String hoursValue(String hours);
 }
 
 class _AppLocalizationsDelegate

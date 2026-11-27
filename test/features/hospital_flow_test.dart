@@ -112,4 +112,35 @@ void main() {
     expect(find.byKey(const Key('ticket.urgentSent')), findsOneWidget);
     expect(backend.tickets.values.where((t) => t.urgentFlag), hasLength(1));
   });
+
+  testWidgets('waitlist: free bed is held at once, then admit the held patient', (tester) async {
+    final backend = await _start(tester, fakeHospitalStaffPhone);
+    await tester.tap(find.byKey(const Key('staff.beds')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byKey(const Key('ward.addWaitlist.ward-icu')));
+    await tester.pumpAndSettle();
+    final imran = backend.tickets.values.firstWhere((t) => t.walkInName == 'Imran K.');
+    await tester.tap(find.byKey(Key('bed.candidate.${imran.id}')));
+    await tester.pumpAndSettle();
+    expect(find.text('Held for Imran K.'), findsOneWidget);
+    expect(find.text('Bed ICU-1 held'), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('bed.bed-icu1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('bed.admitReserved')));
+    await tester.pumpAndSettle();
+    expect(backend.beds['bed-icu1']!.status, BedStatus.occupied);
+    expect(find.text('Held for Imran K.'), findsNothing);
+  });
+
+  testWidgets('hospital report shows a Beds section', (tester) async {
+    await _start(tester, fakeHospitalStaffPhone);
+    await tester.tap(find.byKey(const Key('staff.reports')));
+    await tester.pumpAndSettle();
+    expect(find.text('Beds'), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const Key('reports.kpi.occupiedNow')), matching: find.text('1/9')),
+        findsOneWidget);
+  });
 }
+

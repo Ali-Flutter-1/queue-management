@@ -38,7 +38,7 @@ Order of work: **slice A** check-in, no-show, display, language → **slice B** 
 - [x] FR-15 QR check-in — daily rotating code, QR on display, scan (mobile) or type code, staff manual check-in; keeps place in line
 - [x] FR-16 Auto no-show — per-branch minutes, "arrive within" countdown, 3 no-shows/30 days blocks remote join. Real server needs a scheduled job
 - [x] FR-17 Waiting-room display — /display/:branch?t=token, signed out, tokens only, live, token rotation
-- [~] FR-22 Reports — served, avg wait, no-show rate, avg service, peak hours, daily served/no-shows, per service; Today / 7 / 30 days. TODO: bed occupancy (phase 3), CSV export, per-counter/staff stats
+- [~] FR-22 Reports — served, avg wait, no-show rate, avg service, peak hours, daily served/no-shows, per service, bed occupancy (hospitals); Today / 7 / 30 days. TODO: CSV export, per-counter/staff stats
 - [~] FR-23 Language switcher (en/ur), remembered on device, RTL verified by test. TODO: native-speaker review of Urdu strings, Urdu font (e.g. Noto Nastaliq Urdu)
 
 ## Phase 3 — Hospital module
@@ -47,7 +47,7 @@ Order of work: **slice A** triage + wards/beds + admit/transfer/discharge → **
 - [x] FR-18 Triage — staff set level 1–5 from the console (T1–T5 chips), patient "urgent" flag alerts staff only; triage module required
 - [x] FR-19 Wards and beds, live bed board; admins add wards/beds in Setup → Wards
 - [x] FR-20 Assign / transfer / discharge / cleaning / out of service (FLOW 5.3); `can_manage_beds` permission for staff
-- [ ] FR-21 Bed waitlist
+- [x] FR-21 Bed waitlist — per ward, triage order, auto-hold freed beds for the next patient, manual holds, release/remove
 - [ ] Legal/privacy review for health data in Pakistan
 
 ## Phase 4
@@ -57,6 +57,7 @@ Order of work: **slice A** triage + wards/beds + admit/transfer/discharge → **
 | Date | Change |
 |---|---|
 | 2026-11-27 | Initial docs created (AGENTS.md, docs/*) |
+| 2026-11-27 | Phase 3 slice B: bed waitlist (triage order, auto-hold), manual holds, occupancy in reports; 143 tests. ADR-030 |
 | 2026-11-27 | Phase 3 slice A: demo hospital, triage UI + urgent flag, wards/beds, bed board with admit/transfer/discharge/cleaning/maintenance, bed permission; 132 tests. ADR-029 |
 | 2026-11-27 | Phase 2 slice C: reports (KPIs, arrivals by hour, daily stacked chart + table, by service); demo history; 116 tests. ADR-028 |
 | 2026-11-27 | Phase 2 slice B: appointments (slots, book, reschedule, cancel, on-the-day activation, late no-show); live home banner; clockProvider; 105 tests. ADR-027 |

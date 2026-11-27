@@ -146,6 +146,10 @@ class FakeBackend
   final Map<String, Ward> wards = {};
   final Map<String, Bed> beds = {};
   final Map<String, BedAllocation> allocations = {};
+  final Map<String, BedWaitlistEntry> waitlist = {};
+
+  /// bedId → ticketId the RESERVED bed is held for.
+  final Map<String, String> _reservedFor = {};
 
   void _seed() {
     businessRows[demoBusinessId] = const Business(
@@ -1447,6 +1451,8 @@ class FakeBackend
     final branch = _branch(branchId);
     _requireStaffAt(branch.businessId);
     _requireBedsModule(branch.businessId);
+    sweepNoShows();
+    _cleanWaitlist();
     final list = [
       for (final w in wards.values)
         if (w.branchId == branchId)
@@ -1458,14 +1464,28 @@ class FakeBackend
                 () {
                   final a = _openAllocationOfBed(b.id);
                   final t = a == null ? null : tickets[a.ticketId];
+                  final heldFor = tickets[_reservedFor[b.id]];
                   return BedView(
                     bed: b,
                     ticketId: a?.ticketId,
                     patientName: t == null ? null : _displayName(t),
                     since: a?.startedAt,
                     triage: t?.priority,
+                    reservedForTicketId: heldFor?.id,
+                    reservedForName: heldFor == null ? null : _displayName(heldFor),
                   );
                 }(),
+            ],
+            waitlist: [
+              for (final e in _waitlistOf(w.id))
+                WaitlistView(
+                  entryId: e.id,
+                  ticketId: e.ticketId,
+                  name: _displayName(tickets[e.ticketId]!),
+                  priority: tickets[e.ticketId]!.priority,
+                  addedAt: e.addedAt,
+                  offeredBedLabel: e.offeredBedId == null ? null : beds[e.offeredBedId]?.label,
+                ),
             ],
           ),
     ]..sort((a, b) => a.ward.name.compareTo(b.ward.name));
@@ -1562,11 +1582,12 @@ class FakeBackend
         throw const AppFailure(AppErrorCode.invalidInput, 'Patient already has a bed');
       }
       // Conditional update: only from AVAILABLE/RESERVED (FLOW §5.3).
-      if (!current.status.canBeAssigned) throw const AppFailure(AppErrorCode.bedTaken);
+      _requireAssignableTo(current, ticketId);
       final updated = _setBedStatus(current, BedAction.assign);
       final a = BedAllocation(id: 'alloc-${_uuid.v4()}', bedId: bedId, ticketId: ticketId,
           startedAt: _now(), assignedBy: _session!.userId);
       allocations[a.id] = a;
+      _onAdmitted(bedId, ticketId);
       return updated;
     });
   }
@@ -1596,7 +1617,7 @@ class FakeBackend
       final a = _openAllocationOfBed(fromBedId);
       if (a == null) throw const AppFailure(AppErrorCode.invalidTransition);
       final target = beds[toBedId]!;
-      if (!target.status.canBeAssigned) throw const AppFailure(AppErrorCode.bedTaken);
+      _requireAssignableTo(target, a.ticketId);
       final now = _now();
       allocations[a.id] = a.end(now);
       _setBedStatus(beds[fromBedId]!, BedAction.release);
@@ -1604,6 +1625,7 @@ class FakeBackend
       final next = BedAllocation(id: 'alloc-${_uuid.v4()}', bedId: toBedId, ticketId: a.ticketId,
           startedAt: now, assignedBy: _session!.userId);
       allocations[next.id] = next;
+      _onAdmitted(toBedId, a.ticketId);
       return updated;
     });
   }
@@ -1612,15 +1634,173 @@ class FakeBackend
   Future<Bed> markBedCleaned(String bedId, {required String idempotencyKey}) async {
     final b = _bed(bedId);
     _requireBedManagerAt(b.businessId);
-    return _once(idempotencyKey, () => _setBedStatus(beds[bedId]!, BedAction.markCleaned));
+    return _once(idempotencyKey, () {
+      final updated = _setBedStatus(beds[bedId]!, BedAction.markCleaned);
+      _offerFreeBeds(b.wardId);
+      return beds[bedId] ?? updated;
+    });
   }
 
   @override
   Future<Bed> setBedMaintenance(String bedId, bool inMaintenance, {required String idempotencyKey}) async {
     final b = _bed(bedId);
     _requireBedManagerAt(b.businessId);
-    return _once(idempotencyKey, () => _setBedStatus(
-        beds[bedId]!, inMaintenance ? BedAction.startMaintenance : BedAction.endMaintenance));
+    return _once(idempotencyKey, () {
+      final updated = _setBedStatus(
+          beds[bedId]!, inMaintenance ? BedAction.startMaintenance : BedAction.endMaintenance);
+      if (!inMaintenance) _offerFreeBeds(b.wardId);
+      return beds[bedId] ?? updated;
+    });
+  }
+
+  // ------------------------------------------------------- FR-21 waitlist
+
+  /// RESERVED beds only go to the patient they are held for (ADR-030).
+  void _requireAssignableTo(Bed bed, String ticketId) {
+    if (!bed.status.canBeAssigned) throw const AppFailure(AppErrorCode.bedTaken);
+    if (bed.status == BedStatus.reserved && _reservedFor[bed.id] != ticketId) {
+      throw const AppFailure(AppErrorCode.bedTaken, 'Bed is held for another patient');
+    }
+  }
+
+  /// After a patient gets a bed: clear the hold, finish their waitlist entry,
+  /// and release any other bed that was held for them.
+  void _onAdmitted(String bedId, String ticketId) {
+    _reservedFor.remove(bedId);
+    for (final e in waitlist.values.where((e) => e.ticketId == ticketId && e.isActive).toList()) {
+      waitlist[e.id] = e.copyWith(status: WaitlistStatus.done, offeredBedId: () => null);
+    }
+    for (final held in _reservedFor.entries.where((x) => x.value == ticketId).toList()) {
+      _reservedFor.remove(held.key);
+      _setBedStatus(beds[held.key]!, BedAction.cancelReservation);
+      _offerFreeBeds(beds[held.key]!.wardId);
+    }
+  }
+
+  List<BedWaitlistEntry> _waitlistOf(String wardId, {WaitlistStatus? only}) => waitlist.values
+      .where((e) => e.wardId == wardId && e.isActive && (only == null || e.status == only))
+      .toList()
+    ..sort((a, b) => compareWaitlist(a, b, priorityOf: (id) => tickets[id]?.priority ?? defaultPriority));
+
+  /// Gives each AVAILABLE bed in the ward to the next WAITING patient.
+  void _offerFreeBeds(String wardId) {
+    _cleanWaitlist();
+    while (true) {
+      final free = beds.values.where((b) => b.wardId == wardId && b.status == BedStatus.available).toList()
+        ..sort((a, b) => _naturalCompare(a.label, b.label));
+      final next = _waitlistOf(wardId, only: WaitlistStatus.waiting);
+      if (free.isEmpty || next.isEmpty) return;
+      final bed = free.first, entry = next.first;
+      _setBedStatus(bed, BedAction.reserve);
+      _reservedFor[bed.id] = entry.ticketId;
+      waitlist[entry.id] = entry.copyWith(status: WaitlistStatus.offered, offeredBedId: () => bed.id);
+    }
+  }
+
+  /// Patients whose ticket was cancelled or marked no-show leave the list;
+  /// a bed held for them goes to the next patient.
+  void _cleanWaitlist() {
+    final freedWards = <String>{};
+    for (final e in waitlist.values.where((e) => e.isActive).toList()) {
+      final st = tickets[e.ticketId]?.status;
+      if (st == TicketStatus.cancelled || st == TicketStatus.noShow) {
+        final ward = _dropEntry(e);
+        if (ward != null) freedWards.add(ward);
+      }
+    }
+    freedWards.forEach(_offerFreeBeds);
+  }
+
+  /// Cancels an entry; frees the bed held for it (without re-offering).
+  String? _dropEntry(BedWaitlistEntry e) {
+    waitlist[e.id] = e.copyWith(status: WaitlistStatus.cancelled, offeredBedId: () => null);
+    final bedId = e.offeredBedId;
+    if (bedId != null && _reservedFor[bedId] == e.ticketId) {
+      _reservedFor.remove(bedId);
+      _setBedStatus(beds[bedId]!, BedAction.cancelReservation);
+      return beds[bedId]!.wardId;
+    }
+    return null;
+  }
+
+  void _requireAdmissible(Ticket t, String branchId) {
+    if (t.branchId != branchId) throw const AppFailure(AppErrorCode.forbidden);
+    if (!(t.status.isActive || t.status == TicketStatus.completed)) {
+      throw const AppFailure(AppErrorCode.invalidTransition);
+    }
+    if (_openAllocationOfTicket(t.id) != null) {
+      throw const AppFailure(AppErrorCode.invalidInput, 'Patient already has a bed');
+    }
+  }
+
+  @override
+  Future<void> addToWaitlist(String wardId, String ticketId, {required String idempotencyKey}) async {
+    final w = wards[wardId] ?? (throw const AppFailure(AppErrorCode.notFound, 'Ward not found'));
+    _requireBedManagerAt(w.businessId);
+    _once(idempotencyKey, () {
+      _cleanWaitlist();
+      _requireAdmissible(_ticket(ticketId), w.branchId);
+      if (waitlist.values.any((e) => e.ticketId == ticketId && e.isActive) ||
+          _reservedFor.containsValue(ticketId)) {
+        throw const AppFailure(AppErrorCode.invalidInput, 'Already waiting or holding a bed');
+      }
+      final e = BedWaitlistEntry(id: 'wl-${_uuid.v4()}', wardId: wardId, ticketId: ticketId, addedAt: _now());
+      waitlist[e.id] = e;
+      _offerFreeBeds(wardId);
+      final v = _branchVersion[w.branchId] = (_branchVersion[w.branchId] ?? 0) + 1;
+      _emit(BedUpdated(w.branchId, v, bedId: ''));
+      return true;
+    });
+  }
+
+  @override
+  Future<void> removeFromWaitlist(String entryId, {required String idempotencyKey}) async {
+    final e = waitlist[entryId] ?? (throw const AppFailure(AppErrorCode.notFound));
+    final w = wards[e.wardId]!;
+    _requireBedManagerAt(w.businessId);
+    _once(idempotencyKey, () {
+      final current = waitlist[entryId]!;
+      if (!current.isActive) return true;
+      final freedWard = _dropEntry(current);
+      if (freedWard != null) _offerFreeBeds(freedWard);
+      final v = _branchVersion[w.branchId] = (_branchVersion[w.branchId] ?? 0) + 1;
+      _emit(BedUpdated(w.branchId, v, bedId: ''));
+      return true;
+    });
+  }
+
+  @override
+  Future<Bed> reserveBed(String bedId, String ticketId, {required String idempotencyKey}) async {
+    final b = _bed(bedId);
+    _requireBedManagerAt(b.businessId);
+    return _once(idempotencyKey, () {
+      final current = beds[bedId]!;
+      _requireAdmissible(_ticket(ticketId), _branchOfBed(current));
+      if (current.status != BedStatus.available) throw const AppFailure(AppErrorCode.bedTaken);
+      if (_reservedFor.containsValue(ticketId)) {
+        throw const AppFailure(AppErrorCode.invalidInput, 'Patient already holds a bed');
+      }
+      final updated = _setBedStatus(current, BedAction.reserve);
+      _reservedFor[bedId] = ticketId;
+      return updated;
+    });
+  }
+
+  @override
+  Future<Bed> cancelReservation(String bedId, {required String idempotencyKey}) async {
+    final b = _bed(bedId);
+    _requireBedManagerAt(b.businessId);
+    return _once(idempotencyKey, () {
+      final current = beds[bedId]!;
+      if (current.status != BedStatus.reserved) throw const AppFailure(AppErrorCode.invalidTransition);
+      final ticketId = _reservedFor.remove(bedId);
+      for (final e in waitlist.values.where((e) => e.ticketId == ticketId && e.isActive).toList()) {
+        waitlist[e.id] = e.copyWith(status: WaitlistStatus.cancelled, offeredBedId: () => null);
+      }
+      final updated = _setBedStatus(current, BedAction.cancelReservation);
+      _offerFreeBeds(current.wardId);
+      return beds[bedId] ?? updated;
+    });
   }
 
   // ---------------------------------------------------------------- display
@@ -1670,12 +1850,24 @@ class FakeBackend
       throw const AppFailure(AppErrorCode.invalidInput);
     }
     sweepNoShows();
-    return buildReport(
+    final report = buildReport(
       tickets.values.where((t) => t.branchId == branchId),
       from: start,
       to: end,
       serviceNames: {for (final s in serviceRows.values) if (s.branchId == branchId) s.id: s.name},
     );
+    if (!businessRows[branch.businessId]!.has(BusinessModule.beds)) return report;
+    final branchBeds = {for (final b in beds.values) if (wards[b.wardId]?.branchId == branchId) b.id};
+    return report.withBeds(computeBedOccupancy(
+      [
+        for (final a in allocations.values)
+          if (branchBeds.contains(a.bedId)) (start: a.startedAt, end: a.endedAt),
+      ],
+      bedCount: branchBeds.length,
+      from: start,
+      to: end,
+      now: _now(),
+    ));
   }
 
   // --------------------------------------------------------------- realtime

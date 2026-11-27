@@ -101,4 +101,31 @@ void main() {
     final t = _t(entered: slot, waitMin: -5, kind: TicketKind.appointment, walkIn: false);
     expect(report([t]).avgWait, Duration.zero);
   });
+
+  group('bed occupancy', () {
+    final day = DateTime(2026, 11, 25);
+    test('occupied time ÷ capacity, counted up to now', () {
+      final o = computeBedOccupancy(
+        [
+          (start: day.add(const Duration(hours: 2)), end: day.add(const Duration(hours: 8))), // 6 h
+          (start: day.subtract(const Duration(hours: 4)), end: null), // whole elapsed 12 h, still in
+        ],
+        bedCount: 2,
+        from: day,
+        to: day,
+        now: day.add(const Duration(hours: 12)),
+      );
+      expect(o.occupancyRate, closeTo(18 / 24, 1e-9));
+      expect(o.occupiedNow, 1);
+      expect(o.admissions, 1, reason: 'the overnight stay started before the range');
+      expect(o.avgStay, const Duration(hours: 6));
+    });
+
+    test('no beds → no rate', () {
+      final o = computeBedOccupancy(const [], bedCount: 0, from: day, to: day, now: day.add(const Duration(hours: 5)));
+      expect(o.occupancyRate, isNull);
+      expect(o.avgStay, isNull);
+    });
+  });
 }
+

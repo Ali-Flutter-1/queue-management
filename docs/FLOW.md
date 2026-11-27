@@ -266,3 +266,19 @@ Staff console (admin) → Reports. Range: Today / last 7 / last 30 days (branch-
 - Every bed change emits `bed.updated`; boards refetch live. A lost race shows "That bed was just taken" and refreshes.
 - Setup → **Wards** (admins): add a ward with N beds (labels `<prefix>-1..N`), add single beds later.
 
+## 18. Bed waitlist (FR-21, ADR-030)
+
+```mermaid
+sequenceDiagram
+  participant N as Nurse
+  participant S as Server
+  N->>S: addToWaitlist(ward, patient)
+  Note over S: order = triage level, then time added
+  S-->>N: if a bed is free → bed RESERVED for first patient (OFFERED)
+  Note over S: bed cleaned / back in service → hold for next WAITING patient
+  N->>S: assignBed(held bed, that patient) → OCCUPIED, entry DONE
+  N->>S: cancelReservation(bed) → patient off list, bed to next patient
+```
+
+Bed board shows each ward's waitlist (position, name, T-level, "Bed G-5 held" or "added 10:42") and "Held for <name>" on reserved beds. Reserved-bed actions: *Admit <name>*, *Release hold*. Available-bed actions add *Hold for a patient*.
+

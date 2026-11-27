@@ -4,7 +4,7 @@ How to use:
 - **Accepted** decisions must be followed. To change one, add a new ADR with status `Accepted` that says `Supersedes ADR-x`, and mark the old one `Superseded by ADR-y`.
 - **Open** decisions must not be assumed. Write code that works either way, or ask.
 - Keep entries short: context, decision, consequences.
-- Next free number: **ADR-030**. Next open question: **Q-9**.
+- Next free number: **ADR-031**. Next open question: **Q-10**.
 
 ---
 
@@ -182,6 +182,17 @@ How to use:
 - **Transfer** closes the old stay (old bed → CLEANING) and opens a new one on an AVAILABLE/RESERVED bed in the same branch; otherwise `BED_TAKEN`.
 **Consequences:** Admissions are tied to a day's ticket; long stays survive day rollover because Q-3's default must exempt admitted patients.
 
+## ADR-030 — Bed waitlist, holds and occupancy
+**Status:** Accepted
+**Decision:**
+- One active waitlist entry per patient (one ward). Order = the ticket's **live** triage level, then time added; re-triage reorders instantly.
+- Whenever a bed becomes AVAILABLE (cleaned, back in service, hold released, patient added), the server **holds** it (RESERVED) for the first WAITING patient of that ward (`OFFERED`). Beds are picked in label order.
+- A RESERVED bed can only be assigned to the patient it is held for (`BED_TAKEN` otherwise). Staff can also hold a bed manually for any admissible patient (one hold per patient).
+- **Release hold** takes a waitlisted patient off the list (they no longer need it) and offers the bed to the next one. Removing a patient from the list does the same. A patient whose ticket is cancelled / no-show leaves the list automatically.
+- When a patient is admitted anywhere, their waitlist entry is done and any other bed held for them is released (and re-offered).
+- No automatic hold expiry yet (Q-9).
+- **Occupancy** = occupied bed-time ÷ (current bed count × elapsed time in range, up to now). Admissions = stays started in range; average stay = stays ended in range.
+
 ---
 
 ## Open questions
@@ -192,6 +203,7 @@ How to use:
 | Q-2 | Where does a SKIPPED ticket re-enter the queue? | Default: keeps original `queue_entered_at` (goes back to front). Alternative: behind N people. Make N a branch setting? |
 | Q-3 | Day rollover: what happens to unfinished tickets at closing? | Default: `CANCELLED` with reason `day_closed` + push. Hospitals may need tickets that span days (emergency/admitted) — likely exempt `IN_SERVICE` and admitted patients. |
 | Q-4 | Walk-ins with a phone but no app: SMS updates? | Phase 1: printed/written token + display screen only. Phase 4: SMS. |
+| Q-9 | Should a bed hold expire (e.g. after 30 min) and pass to the next patient automatically? | Default: no expiry; staff release it. |
 | Q-8 | Per-provider calendars (book a specific doctor/barber)? | Default: capacity per service slot; add provider choice when a pilot needs it. |
 | Q-7 | Limit how early a customer can join remotely (e.g. only when ≤ N people or ≤ X minutes ahead)? | Default: no limit; revisit after pilot. |
 | Q-6 | Should staff invites need an explicit accept (and an SMS invite)? | Default: no; membership is active on first sign-in with that phone (ADR-023). |

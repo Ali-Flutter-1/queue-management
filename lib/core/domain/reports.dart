@@ -52,7 +52,11 @@ class BranchReport {
     required this.byService,
     this.avgWait,
     this.avgService,
+    this.beds,
   });
+
+  /// Bed occupancy, only for businesses with the beds module.
+  final BedOccupancy? beds;
 
   /// Inclusive branch-local dates.
   final DateTime from;
@@ -99,6 +103,24 @@ class BranchReport {
   }
 
   bool get isEmpty => totalTickets == 0;
+
+  BranchReport withBeds(BedOccupancy b) => BranchReport(
+        from: from,
+        to: to,
+        totalTickets: totalTickets,
+        served: served,
+        noShows: noShows,
+        cancelled: cancelled,
+        walkIns: walkIns,
+        remoteJoins: remoteJoins,
+        appointments: appointments,
+        arrivalsByHour: arrivalsByHour,
+        byDay: byDay,
+        byService: byService,
+        avgWait: avgWait,
+        avgService: avgService,
+        beds: b,
+      );
 }
 
 Duration? _mean(List<Duration> xs) => xs.isEmpty
@@ -204,5 +226,71 @@ BranchReport buildReport(
     arrivalsByHour: arrivals,
     byDay: byDay,
     byService: byService,
+  );
+}
+
+// ------------------------------------------------------- bed occupancy
+
+class BedOccupancy {
+  const BedOccupancy({
+    required this.bedCount,
+    required this.occupiedNow,
+    required this.admissions,
+    this.occupancyRate,
+    this.avgStay,
+  });
+
+  final int bedCount;
+  final int occupiedNow;
+
+  /// Stays that started in the range.
+  final int admissions;
+
+  /// Occupied bed-time ÷ (beds × elapsed time in the range). `null` if no
+  /// beds or no elapsed time.
+  final double? occupancyRate;
+
+  /// Mean length of stays that ended in the range.
+  final Duration? avgStay;
+}
+
+/// Bed occupancy for [from]..[to] (inclusive dates), counting time only up to
+/// [now]. [bedCount] is the current number of beds (ADR-030).
+BedOccupancy computeBedOccupancy(
+  Iterable<({DateTime start, DateTime? end})> stays, {
+  required int bedCount,
+  required DateTime from,
+  required DateTime to,
+  required DateTime now,
+}) {
+  final rangeStart = dateOnly(from);
+  final dayAfter = dateOnly(to).add(const Duration(days: 1));
+  final rangeEnd = now.isBefore(dayAfter) ? now : dayAfter;
+  final elapsed = rangeEnd.difference(rangeStart);
+
+  var occupied = Duration.zero;
+  var admissions = 0;
+  var openNow = 0;
+  final ended = <Duration>[];
+  for (final s in stays) {
+    final end = s.end ?? now;
+    if (s.end == null) openNow++;
+    final a = s.start.isAfter(rangeStart) ? s.start : rangeStart;
+    final b = end.isBefore(rangeEnd) ? end : rangeEnd;
+    if (b.isAfter(a)) occupied += b.difference(a);
+    if (!s.start.isBefore(rangeStart) && s.start.isBefore(rangeEnd)) admissions++;
+    if (s.end != null && !s.end!.isBefore(rangeStart) && s.end!.isBefore(rangeEnd)) {
+      ended.add(s.end!.difference(s.start));
+    }
+  }
+  final capacity = elapsed.inSeconds * bedCount;
+  return BedOccupancy(
+    bedCount: bedCount,
+    occupiedNow: openNow,
+    admissions: admissions,
+    occupancyRate: capacity <= 0 ? null : (occupied.inSeconds / capacity).clamp(0, 1).toDouble(),
+    avgStay: ended.isEmpty
+        ? null
+        : Duration(seconds: ended.fold<int>(0, (t, d) => t + d.inSeconds) ~/ ended.length),
   );
 }

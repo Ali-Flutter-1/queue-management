@@ -12,6 +12,7 @@ import '../../../core/realtime/live_query.dart';
 import '../../../core/utils/run_action.dart';
 import '../../staff_console/domain/staff_queue_repository.dart';
 import '../../staff_console/presentation/staff_console_providers.dart';
+import '../../staff_console/presentation/staff_console_screen.dart' show TriageChip;
 import '../data/bed_providers.dart';
 import '../domain/bed_repository.dart';
 
@@ -112,6 +113,13 @@ class _Board extends ConsumerWidget {
                     ),
                 ],
               ),
+              _Waitlist(
+                ward: w,
+                canManage: staffBranch.mayManageBeds,
+                onAdd: () => _addToWaitlist(context, ref, w),
+                onRemove: (entryId) => runAction(context,
+                    () => ref.read(bedRepositoryProvider).removeFromWaitlist(entryId, idempotencyKey: const Uuid().v4())),
+              ),
             ],
           ],
         );
@@ -125,8 +133,16 @@ class _Board extends ConsumerWidget {
     String key() => const Uuid().v4();
 
     final options = <(String, Key, Future<void> Function())>[
-      if (b.bed.status.canBeAssigned)
+      if (b.bed.status == BedStatus.reserved && b.reservedForTicketId != null) ...[
+        (l10n.admitPatient(b.reservedForName ?? ''), const Key('bed.admitReserved'),
+            () => _guarded(context, ref,
+                () => repo.assignBed(b.bed.id, b.reservedForTicketId!, idempotencyKey: key()))),
+        (l10n.cancelReservation, const Key('bed.cancelReservation'), () => _cancelReservation(context, ref, b)),
+      ],
+      if (b.bed.status == BedStatus.available) ...[
         (l10n.assignPatient, const Key('bed.assign'), () => _assign(context, ref, b)),
+        (l10n.reserveForPatient, const Key('bed.reserve'), () => _assign(context, ref, b, reserve: true)),
+      ],
       if (b.bed.status == BedStatus.occupied) ...[
         (l10n.transferPatient, const Key('bed.transfer'), () => _transfer(context, ref, b, wards)),
         (l10n.discharge, const Key('bed.discharge'), () => _discharge(context, ref, b)),
@@ -149,7 +165,11 @@ class _Board extends ConsumerWidget {
           children: [
             ListTile(
               title: Text(b.bed.label, style: Theme.of(context).textTheme.titleMedium),
-              subtitle: Text([l10n.bedStatus(b.bed.status), ?b.patientName].join(' · ')),
+              subtitle: Text([
+                l10n.bedStatus(b.bed.status),
+                ?b.patientName,
+                if (b.reservedForName != null) l10n.reservedFor(b.reservedForName!),
+              ].join(' · ')),
             ),
             for (final (label, k, action) in options)
               ListTile(key: k, title: Text(label), onTap: () => Navigator.pop(context, action)),
@@ -160,15 +180,15 @@ class _Board extends ConsumerWidget {
     if (chosen != null) await chosen();
   }
 
-  Future<void> _assign(BuildContext context, WidgetRef ref, BedView b) async {
+  /// Picks one of today's patients without a bed.
+  Future<AdmissionCandidate?> _pickPatient(BuildContext context, WidgetRef ref, String title) async {
     final l10n = AppLocalizations.of(context);
-    final repo = ref.read(bedRepositoryProvider);
-    final candidates = await repo.admissionCandidates(staffBranch.branch.id);
-    if (!context.mounted) return;
-    final picked = await showDialog<AdmissionCandidate>(
+    final candidates = await ref.read(bedRepositoryProvider).admissionCandidates(staffBranch.branch.id);
+    if (!context.mounted) return null;
+    return showDialog<AdmissionCandidate>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: Text('${l10n.assignPatient} · ${b.bed.label}'),
+        title: Text(title),
         children: [
           if (candidates.isEmpty)
             Padding(padding: const EdgeInsets.all(24), child: Text(l10n.noCandidates)),
@@ -186,8 +206,50 @@ class _Board extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _assign(BuildContext context, WidgetRef ref, BedView b, {bool reserve = false}) async {
+    final l10n = AppLocalizations.of(context);
+    final repo = ref.read(bedRepositoryProvider);
+    final picked = await _pickPatient(
+        context, ref, '${reserve ? l10n.reserveForPatient : l10n.assignPatient} · ${b.bed.label}');
     if (picked == null || !context.mounted) return;
-    await _guarded(context, ref, () => repo.assignBed(b.bed.id, picked.ticketId, idempotencyKey: const Uuid().v4()));
+    await _guarded(
+      context,
+      ref,
+      () => reserve
+          ? repo.reserveBed(b.bed.id, picked.ticketId, idempotencyKey: const Uuid().v4())
+          : repo.assignBed(b.bed.id, picked.ticketId, idempotencyKey: const Uuid().v4()),
+    );
+  }
+
+  Future<void> _addToWaitlist(BuildContext context, WidgetRef ref, WardView w) async {
+    final l10n = AppLocalizations.of(context);
+    final picked = await _pickPatient(context, ref, '${l10n.addToWaitlist} · ${w.ward.name}');
+    if (picked == null || !context.mounted) return;
+    await runAction(context,
+        () => ref.read(bedRepositoryProvider).addToWaitlist(w.ward.id, picked.ticketId, idempotencyKey: const Uuid().v4()));
+  }
+
+  Future<void> _cancelReservation(BuildContext context, WidgetRef ref, BedView b) async {
+    final l10n = AppLocalizations.of(context);
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: Text(l10n.cancelReservationConfirm),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
+          FilledButton(
+            key: const Key('bed.cancelReservation.confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.cancelReservation),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !context.mounted) return;
+    await runAction(context,
+        () => ref.read(bedRepositoryProvider).cancelReservation(b.bed.id, idempotencyKey: const Uuid().v4()));
   }
 
   Future<void> _transfer(BuildContext context, WidgetRef ref, BedView b, List<WardView> wards) async {
@@ -282,6 +344,12 @@ class _BedCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(l10n.bedStatus(view.bed.status), style: theme.textTheme.bodySmall),
+                if (view.reservedForName != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: Text(l10n.reservedFor(view.reservedForName!),
+                        style: theme.textTheme.bodyMedium, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  ),
                 if (view.patientName != null) ...[
                   const SizedBox(height: 4),
                   Text(view.patientName!, style: theme.textTheme.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis),
@@ -293,6 +361,69 @@ class _BedCard extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// FR-21: a ward's bed waitlist, most urgent first.
+class _Waitlist extends StatelessWidget {
+  const _Waitlist({required this.ward, required this.canManage, required this.onAdd, required this.onRemove});
+
+  final WardView ward;
+  final bool canManage;
+  final VoidCallback onAdd;
+  final void Function(String entryId) onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(l10n.waitlistTitle(ward.waitlist.length), style: theme.textTheme.titleSmall)),
+              if (canManage)
+                TextButton.icon(
+                  key: Key('ward.addWaitlist.${ward.ward.id}'),
+                  icon: const Icon(Icons.playlist_add),
+                  label: Text(l10n.addToWaitlist),
+                  onPressed: onAdd,
+                ),
+            ],
+          ),
+          if (ward.waitlist.isEmpty)
+            Text(l10n.waitlistEmpty, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+          for (final (i, e) in ward.waitlist.indexed)
+            ListTile(
+              key: Key('waitlist.${e.ticketId}'),
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(radius: 14, child: Text('${i + 1}', style: theme.textTheme.labelSmall)),
+              title: Row(
+                children: [
+                  Flexible(child: Text(e.name, overflow: TextOverflow.ellipsis)),
+                  const SizedBox(width: 8),
+                  TriageChip(level: e.priority),
+                ],
+              ),
+              subtitle: Text(e.offeredBedLabel != null
+                  ? l10n.offeredBed(e.offeredBedLabel!)
+                  : l10n.addedAtTime(l10n.timeOf(e.addedAt))),
+              trailing: canManage
+                  ? IconButton(
+                      key: Key('waitlist.remove.${e.ticketId}'),
+                      tooltip: l10n.remove,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => onRemove(e.entryId),
+                    )
+                  : null,
+            ),
+        ],
       ),
     );
   }

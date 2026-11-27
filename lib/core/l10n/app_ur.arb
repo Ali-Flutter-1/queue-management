@@ -288,5 +288,22 @@
   "noWardsYet": "ابھی کوئی وارڈ نہیں۔",
   "bedsCount": "{count, plural, =1{1 بستر} other{{count} بستر}}",
   "canManageBedsLabel": "بستروں کا انتظام کر سکتا ہے",
-  "errorBedTaken": "یہ بستر ابھی کسی اور کو دے دیا گیا۔ بورڈ تازہ کر دیا گیا ہے۔"
+  "errorBedTaken": "یہ بستر ابھی کسی اور کو دے دیا گیا۔ بورڈ تازہ کر دیا گیا ہے۔",
+  "waitlistTitle": "{count, plural, =0{انتظار کی فہرست} other{انتظار کی فہرست ({count})}}",
+  "addToWaitlist": "انتظار کی فہرست میں شامل کریں",
+  "waitlistEmpty": "کوئی بستر کا منتظر نہیں۔",
+  "offeredBed": "بستر {bed} مخصوص",
+  "addedAtTime": "{time} پر شامل",
+  "reserveForPatient": "مریض کے لیے مخصوص کریں",
+  "reservedFor": "{name} کے لیے مخصوص",
+  "admitPatient": "{name} کو داخل کریں",
+  "cancelReservation": "مخصوص ختم کریں",
+  "cancelReservationConfirm": "یہ بستر آزاد کریں؟ انتظار کرنے والا مریض فہرست سے نکل جائے گا اور بستر اگلے مریض کو ملے گا۔",
+  "bedsSection": "بستر",
+  "kpiOccupancy": "بستروں کا استعمال",
+  "kpiAdmissions": "داخلے",
+  "kpiAvgStay": "اوسط قیام",
+  "kpiOccupiedNow": "اس وقت زیرِ استعمال",
+  "occupiedNowValue": "{occupied}/{total}",
+  "hoursValue": "{hours} گھنٹے"
 }

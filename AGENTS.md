@@ -19,7 +19,8 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
   - Phase 2 slice B: appointments — Book button on bookable services, day/time picker, reschedule & cancel from the ticket screen.
   - Phase 2 slice C: reports (staff console → chart icon, admins only).
   - Phase 3 slice A: triage (console menu + chips, patient urgent flag), bed board (staff console → bed icon), Setup → Wards, staff "Can manage beds".
-  - Next: Phase 3 slice B (bed waitlist FR-21, reservations, occupancy report), or Phase 1 slice 3 once ADR-004 is decided. Phase 1 slice 3 (real OTP + push) still waits on ADR-004. See ROADMAP.md.
+  - Phase 3 slice B: bed waitlist per ward (auto-holds freed beds), manual holds, bed occupancy in reports.
+  - Next: Phase 1 slice 3 (real OTP + push) once ADR-004 is decided; CI; Phase 4. Legal review before hospitals go live. Phase 1 slice 3 (real OTP + push) still waits on ADR-004. See ROADMAP.md.
 - Demo data: the app's fake backend also seeds 14 past days of finished tickets for reports (`seedHistory: true`; tests usually leave it off).
 - Demo data: "Fade Barbers" (2 walk-ins waiting, Chair 1 open, Chair 2 closed) and "City Clinic" (shows the not-an-emergency notice).
 - **Backend is not chosen yet** (Supabase vs custom, e.g. ASP.NET Core). See [ADR-004 in docs/DECISIONS.md](docs/DECISIONS.md). Until it is decided, the Flutter app must stay backend-agnostic (see rules below).

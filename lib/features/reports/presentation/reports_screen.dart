@@ -116,6 +116,32 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         l10n.ticketMix(r.walkIns, r.remoteJoins, r.appointments, r.cancelled),
         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
       ),
+      if (r.beds != null) ...[
+        const SizedBox(height: 24),
+        Text(l10n.bedsSection, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        LayoutBuilder(
+          builder: (context, c) {
+            final perRow = c.maxWidth > 700 ? 4 : 2;
+            final w = (c.maxWidth - 8 * (perRow - 1)) / perRow;
+            final b = r.beds!;
+            String hours(Duration? d) => d == null ? l10n.noValue : l10n.hoursValue((d.inMinutes / 60).toStringAsFixed(1));
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (key, label, value) in [
+                  ('occupancy', l10n.kpiOccupancy, b.occupancyRate == null ? l10n.noValue : pct.format(b.occupancyRate)),
+                  ('occupiedNow', l10n.kpiOccupiedNow, l10n.occupiedNowValue(b.occupiedNow, b.bedCount)),
+                  ('admissions', l10n.kpiAdmissions, '${b.admissions}'),
+                  ('avgStay', l10n.kpiAvgStay, hours(b.avgStay)),
+                ])
+                  SizedBox(width: w, child: StatTile(key: Key('reports.kpi.$key'), label: label, value: value)),
+              ],
+            );
+          },
+        ),
+      ],
       const SizedBox(height: 24),
       if (r.isEmpty)
         Padding(

@@ -100,7 +100,9 @@ beds             (id, business_id, ward_id, label, status /* AVAILABLE|RESERVED|
 bed_allocations  (id, business_id, bed_id, ticket_id, started_at, ended_at NULL, assigned_by, released_by NULL)
   UNIQUE (bed_id)    WHERE ended_at IS NULL     -- one patient per bed
   UNIQUE (ticket_id) WHERE ended_at IS NULL     -- one bed per patient
-bed_waitlist     (id, business_id, ward_id, ticket_id, priority, added_at, status /* WAITING|OFFERED|DONE|CANCELLED */)
+bed_waitlist     (id, business_id, ward_id, ticket_id, added_at, status /* WAITING|OFFERED|DONE|CANCELLED */, offered_bed_id NULL)
+  UNIQUE (ticket_id) WHERE status IN ('WAITING','OFFERED')    -- one active entry per patient
+beds.reserved_for_ticket_id NULL   -- set while RESERVED (ADR-030)
 
 -- messaging & audit
 notifications    (id, business_id, user_id, ticket_id NULL, channel /* PUSH|SMS */, type, status, sent_at)
@@ -148,6 +150,7 @@ Names are operations; map them to REST routes or RPC functions once ADR-004 is d
 | `beds.admissionCandidates(branch)` | bed managers | Today's patients without a bed, most urgent first |
 | `beds.assignBed(bed, ticket)`, `beds.releaseBed(bed)`, `beds.transferBed(from, to)`, `beds.markBedCleaned(bed)`, `beds.setBedMaintenance(bed, on)` | admin or `can_manage_beds` | FLOW 5.3; `BED_TAKEN` |
 | `beds.saveWard(...)`, `beds.addBed(ward, label)` | business_admin | Unique bed label per branch |
+| `beds.addToWaitlist(ward, ticket)`, `beds.removeFromWaitlist(entry)`, `beds.reserveBed(bed, ticket)`, `beds.cancelReservation(bed)` | admin or `can_manage_beds` | ADR-030; freed beds auto-held for next patient |
 | `ticket.flagUrgent(id)` | customer (owner), triage module | Alerts staff only |
 | `waitlist.add/remove(ward, ticket)` | staff | |
 | `reports.branchReport(branch, from, to)` | business_admin | ≤ 92 days, inclusive dates; `BranchReport` (ADR-028) |
@@ -179,7 +182,7 @@ lib/
     queue/                      # live position screen
     staff_console/              # counter view, call next, walk-ins, queue board
     triage/                     # hospital priority
-    beds/                       # bed board (admit, transfer, discharge, cleaning, maintenance); waitlist next
+    beds/                       # bed board (admit, transfer, discharge, cleaning, maintenance, holds) + ward waitlists
     business_setup/             # register, services, counters, hours, staff, settings (check-in, no-show, display link)
     display/                    # waiting-room screen (/display/:branchId?t=token)
     reports/

@@ -560,5 +560,74 @@
     }
   },
   "canManageBedsLabel": "Can manage beds",
-  "errorBedTaken": "That bed was just taken. The board has been refreshed."
+  "errorBedTaken": "That bed was just taken. The board has been refreshed.",
+  "waitlistTitle": "{count, plural, =0{Waitlist} other{Waitlist ({count})}}",
+  "@waitlistTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "addToWaitlist": "Add to waitlist",
+  "waitlistEmpty": "No one waiting for a bed.",
+  "offeredBed": "Bed {bed} held",
+  "@offeredBed": {
+    "placeholders": {
+      "bed": {
+        "type": "String"
+      }
+    }
+  },
+  "addedAtTime": "added {time}",
+  "@addedAtTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "reserveForPatient": "Hold for a patient",
+  "reservedFor": "Held for {name}",
+  "@reservedFor": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "admitPatient": "Admit {name}",
+  "@admitPatient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "cancelReservation": "Release hold",
+  "cancelReservationConfirm": "Release this bed? A waitlisted patient is taken off the waitlist and the bed goes to the next patient.",
+  "bedsSection": "Beds",
+  "kpiOccupancy": "Bed occupancy",
+  "kpiAdmissions": "Admissions",
+  "kpiAvgStay": "Average stay",
+  "kpiOccupiedNow": "Occupied now",
+  "occupiedNowValue": "{occupied}/{total}",
+  "@occupiedNowValue": {
+    "placeholders": {
+      "occupied": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "hoursValue": "{hours} h",
+  "@hoursValue": {
+    "placeholders": {
+      "hours": {
+        "type": "String"
+      }
+    }
+  }
 }

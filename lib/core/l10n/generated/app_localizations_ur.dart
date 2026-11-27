@@ -1014,4 +1014,76 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get errorBedTaken =>
       'یہ بستر ابھی کسی اور کو دے دیا گیا۔ بورڈ تازہ کر دیا گیا ہے۔';
+
+  @override
+  String waitlistTitle(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'انتظار کی فہرست ($count)',
+      zero: 'انتظار کی فہرست',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get addToWaitlist => 'انتظار کی فہرست میں شامل کریں';
+
+  @override
+  String get waitlistEmpty => 'کوئی بستر کا منتظر نہیں۔';
+
+  @override
+  String offeredBed(String bed) {
+    return 'بستر $bed مخصوص';
+  }
+
+  @override
+  String addedAtTime(String time) {
+    return '$time پر شامل';
+  }
+
+  @override
+  String get reserveForPatient => 'مریض کے لیے مخصوص کریں';
+
+  @override
+  String reservedFor(String name) {
+    return '$name کے لیے مخصوص';
+  }
+
+  @override
+  String admitPatient(String name) {
+    return '$name کو داخل کریں';
+  }
+
+  @override
+  String get cancelReservation => 'مخصوص ختم کریں';
+
+  @override
+  String get cancelReservationConfirm =>
+      'یہ بستر آزاد کریں؟ انتظار کرنے والا مریض فہرست سے نکل جائے گا اور بستر اگلے مریض کو ملے گا۔';
+
+  @override
+  String get bedsSection => 'بستر';
+
+  @override
+  String get kpiOccupancy => 'بستروں کا استعمال';
+
+  @override
+  String get kpiAdmissions => 'داخلے';
+
+  @override
+  String get kpiAvgStay => 'اوسط قیام';
+
+  @override
+  String get kpiOccupiedNow => 'اس وقت زیرِ استعمال';
+
+  @override
+  String occupiedNowValue(int occupied, int total) {
+    return '$occupied/$total';
+  }
+
+  @override
+  String hoursValue(String hours) {
+    return '$hours گھنٹے';
+  }
 }
