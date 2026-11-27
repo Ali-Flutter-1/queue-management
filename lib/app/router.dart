@@ -1,0 +1,132 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../core/auth/session.dart';
+import '../core/domain/roles.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/beds/presentation/bed_board_screen.dart';
+import '../features/booking/presentation/booking_screen.dart';
+import '../features/booking/presentation/ticket_screen.dart';
+import '../features/business_setup/presentation/business_setup_screen.dart';
+import '../features/business_setup/presentation/register_business_screen.dart';
+import '../features/auth/presentation/session_controller.dart';
+import '../features/discovery/presentation/branch_screen.dart';
+import '../features/discovery/presentation/discovery_screen.dart';
+import '../features/display/presentation/display_screen.dart';
+import '../features/platform_admin/presentation/platform_admin_screen.dart';
+import '../features/reports/presentation/reports_screen.dart';
+import '../features/staff_console/presentation/staff_console_screen.dart';
+import 'routes.dart';
+
+export 'routes.dart';
+
+/// Where a signed-in user lands.
+String homeFor(Session s) => s.isPlatformAdmin
+    ? Routes.admin
+    : s.isStaff
+        ? Routes.staff
+        : Routes.customer;
+
+/// Role guard. Returns a redirect path or `null` to allow.
+@visibleForTesting
+String? redirectFor({required AsyncValue<Session?> session, required String location}) {
+  // Waiting-room screens run signed out (FR-17).
+  if (location.startsWith(Routes.displayPrefix)) return null;
+  if (session.isLoading && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
+  final s = session.value;
+  if (s == null) return location == Routes.login ? null : Routes.login;
+  if (location == Routes.splash || location == Routes.login) return homeFor(s);
+  final adminOnly =
+      location.startsWith('${Routes.staff}/setup') || location.startsWith('${Routes.staff}/reports');
+  if (adminOnly &&
+      !s.memberships.any((m) => m.role == StaffRole.businessAdmin)) {
+    return homeFor(s);
+  }
+  if (location.startsWith(Routes.staff) && !s.isStaff) return homeFor(s);
+  if (location.startsWith(Routes.admin) && !s.isPlatformAdmin) return homeFor(s);
+  return null;
+}
+
+final routerProvider = Provider<GoRouter>((ref) {
+  // Re-run redirects whenever the session changes, without rebuilding the router.
+  final refresh = ValueNotifier(0);
+  ref.listen(sessionControllerProvider, (_, _) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  final router = GoRouter(
+    initialLocation: Routes.splash,
+    refreshListenable: refresh,
+    redirect: (context, state) =>
+        redirectFor(session: ref.read(sessionControllerProvider), location: state.matchedLocation),
+    routes: [
+      GoRoute(
+        path: Routes.splash,
+        builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      ),
+      GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: Routes.customer,
+        builder: (_, _) => const DiscoveryScreen(),
+        routes: [
+          GoRoute(
+            path: 'branch/:branchId',
+            builder: (_, state) => BranchScreen(branchId: state.pathParameters['branchId']!),
+            routes: [
+              GoRoute(
+                path: 'book/:serviceId',
+                builder: (_, state) => BookingScreen(
+                  branchId: state.pathParameters['branchId']!,
+                  serviceId: state.pathParameters['serviceId']!,
+                ),
+              ),
+            ],
+          ),
+          GoRoute(path: 'register', builder: (_, _) => const RegisterBusinessScreen()),
+          GoRoute(
+            path: 'ticket/:ticketId',
+            builder: (_, state) => TicketScreen(ticketId: state.pathParameters['ticketId']!),
+            routes: [
+              GoRoute(
+                path: 'reschedule',
+                builder: (_, state) => BookingScreen(
+                  branchId: state.uri.queryParameters['branch']!,
+                  serviceId: state.uri.queryParameters['service']!,
+                  rescheduleTicketId: state.pathParameters['ticketId'],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+      GoRoute(
+        path: Routes.staff,
+        builder: (_, _) => const StaffConsoleScreen(),
+        routes: [
+          GoRoute(
+            path: 'setup/:businessId',
+            builder: (_, state) => BusinessSetupScreen(businessId: state.pathParameters['businessId']!),
+          ),
+          GoRoute(
+            path: 'beds/:businessId',
+            builder: (_, state) => BedBoardScreen(businessId: state.pathParameters['businessId']!),
+          ),
+          GoRoute(
+            path: 'reports/:businessId',
+            builder: (_, state) => ReportsScreen(businessId: state.pathParameters['businessId']!),
+          ),
+        ],
+      ),
+      GoRoute(path: Routes.admin, builder: (_, _) => const PlatformAdminScreen()),
+      GoRoute(
+        path: '${Routes.displayPrefix}/:branchId',
+        builder: (_, state) => DisplayScreen(
+          branchId: state.pathParameters['branchId']!,
+          token: state.uri.queryParameters['t'] ?? '',
+        ),
+      ),
+    ],
+  );
+  ref.onDispose(router.dispose);
+  return router;
+});

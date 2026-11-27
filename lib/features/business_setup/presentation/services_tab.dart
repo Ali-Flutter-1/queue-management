@@ -1,0 +1,218 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:uuid/uuid.dart';
+
+import '../../../core/domain/entities.dart';
+import '../../../core/errors/failure_message.dart';
+import '../../../core/l10n/generated/app_localizations.dart';
+import '../../../core/utils/run_action.dart';
+import '../../staff_console/presentation/staff_console_providers.dart';
+import '../data/business_setup_providers.dart';
+import 'business_setup_providers.dart';
+
+/// FR-4: services with average duration, price and queue limit.
+class ServicesTab extends ConsumerWidget {
+  const ServicesTab({super.key, required this.branchId});
+
+  final String branchId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final services = ref.watch(setupServicesProvider(branchId));
+
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        key: const Key('setup.addService'),
+        icon: const Icon(Icons.add),
+        label: Text(l10n.addService),
+        onPressed: () => _edit(context, ref, null),
+      ),
+      body: services.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+        data: (list) => list.isEmpty
+            ? Center(child: Text(l10n.noServicesYet))
+            : ListView(
+                padding: const EdgeInsets.only(bottom: 96),
+                children: [
+                  for (final s in list)
+                    ListTile(
+                      key: Key('setup.service.${s.id}'),
+                      title: Text(s.name),
+                      subtitle: Text([
+                        l10n.minutesValue(s.avgMinutes),
+                        if (s.price != null) l10n.priceLabel(s.price.toString()),
+                        if (!s.isActive) l10n.inactiveLabel,
+                      ].join(' · ')),
+                      trailing: const Icon(Icons.edit_outlined),
+                      onTap: () => _edit(context, ref, s),
+                    ),
+                ],
+              ),
+      ),
+    );
+  }
+
+  Future<void> _edit(BuildContext context, WidgetRef ref, Service? existing) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _ServiceDialog(branchId: branchId, existing: existing),
+    );
+    if (saved == true) {
+      ref.invalidate(setupServicesProvider(branchId));
+      ref.invalidate(staffServicesProvider(branchId));
+    }
+  }
+}
+
+class _ServiceDialog extends ConsumerStatefulWidget {
+  const _ServiceDialog({required this.branchId, this.existing});
+
+  final String branchId;
+  final Service? existing;
+
+  @override
+  ConsumerState<_ServiceDialog> createState() => _ServiceDialogState();
+}
+
+class _ServiceDialogState extends ConsumerState<_ServiceDialog> {
+  final _form = GlobalKey<FormState>();
+  late final _name = TextEditingController(text: widget.existing?.name);
+  late final _minutes = TextEditingController(text: '${widget.existing?.avgMinutes ?? 15}');
+  late final _price = TextEditingController(text: widget.existing?.price?.toString() ?? '');
+  late final _maxQueue = TextEditingController(text: widget.existing?.maxQueue?.toString() ?? '');
+  late bool _active = widget.existing?.isActive ?? true;
+  late bool _appointments = widget.existing?.allowsAppointments ?? false;
+  late final _slotMinutes = TextEditingController(text: widget.existing?.slotMinutes?.toString() ?? '');
+  late final _slotCapacity = TextEditingController(text: '${widget.existing?.slotCapacity ?? 1}');
+  final _key = const Uuid().v4();
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    for (final c in [_name, _minutes, _price, _maxQueue, _slotMinutes, _slotCapacity]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_form.currentState!.validate()) return;
+    setState(() => _busy = true);
+    final ok = await runAction(context, () async {
+      await ref.read(businessSetupRepositoryProvider).saveService(
+            id: widget.existing?.id,
+            branchId: widget.branchId,
+            name: _name.text,
+            avgMinutes: int.parse(_minutes.text),
+            price: _price.text.trim().isEmpty ? null : num.parse(_price.text),
+            maxQueue: _maxQueue.text.trim().isEmpty ? null : int.parse(_maxQueue.text),
+            isActive: _active,
+            allowsAppointments: _appointments,
+            slotMinutes: _slotMinutes.text.trim().isEmpty ? null : int.parse(_slotMinutes.text),
+            slotCapacity: int.tryParse(_slotCapacity.text) ?? 1,
+            idempotencyKey: _key,
+          );
+    });
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) Navigator.pop(context, true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    String? required(String? v) => (v == null || v.trim().isEmpty) ? l10n.requiredField : null;
+    String? positiveInt(String? v, {bool optional = false}) {
+      if (optional && (v == null || v.trim().isEmpty)) return null;
+      final n = int.tryParse(v ?? '');
+      return n == null || n < 1 ? l10n.errorInvalidInput : null;
+    }
+
+    return AlertDialog(
+      title: Text(widget.existing == null ? l10n.addService : l10n.editService),
+      content: Form(
+        key: _form,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                key: const Key('service.name'),
+                controller: _name,
+                autofocus: true,
+                decoration: InputDecoration(labelText: l10n.nameLabel),
+                validator: required,
+              ),
+              TextFormField(
+                key: const Key('service.minutes'),
+                controller: _minutes,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.avgMinutesLabel),
+                validator: positiveInt,
+              ),
+              TextFormField(
+                controller: _price,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: InputDecoration(labelText: l10n.priceOptionalLabel),
+                validator: (v) => v == null || v.trim().isEmpty || (num.tryParse(v) ?? -1) >= 0
+                    ? null
+                    : l10n.errorInvalidInput,
+              ),
+              TextFormField(
+                controller: _maxQueue,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.maxQueueOptionalLabel),
+                validator: (v) => positiveInt(v, optional: true),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.activeLabel),
+                value: _active,
+                onChanged: (v) => setState(() => _active = v),
+              ),
+              SwitchListTile(
+                key: const Key('service.appointments'),
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.allowAppointmentsLabel),
+                value: _appointments,
+                onChanged: (v) => setState(() => _appointments = v),
+              ),
+              if (_appointments) ...[
+                TextFormField(
+                  key: const Key('service.slotMinutes'),
+                  controller: _slotMinutes,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: l10n.slotMinutesLabel,
+                    hintText: _minutes.text,
+                  ),
+                  validator: (v) {
+                    if (v == null || v.trim().isEmpty) return null;
+                    final n = int.tryParse(v);
+                    return n == null || n < 5 ? l10n.errorInvalidInput : null;
+                  },
+                ),
+                TextFormField(
+                  controller: _slotCapacity,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(labelText: l10n.slotCapacityLabel),
+                  validator: positiveInt,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
+        FilledButton(
+          key: const Key('service.save'),
+          onPressed: _busy ? null : _save,
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}

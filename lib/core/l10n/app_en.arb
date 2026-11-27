@@ -1,0 +1,564 @@
+{
+  "@@locale": "en",
+  "appTitle": "Queue",
+  "loginTitle": "Sign in",
+  "phoneLabel": "Phone number",
+  "phoneHint": "03XXXXXXXXX",
+  "sendCode": "Send code",
+  "codeLabel": "6-digit code",
+  "verify": "Verify",
+  "changePhone": "Change number",
+  "signOut": "Sign out",
+  "findPlaceTitle": "Find a place",
+  "searchHint": "Search by name",
+  "allCategories": "All",
+  "categoryBarber": "Barber",
+  "categorySalon": "Salon",
+  "categoryClinic": "Clinic",
+  "categoryHospital": "Hospital",
+  "categoryBank": "Bank",
+  "categoryLab": "Lab",
+  "categoryOther": "Other",
+  "noResults": "Nothing found",
+  "waitingCount": "{count, plural, =0{No one waiting} =1{1 waiting} other{{count} waiting}}",
+  "@waitingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "yourTicketBanner": "Your ticket {token}",
+  "@yourTicketBanner": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "servicesTitle": "Services",
+  "joinQueue": "Join queue",
+  "priceLabel": "Rs {price}",
+  "@priceLabel": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "estimateRange": "{min}–{max} min",
+  "@estimateRange": {
+    "placeholders": {
+      "min": {
+        "type": "int"
+      },
+      "max": {
+        "type": "int"
+      }
+    }
+  },
+  "estimateNoWait": "No wait",
+  "noCounterOpen": "No counter open right now",
+  "viewMyTicket": "View my ticket",
+  "notEmergencyNotice": "This app is not an emergency service. In an emergency, call 1122.",
+  "urgentFirstNotice": "Urgent cases may be seen first.",
+  "ticketTitle": "Your ticket",
+  "tokenLabel": "Token",
+  "peopleAhead": "{count, plural, =0{You're next} =1{1 person ahead of you} other{{count} people ahead of you}}",
+  "@peopleAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "estimatedWait": "Estimated wait",
+  "statusBooked": "Booked",
+  "statusWaiting": "Waiting",
+  "statusCalled": "It's your turn",
+  "statusInService": "Being served",
+  "statusCompleted": "Done",
+  "statusCancelled": "Cancelled",
+  "statusNoShow": "Missed",
+  "goToCounter": "Please go to {counter}",
+  "@goToCounter": {
+    "placeholders": {
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "updatedJustNow": "Updated just now",
+  "updatedMinutesAgo": "{minutes, plural, =1{Updated 1 min ago} other{Updated {minutes} min ago}}",
+  "@updatedMinutesAgo": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "leaveQueue": "Leave queue",
+  "leaveQueueConfirm": "Leave the queue? You will lose your place.",
+  "stay": "Stay",
+  "leave": "Leave",
+  "backToHome": "Back to home",
+  "staffConsoleTitle": "Staff console",
+  "noBranches": "You are not assigned to a branch yet.",
+  "counterLabel": "Counter",
+  "counterOpen": "Open",
+  "counterPaused": "Paused",
+  "counterClosed": "Closed",
+  "openCounterToCall": "Open the counter to call customers.",
+  "callNext": "Call next",
+  "nowServing": "Now serving",
+  "actionCheckIn": "Check in",
+  "actionCall": "Call",
+  "actionRecall": "Recall",
+  "actionStart": "Start",
+  "actionSkip": "Skip",
+  "actionNoShow": "No-show",
+  "actionComplete": "Complete",
+  "actionTransfer": "Transfer",
+  "actionCancel": "Cancel ticket",
+  "waitingListTitle": "{count, plural, =0{Waiting} other{Waiting ({count})}}",
+  "@waitingListTitle": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "atCounter": "At {counter}",
+  "@atCounter": {
+    "placeholders": {
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "addWalkIn": "Add walk-in",
+  "nameLabel": "Name",
+  "phoneOptionalLabel": "Phone (optional)",
+  "serviceLabel": "Service",
+  "add": "Add",
+  "cancel": "Cancel",
+  "walkInAdded": "Token {token} added",
+  "@walkInAdded": {
+    "placeholders": {
+      "token": {
+        "type": "String"
+      }
+    }
+  },
+  "transferTo": "Transfer to",
+  "queueEmptyMessage": "No one is waiting",
+  "adminTitle": "Platform admin",
+  "comingSoon": "Coming soon",
+  "errorGeneric": "Something went wrong. Please try again.",
+  "errorInvalidOtp": "That code is not correct.",
+  "errorAlreadyHasTicket": "You already have an active ticket here.",
+  "errorQueueFull": "This queue is full right now.",
+  "errorCounterBusy": "Finish the current customer first.",
+  "errorForbidden": "You don't have access to this.",
+  "errorNotFound": "Not found.",
+  "errorBusinessNotApproved": "This business is not open for bookings yet.",
+  "errorBranchClosed": "This place is closed right now.",
+  "errorInvalidTransition": "That action is not possible any more. The list has been refreshed.",
+  "errorNetwork": "No connection. Showing the last known information.",
+  "businessSetupTitle": "Business setup",
+  "businessPendingNotice": "Your business is waiting for approval. Customers can't see it yet, but you can finish setting it up.",
+  "businessSuspendedNotice": "This business is suspended. Customers can't join its queues.",
+  "noCountersYet": "No counters yet. Add one in Business setup.",
+  "registerBusinessTitle": "Register your business",
+  "registerBusinessIntro": "Free to start. We review every business before customers can see it.",
+  "businessNameLabel": "Business name",
+  "businessTypeLabel": "Type",
+  "branchNameLabel": "Branch / area",
+  "branchNameHint": "e.g. Gulberg",
+  "addressLabel": "Address",
+  "register": "Register",
+  "requiredField": "Required",
+  "tabServices": "Services",
+  "tabCounters": "Counters",
+  "tabHours": "Hours",
+  "tabStaff": "Staff",
+  "addService": "Add service",
+  "editService": "Edit service",
+  "avgMinutesLabel": "Average minutes per customer",
+  "priceOptionalLabel": "Price (optional)",
+  "maxQueueOptionalLabel": "Max people waiting (optional)",
+  "activeLabel": "Active",
+  "inactiveLabel": "Inactive",
+  "save": "Save",
+  "saved": "Saved",
+  "minutesValue": "{minutes} min",
+  "@minutesValue": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "noServicesYet": "No services yet.",
+  "addCounter": "Add counter",
+  "editCounter": "Edit counter",
+  "counterKindLabel": "Kind",
+  "counterKindDesk": "Desk",
+  "counterKindChair": "Chair",
+  "counterKindDoctor": "Doctor",
+  "counterKindRoom": "Room",
+  "servicesServedLabel": "Services served here",
+  "addServiceFirst": "Add a service first.",
+  "dayClosed": "Closed",
+  "addBreak": "Add break",
+  "breakLabel": "Break {from}–{to}",
+  "@breakLabel": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "holidaysTitle": "Holidays",
+  "addHoliday": "Add holiday",
+  "holidayReasonLabel": "Reason (optional)",
+  "noHolidays": "No holidays",
+  "scheduleOpenAfterClose": "Closing time must be after opening time.",
+  "scheduleBreakOutside": "Breaks must be inside opening hours.",
+  "scheduleBreaksOverlap": "Breaks overlap.",
+  "inviteStaff": "Invite staff",
+  "roleLabel": "Role",
+  "roleBusinessAdmin": "Admin",
+  "roleStaff": "Staff",
+  "invitePending": "Invited · not signed up yet",
+  "inviteSent": "Invited {phone}. They get access when they sign in.",
+  "@inviteSent": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "remove": "Remove",
+  "closedNow": "Closed now",
+  "openToday": "Open today {from}–{to}",
+  "@openToday": {
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "closedToday": "Closed today",
+  "holidayToday": "Closed today (holiday)",
+  "pendingTitle": "Waiting for approval",
+  "allBusinessesTitle": "All businesses",
+  "approve": "Approve",
+  "suspend": "Suspend",
+  "reapprove": "Re-approve",
+  "statusPendingBusiness": "Pending",
+  "statusApprovedBusiness": "Approved",
+  "statusSuspendedBusiness": "Suspended",
+  "noPending": "Nothing to review",
+  "ownerLabel": "Owner {phone}",
+  "@ownerLabel": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "errorInvalidInput": "Please check the details and try again.",
+  "errorLastAdmin": "A business needs at least one admin.",
+  "language": "Language",
+  "languageEnglish": "English",
+  "languageUrdu": "اردو",
+  "tabSettings": "Settings",
+  "requireCheckInLabel": "Require check-in",
+  "requireCheckInHelp": "Customers keep their place in line but can only be called after they check in (scan the QR on the waiting-room screen, or staff check them in).",
+  "noShowMinutesLabel": "Mark as no-show if not at the counter within",
+  "waitingRoomScreenTitle": "Waiting-room screen",
+  "waitingRoomScreenHelp": "Open this on a TV or tablet at the branch. It shows token numbers only, never names.",
+  "openScreen": "Open screen",
+  "copyLink": "Copy link",
+  "linkCopied": "Link copied",
+  "resetLink": "Reset link",
+  "resetLinkHelp": "Old screens stop working until you open the new link on them.",
+  "upNext": "Up next",
+  "scanToCheckIn": "Scan to check in",
+  "checkInCodeValue": "Code: {code}",
+  "@checkInCodeValue": {
+    "placeholders": {
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "displayInvalidLink": "This screen link is no longer valid. Open it again from Business setup.",
+  "checkInTitle": "Check in when you arrive",
+  "checkInHelp": "You keep your place in line, but you can only be called after you check in.",
+  "scanQr": "Scan QR",
+  "enterCode": "Enter code",
+  "checkInCodeLabel": "Code shown on the screen",
+  "checkedIn": "Checked in",
+  "notCheckedIn": "Not checked in",
+  "arriveWithin": "{minutes, plural, =0{Please go to the counter now} =1{Please arrive within 1 minute} other{Please arrive within {minutes} minutes}}",
+  "@arriveWithin": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "scanTitle": "Scan the check-in QR",
+  "cameraUnavailable": "Camera not available. Enter the code instead.",
+  "errorTooManyNoShows": "You missed several turns here recently, so you can't join remotely for now. Please ask at the counter.",
+  "errorInvalidCheckInCode": "That code is not valid. Check the screen at the counter.",
+  "bookAppointment": "Book",
+  "bookTitle": "Book an appointment",
+  "rescheduleTitle": "Pick a new time",
+  "today": "Today",
+  "tomorrow": "Tomorrow",
+  "noSlots": "No free times on this day.",
+  "slotsLeft": "{count, plural, =0{Full} =1{1 left} other{{count} left}}",
+  "@slotsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "confirmBooking": "Book {day} at {time}",
+  "@confirmBooking": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "confirmReschedule": "Move to {day} at {time}",
+  "@confirmReschedule": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentOn": "Appointment {day} at {time}",
+  "@appointmentOn": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "appointmentHelp": "Arrive a few minutes early. You'll be called at your time.",
+  "reschedule": "Reschedule",
+  "cancelAppointment": "Cancel appointment",
+  "cancelAppointmentConfirm": "Cancel this appointment?",
+  "keepAppointment": "Keep it",
+  "bookedAt": "Booked {time}",
+  "@bookedAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "allowAppointmentsLabel": "Allow appointments",
+  "slotMinutesLabel": "Appointment length (minutes)",
+  "slotCapacityLabel": "Bookings per time slot",
+  "errorSlotUnavailable": "That time is no longer available. Please pick another.",
+  "errorTooEarly": "You can check in on the day of your appointment.",
+  "reportsTitle": "Reports",
+  "rangeToday": "Today",
+  "range7Days": "Last 7 days",
+  "range30Days": "Last 30 days",
+  "kpiServed": "Served",
+  "kpiAvgWait": "Average wait",
+  "kpiNoShowRate": "No-show rate",
+  "kpiAvgService": "Average service time",
+  "noValue": "—",
+  "noDataForRange": "No tickets in this period.",
+  "arrivalsByHourTitle": "Arrivals by hour",
+  "busiestHour": "Busiest around {hour}",
+  "@busiestHour": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      }
+    }
+  },
+  "arrivalsTooltip": "{hour}: {count, plural, =1{1 arrival} other{{count} arrivals}}",
+  "@arrivalsTooltip": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "dailyTitle": "Served and no-shows per day",
+  "legendServed": "Served",
+  "legendNoShows": "No-shows",
+  "dayTooltip": "{day}: {served} served, {noShows} no-shows",
+  "@dayTooltip": {
+    "placeholders": {
+      "day": {
+        "type": "String"
+      },
+      "served": {
+        "type": "int"
+      },
+      "noShows": {
+        "type": "int"
+      }
+    }
+  },
+  "byServiceTitle": "By service",
+  "colDay": "Day",
+  "colService": "Service",
+  "colServed": "Served",
+  "colNoShows": "No-shows",
+  "colAvgWait": "Avg wait",
+  "colAvgService": "Avg service",
+  "ticketMix": "{walkIns} walk-ins · {remote} joined online · {appointments} appointments · {cancelled} cancelled",
+  "@ticketMix": {
+    "placeholders": {
+      "walkIns": {
+        "type": "int"
+      },
+      "remote": {
+        "type": "int"
+      },
+      "appointments": {
+        "type": "int"
+      },
+      "cancelled": {
+        "type": "int"
+      }
+    }
+  },
+  "showTable": "Show as table",
+  "showChart": "Show as chart",
+  "setTriage": "Set triage level",
+  "triage1": "1 · Resuscitation",
+  "triage2": "2 · Emergent",
+  "triage3": "3 · Urgent",
+  "triage4": "4 · Less urgent",
+  "triage5": "5 · Non-urgent",
+  "triageChip": "T{level}",
+  "@triageChip": {
+    "placeholders": {
+      "level": {
+        "type": "int"
+      }
+    }
+  },
+  "urgentFlagged": "Patient flagged urgent",
+  "flagUrgent": "I need urgent attention",
+  "flagUrgentConfirm": "Alert staff that you need urgent attention? Staff decide the order based on medical need.",
+  "alertStaff": "Alert staff",
+  "urgentFlagSent": "Staff have been alerted.",
+  "bedBoardTitle": "Beds",
+  "bedAvailable": "Available",
+  "bedReserved": "Reserved",
+  "bedOccupied": "Occupied",
+  "bedCleaning": "Cleaning",
+  "bedMaintenance": "Out of service",
+  "wardOccupancy": "{occupied}/{total} occupied",
+  "@wardOccupancy": {
+    "placeholders": {
+      "occupied": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "bedsSummary": "{available} available · {occupied} occupied · {cleaning} cleaning",
+  "@bedsSummary": {
+    "placeholders": {
+      "available": {
+        "type": "int"
+      },
+      "occupied": {
+        "type": "int"
+      },
+      "cleaning": {
+        "type": "int"
+      }
+    }
+  },
+  "assignPatient": "Assign patient",
+  "noCandidates": "No patients today without a bed.",
+  "transferPatient": "Move to another bed",
+  "chooseBed": "Choose a bed",
+  "noFreeBeds": "No free beds.",
+  "discharge": "Discharge",
+  "dischargeConfirm": "Discharge {name} from {bed}? The bed will go to cleaning.",
+  "@dischargeConfirm": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "bed": {
+        "type": "String"
+      }
+    }
+  },
+  "markCleaned": "Mark cleaned",
+  "startMaintenance": "Take out of service",
+  "endMaintenance": "Back in service",
+  "sinceTime": "since {time}",
+  "@sinceTime": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "viewOnly": "You can view beds. Ask an admin for bed access to make changes.",
+  "wardTypeGeneral": "General",
+  "wardTypeIcu": "ICU",
+  "wardTypeEmergency": "Emergency",
+  "wardTypeMaternity": "Maternity",
+  "wardTypePediatric": "Pediatric",
+  "wardTypeOther": "Other",
+  "tabWards": "Wards",
+  "addWard": "Add ward",
+  "wardNameLabel": "Ward name",
+  "bedCountLabel": "Number of beds",
+  "bedPrefixLabel": "Bed label prefix",
+  "addBed": "Add bed",
+  "bedLabel": "Bed label",
+  "noWardsYet": "No wards yet.",
+  "bedsCount": "{count, plural, =1{1 bed} other{{count} beds}}",
+  "@bedsCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "canManageBedsLabel": "Can manage beds",
+  "errorBedTaken": "That bed was just taken. The board has been refreshed."
+}
