@@ -2,114 +2,427 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../app/routes.dart';
 import '../../../app/language_button.dart';
+import '../../../app/routes.dart';
 import '../../../app/sign_out_button.dart';
+import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/domain/ticket_status.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/utils/clock.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../../booking/presentation/booking_providers.dart';
+import '../domain/discovery_repository.dart';
 import 'discovery_providers.dart';
 
-/// Customer home (FR-6): search, category filter, active ticket banner.
+IconData businessIcon(BusinessType t) => switch (t) {
+      BusinessType.barber => Icons.content_cut,
+      BusinessType.salon => Icons.brush_outlined,
+      BusinessType.clinic => Icons.medical_services_outlined,
+      BusinessType.hospital => Icons.local_hospital_outlined,
+      BusinessType.bank => Icons.account_balance_outlined,
+      BusinessType.lab => Icons.biotech_outlined,
+      BusinessType.other => Icons.storefront_outlined,
+    };
+
+/// Customer home (FR-6, FR-28): greeting, search, categories, live ticket
+/// card, places with their current wait.
 class DiscoveryScreen extends ConsumerWidget {
   const DiscoveryScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final filter = ref.watch(searchFilterProvider);
     final results = ref.watch(searchResultsProvider);
-    final myTickets = ref.watch(myActiveTicketsProvider).value ?? const [];
+    final myTickets = ref.watch(myActiveTicketsProvider).value ?? const <Ticket>[];
+    final name = ref.watch(sessionControllerProvider).value?.name;
+    final byBusiness = {for (final r in results.value ?? const <BranchSummary>[]) r.business.id: r};
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.findPlaceTitle),
-        actions: [
-          IconButton(
-            key: const Key('home.registerBusiness'),
-            tooltip: l10n.registerBusinessTitle,
-            icon: const Icon(Icons.add_business_outlined),
-            onPressed: () => context.go(Routes.registerBusiness),
-          ),
-          const LanguageButton(),
-          const SignOutButton(),
-        ],
-      ),
-      body: Column(
-        children: [
-          for (final t in myTickets)
-            Card(
-              margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              color: Theme.of(context).colorScheme.primaryContainer,
-              child: ListTile(
-                key: Key('home.myTicket.${t.id}'),
-                leading: const Icon(Icons.confirmation_number_outlined),
-                title: Text(l10n.yourTicketBanner(t.tokenLabel)),
-                subtitle: Text(t.status == TicketStatus.booked && t.slotTime != null
-                    ? l10n.appointmentOn(l10n.dayLabel(t.slotTime!, ref.read(clockProvider)()), l10n.timeOf(t.slotTime!))
-                    : l10n.ticketStatus(t.status)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go(Routes.ticket(t.id)),
-              ),
-            ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-            child: TextField(
-              key: const Key('home.search'),
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: l10n.searchHint,
-                border: const OutlineInputBorder(),
-                isDense: true,
-              ),
-              onChanged: ref.read(searchFilterProvider.notifier).setQuery,
-            ),
-          ),
-          SizedBox(
-            height: 48,
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              children: [
-                for (final type in <BusinessType?>[null, ...BusinessType.values])
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4),
-                    child: ChoiceChip(
-                      label: Text(type == null ? l10n.allCategories : l10n.businessType(type)),
-                      selected: filter.category == type,
-                      onSelected: (_) =>
-                          ref.read(searchFilterProvider.notifier).setCategory(type),
+      body: SafeArea(
+        child: CustomScrollView(
+          slivers: [
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+              sliver: SliverToBoxAdapter(
+                child: Row(
+                  children: [
+                    // Wordmark only where there's room (small phones, Urdu).
+                    AppLogo(showName: MediaQuery.sizeOf(context).width >= 420),
+                    const Spacer(),
+                    const LanguageToggle(),
+                    IconButton(
+                      key: const Key('home.registerBusiness'),
+                      tooltip: l10n.registerBusinessTitle,
+                      icon: const Icon(Icons.add_business_outlined),
+                      onPressed: () => context.go(Routes.registerBusiness),
                     ),
-                  ),
-              ],
+                    const SignOutButton(),
+                  ],
+                ),
+              ),
             ),
-          ),
-          Expanded(
-            child: results.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
-              data: (items) => items.isEmpty
-                  ? Center(child: Text(l10n.noResults))
-                  : ListView(
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              sliver: SliverList.list(
+                children: [
+                  Text(name == null ? l10n.hiThere : l10n.hiName(name.split(' ').first),
+                      style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 14),
+                  TextField(
+                    key: const Key('home.search'),
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: l10n.searchPlacesHint,
+                    ),
+                    onChanged: ref.read(searchFilterProvider.notifier).setQuery,
+                  ),
+                  const SizedBox(height: 12),
+                  SizedBox(
+                    height: 44,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
                       children: [
-                        for (final r in items)
-                          ListTile(
-                            key: Key('home.branch.${r.branch.id}'),
-                            leading: CircleAvatar(child: Text(r.business.name.characters.first)),
-                            title: Text(r.business.name),
-                            subtitle: Text('${l10n.businessType(r.business.type)} · ${r.branch.name}'),
-                            trailing: Text(l10n.waitingCount(r.waitingCount)),
-                            onTap: () => context.go(Routes.branch(r.branch.id)),
+                        for (final type in <BusinessType?>[null, ...BusinessType.values])
+                          Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 8),
+                            child: ChoiceChip(
+                              avatar: Icon(type == null ? Icons.auto_awesome : businessIcon(type),
+                                  size: 16,
+                                  color: filter.category == type ? Colors.white : theme.colorScheme.onSurface),
+                              label: Text(type == null ? l10n.allCategories : l10n.businessType(type)),
+                              selected: filter.category == type,
+                              showCheckmark: false,
+                              onSelected: (_) => ref.read(searchFilterProvider.notifier).setCategory(type),
+                            ),
                           ),
                       ],
                     ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      FilterChip(
+                        key: const Key('home.sortByWait'),
+                        avatar: Icon(Icons.bolt, size: 16, color: theme.colorScheme.primary),
+                        label: Text(l10n.sortShortestWait),
+                        selected: filter.sortByWait,
+                        backgroundColor: AppColors.tealSoft,
+                        selectedColor: AppColors.tealSoft,
+                        checkmarkColor: theme.colorScheme.primary,
+                        labelStyle: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700),
+                        onSelected: (_) => ref.read(searchFilterProvider.notifier).toggleSortByWait(),
+                      ),
+                      if (results.value != null)
+                        Text(l10n.placesCount(results.value!.length),
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                    ],
+                  ),
+                  for (final t in myTickets)
+                    _ActiveTicketCard(ticket: t, businessName: byBusiness[t.businessId]?.business.name),
+                  const SizedBox(height: 20),
+                  Text(l10n.exploreTitle, style: theme.textTheme.titleLarge),
+                  const SizedBox(height: 6),
+                ],
+              ),
+            ),
+            results.when(
+              loading: () => const SliverToBoxAdapter(
+                child: Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
+              ),
+              error: (e, _) => SliverToBoxAdapter(child: Center(child: Text(failureMessage(l10n, e)))),
+              data: (items) => items.isEmpty
+                  ? SliverToBoxAdapter(
+                      child: Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(l10n.noResults))))
+                  : SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                      sliver: SliverList.list(children: [for (final r in items) _PlaceCard(summary: r)]),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The customer's live ticket on the home screen (design: "Active in queue").
+class _ActiveTicketCard extends ConsumerWidget {
+  const _ActiveTicketCard({required this.ticket, this.businessName});
+
+  final Ticket ticket;
+  final String? businessName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final t = ticket;
+    final pos = ref.watch(ticketPositionProvider(t.id)).value;
+    final step = switch (t.status) {
+      TicketStatus.booked => 1,
+      TicketStatus.waiting => 2,
+      TicketStatus.called => 3,
+      _ => 4,
+    };
+    final staff = pos?.counterName ?? pos?.preferredCounterName;
+    final booked = t.status == TicketStatus.booked && t.slotTime != null;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Card(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: theme.colorScheme.primary, width: 1.4),
+        ),
+        child: InkWell(
+          key: Key('home.myTicket.${t.id}'),
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => context.go(Routes.ticket(t.id)),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Pill(
+                      label: booked ? l10n.ticketStatus(t.status) : l10n.activeInQueue,
+                      dot: true,
+                      background: AppColors.tealSoft,
+                      foreground: theme.colorScheme.primary,
+                    ),
+                    if (pos != null && t.status == TicketStatus.waiting)
+                      Pill(icon: Icons.schedule, label: l10n.estShort(l10n.estimate(pos.estimate))),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l10n.yourTokenLabel.toUpperCase(),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant, letterSpacing: 1)),
+                        Text(t.tokenLabel,
+                            style: theme.textTheme.displaySmall
+                                ?.copyWith(fontWeight: FontWeight.w800, color: AppColors.tealDark)),
+                      ],
+                    ),
+                    const Spacer(),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          if (businessName != null)
+                            Text(businessName!, style: theme.textTheme.titleMedium, textAlign: TextAlign.end),
+                          if (staff != null)
+                            Text(staff,
+                                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(booked ? Icons.event_available_outlined : Icons.groups_outlined,
+                          size: 18, color: theme.colorScheme.primary),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          booked
+                              ? l10n.appointmentOn(
+                                  l10n.dayLabel(t.slotTime!, ref.read(clockProvider)()), l10n.timeOf(t.slotTime!))
+                              : t.status == TicketStatus.waiting && pos != null
+                                  ? l10n.peopleAhead(pos.peopleAhead)
+                                  : l10n.ticketStatus(t.status),
+                          style: TextStyle(fontWeight: FontWeight.w600, color: theme.colorScheme.primary),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TicketSteps(current: step),
+                const Divider(height: 24),
+                Row(
+                  children: [
+                    Text(l10n.viewLiveTicket,
+                        style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
+                    const Spacer(),
+                    Icon(Icons.arrow_forward, size: 18, color: theme.colorScheme.primary),
+                  ],
+                ),
+              ],
             ),
           ),
-        ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Joined → Waiting → Turn → In service.
+class TicketSteps extends StatelessWidget {
+  const TicketSteps({super.key, required this.current});
+
+  final int current;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final labels = [l10n.stepJoined, l10n.stepWaiting, l10n.stepTurn, l10n.stepInService];
+    return Row(
+      children: [
+        for (var i = 0; i < 4; i++)
+          Expanded(
+            child: Padding(
+              padding: EdgeInsetsDirectional.only(end: i == 3 ? 0 : 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 6,
+                    decoration: BoxDecoration(
+                      color: i < current
+                          ? (i == current - 1
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.primary.withValues(alpha: 0.55))
+                          : theme.colorScheme.primaryContainer,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('${i + 1}. ${labels[i]}'.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: i < current ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                      )),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _PlaceCard extends StatelessWidget {
+  const _PlaceCard({required this.summary});
+
+  final BranchSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final r = summary;
+    final wait = r.shortestWait;
+    final status = wait == null
+        ? Pill(label: l10n.closedShort)
+        : wait.isNow
+            ? Pill(label: l10n.availableNow, background: AppColors.successSoft, foreground: AppColors.success)
+            : Pill(label: l10n.statusOpen, background: AppColors.successSoft, foreground: AppColors.success);
+    final fast = wait != null && wait.isNow;
+
+    return Card(
+      child: InkWell(
+        key: Key('home.branch.${r.branch.id}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => context.go(Routes.branch(r.branch.id)),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(12)),
+                    child: Icon(businessIcon(r.business.type), color: theme.colorScheme.primary, size: 28),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(child: Text(r.business.name, style: theme.textTheme.titleMedium)),
+                            status,
+                          ],
+                        ),
+                        const SizedBox(height: 2),
+                        Text('${r.branch.name} · ${l10n.businessType(r.business.type)}',
+                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const Divider(height: 20),
+              Row(
+                children: [
+                  Icon(fast ? Icons.bolt : Icons.timer_outlined,
+                      size: 18, color: fast ? AppColors.success : theme.colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text.rich(
+                      TextSpan(children: [
+                        TextSpan(
+                          text: wait == null ? l10n.closedShort : l10n.estimate(wait),
+                          style: theme.textTheme.titleSmall?.copyWith(color: fast ? AppColors.success : null),
+                        ),
+                        TextSpan(
+                          text: '  (${l10n.waitingCount(r.waitingCount)})',
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
+                      ]),
+                      key: Key('home.wait.${r.branch.id}'),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    key: Key('home.join.${r.branch.id}'),
+                    style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 16)),
+                    onPressed: () => context.go(Routes.branch(r.branch.id)),
+                    child: Text(l10n.joinQueue),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

@@ -68,7 +68,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('home.branch.${FakeBackend.demoBranchId}')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('branch.join.svc-haircut')));
+    await tester.tap(find.byKey(const Key('branch.join')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('ticket.checkInCard')), findsOneWidget);
 
@@ -101,7 +101,7 @@ void main() {
     await _login(tester, '03001234567');
     await tester.tap(find.byKey(const Key('home.branch.${FakeBackend.demoBranchId}')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('branch.join.svc-haircut')));
+    await tester.tap(find.byKey(const Key('branch.join')));
     await tester.pumpAndSettle();
 
     await backend.actAs(fakeStaffPhone, () => backend.callNext('ctr-1', idempotencyKey: 'call'));
@@ -115,12 +115,10 @@ void main() {
     final store = MemorySettingsStore();
     await _pump(tester, backend, store: store);
 
-    await tester.tap(find.byKey(const Key('app.language')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('اردو').last);
+    await tester.tap(find.byKey(const Key('lang.ur')));
     await tester.pumpAndSettle();
 
-    expect(find.text('سائن اِن'), findsOneWidget);
+    expect(find.text('قطار سے بچیں۔'), findsOneWidget);
     expect(Directionality.of(tester.element(find.byKey(const Key('login.phone')))), TextDirection.rtl);
     expect(store.localeCode, 'ur');
   });

@@ -3,13 +3,23 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queue/app/app.dart';
 import 'package:queue/app/retry_policy.dart';
+import 'package:queue/core/domain/entities.dart';
 import 'package:queue/core/domain/ticket_status.dart';
 import 'package:queue/core/fake_backend/fake_backend.dart';
 import 'package:queue/core/fake_backend/fake_backend_provider.dart';
 
 const _customerPhone = '03001234567';
 
+/// Tall phone-shaped window: the home and branch pages scroll, and lazily
+/// built lists only create what's on screen.
+void _tallWindow(WidgetTester tester) {
+  tester.view.physicalSize = const Size(900, 2600);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 Future<FakeBackend> _start(WidgetTester tester, String phone) async {
+  _tallWindow(tester);
   final backend = FakeBackend();
   addTearDown(backend.dispose);
   await tester.pumpWidget(ProviderScope(
@@ -41,7 +51,7 @@ Future<void> _staffServesNext(FakeBackend backend, int n) async {
 Future<void> _joinHaircut(WidgetTester tester) async {
   await tester.tap(find.byKey(const Key('home.branch.${FakeBackend.demoBranchId}')));
   await tester.pumpAndSettle();
-  await tester.tap(find.byKey(const Key('branch.join.svc-haircut')));
+  await tester.tap(find.byKey(const Key('branch.join')));
   await tester.pumpAndSettle();
 }
 
@@ -85,14 +95,30 @@ void main() {
 
       await tester.tap(find.byType(BackButton));
       await tester.pumpAndSettle();
-      expect(find.text('Your ticket 003'), findsOneWidget);
+      expect(find.text('Active in queue'), findsOneWidget);
+      expect(find.text('003'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('home.branch.${FakeBackend.demoBranchId}')));
       await tester.pumpAndSettle();
-      await tester.tap(find.byKey(const Key('branch.join.svc-beard')));
+      await tester.tap(find.byKey(const Key('branch.service.svc-beard')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('branch.join')));
       await tester.pumpAndSettle();
       expect(find.text('You already have an active ticket here.'), findsOneWidget);
       expect(find.text('View my ticket'), findsOneWidget);
+    });
+
+    testWidgets('search shows the wait and can sort by shortest wait', (tester) async {
+      await _start(tester, _customerPhone);
+      expect(find.byKey(const Key('home.wait.${FakeBackend.demoBranchId}')), findsOneWidget);
+      expect(tester.widget<Text>(find.byKey(const Key('home.wait.${FakeBackend.demoBranchId}'))).textSpan!.toPlainText(),
+          startsWith('32–48 min'));
+
+      await tester.tap(find.byKey(const Key('home.sortByWait')));
+      await tester.pumpAndSettle();
+      final fadeY = tester.getTopLeft(find.text('Fade Barbers')).dy;
+      final clinicY = tester.getTopLeft(find.text('City Clinic')).dy;
+      expect(clinicY, lessThan(fadeY), reason: 'no wait at the clinic comes first');
     });
 
     testWidgets('search and category filter', (tester) async {
@@ -151,7 +177,7 @@ void main() {
       await tester.tap(find.byKey(const Key('staff.action.skip')));
       await tester.pumpAndSettle();
       expect(find.byKey(const Key('staff.current.token')), findsNothing);
-      expect(find.text('Waiting (2)'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('staff.waitingCount')), matching: find.text('2 waiting')), findsOneWidget);
     });
 
     testWidgets('adds a walk-in', (tester) async {
@@ -164,7 +190,7 @@ void main() {
 
       expect(find.text('Token 003 added'), findsOneWidget);
       expect(find.text('Hamza'), findsOneWidget);
-      expect(find.text('Waiting (3)'), findsOneWidget);
+      expect(find.descendant(of: find.byKey(const Key('staff.waitingCount')), matching: find.text('3 waiting')), findsOneWidget);
     });
 
     testWidgets('call next is disabled while the counter is closed', (tester) async {
@@ -176,4 +202,49 @@ void main() {
       expect(find.text('Open the counter to call customers.'), findsOneWidget);
     });
   });
+
+  group('per-staff queues (FR-29)', () {
+    testWidgets('customer picks Chair 2; staff call a specific customer', (tester) async {
+      _tallWindow(tester);
+      final backend = FakeBackend();
+      addTearDown(backend.dispose);
+      await backend.actAs(fakeStaffPhone, () async {
+        await backend.saveBranchSettings(FakeBackend.demoBranchId,
+            requireCheckIn: false, noShowMinutes: 10, customerChoosesStaff: true, idempotencyKey: 's');
+        await backend.setCounterStatus('ctr-2', CounterStatus.open, idempotencyKey: 'o');
+      });
+      await tester.pumpWidget(ProviderScope(
+        retry: appRetry,
+        overrides: [fakeBackendProvider.overrideWithValue(backend)],
+        child: const QueueApp(),
+      ));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('login.phone')), _customerPhone);
+      await tester.tap(find.byKey(const Key('login.submit')));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('login.code')), fakeOtpCode);
+      await tester.tap(find.byKey(const Key('login.submit')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('home.branch.${FakeBackend.demoBranchId}')));
+      await tester.pumpAndSettle();
+      expect(find.text('Choose who serves you'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('provider.ctr-2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('branch.join')));
+      await tester.pumpAndSettle();
+      expect(find.text('With Chair 2'), findsOneWidget);
+    });
+
+    testWidgets('staff use "Call to my counter" on a chosen customer', (tester) async {
+      final backend = await _start(tester, fakeStaffPhone);
+      final sara = backend.tickets.values.firstWhere((t) => t.walkInName == 'Walk-in Sara');
+      await tester.tap(find.byKey(Key('staff.entryMenu.${sara.id}')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Call to my counter'));
+      await tester.pumpAndSettle();
+      expect(tester.widget<Text>(find.byKey(const Key('staff.current.token'))).data, '002');
+    });
+  });
 }
+

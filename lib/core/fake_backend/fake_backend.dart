@@ -28,12 +28,14 @@ import '../../features/business_setup/domain/business_setup_repository.dart';
 import '../../features/discovery/domain/discovery_repository.dart';
 import '../../features/display/domain/display_repository.dart';
 import '../../features/platform_admin/domain/platform_admin_repository.dart';
+import '../../features/public_web/domain/public_repository.dart';
 import '../../features/reports/domain/reports_repository.dart';
 import '../../features/staff_console/domain/staff_queue_repository.dart';
 import '../auth/session.dart';
 import '../domain/appointments.dart';
 import '../domain/bed_status.dart';
 import '../domain/entities.dart';
+import '../domain/eta.dart';
 import '../domain/hospital.dart';
 import '../domain/queue_rules.dart';
 import '../domain/reports.dart';
@@ -60,6 +62,7 @@ class FakeBackend
         DisplayRepository,
         ReportsRepository,
         BedRepository,
+        PublicRepository,
         RealtimeClient {
   /// [sweepEvery] runs the FR-16 no-show job periodically (the app passes it;
   /// tests leave it null and rely on the lazy sweep before each read).
@@ -79,6 +82,9 @@ class FakeBackend
   /// (branchId, yyyy-mm-dd) → today's check-in code (ADR-024).
   final Map<(String, String), String> _checkInCodes = {};
   final Map<String, String> _displayTokens = {};
+
+  /// ticketId → secret for the no-install ticket page (FR-25).
+  final Map<String, String> _guestTokens = {};
 
   final DateTime Function() _now;
   final _uuid = const Uuid();
@@ -154,6 +160,7 @@ class FakeBackend
   void _seed() {
     businessRows[demoBusinessId] = const Business(
       id: demoBusinessId,
+      slug: 'fade-barbers',
       name: 'Fade Barbers',
       type: BusinessType.barber,
       status: BusinessStatus.approved,
@@ -204,6 +211,7 @@ class FakeBackend
 
     businessRows[clinicBusinessId] = const Business(
       id: clinicBusinessId,
+      slug: 'city-clinic',
       name: 'City Clinic',
       type: BusinessType.clinic,
       status: BusinessStatus.approved,
@@ -270,6 +278,7 @@ class FakeBackend
     const biz = hospitalBusinessId, br = hospitalBranchId;
     businessRows[biz] = Business(
       id: biz,
+      slug: 'green-valley-hospital',
       name: 'Green Valley Hospital',
       type: BusinessType.hospital,
       status: BusinessStatus.approved,
@@ -373,6 +382,11 @@ class FakeBackend
                   ? TicketStatus.noShow
                   : TicketStatus.cancelled;
           final started = called.add(Duration(minutes: rnd.nextInt(3)));
+          final promised = called.difference(entered).inMinutes * (0.7 + rnd.nextDouble() * 0.6);
+          // Beards only on Chair 1; haircuts split; Chair 2 is a bit slower.
+          String counterFor(String svc) => branchId == clinicBranchId
+              ? 'ctr-dr-1'
+              : (svc == 'svc-beard' || i.isEven ? 'ctr-1' : 'ctr-2');
           final t = Ticket(
             id: 'hist-${n++}',
             businessId: branch.businessId,
@@ -389,10 +403,16 @@ class FakeBackend
             checkedInAt: entered,
             calledAt: status == TicketStatus.cancelled ? null : called,
             startedAt: status == TicketStatus.completed ? started : null,
+            counterId: status == TicketStatus.cancelled ? null : counterFor(serviceId),
             completedAt: status == TicketStatus.completed
-                ? started.add(Duration(minutes: serviceRows[serviceId]!.avgMinutes - 5 + rnd.nextInt(11)))
+                ? started.add(Duration(
+                    minutes: serviceRows[serviceId]!.avgMinutes - 5 + rnd.nextInt(11) +
+                        (counterFor(serviceId) == 'ctr-2' ? 4 : 0)))
                 : null,
             cancelledAt: status == TicketStatus.cancelled ? entered.add(const Duration(minutes: 5)) : null,
+            // What we would have promised: the real wait ±30 %, shown ±20 %.
+            etaMinAtJoin: kind == TicketKind.queue ? (promised * 0.8).floor() : null,
+            etaMaxAtJoin: kind == TicketKind.queue ? (promised * 1.2).ceil() : null,
           );
           tickets[t.id] = t;
         }
@@ -460,6 +480,64 @@ class FakeBackend
   void _emitQueueUpdated(String branchId, String serviceId) {
     final v = _branchVersion[branchId] = (_branchVersion[branchId] ?? 0) + 1;
     _emit(QueueUpdated(branchId, v, serviceId: serviceId));
+    _autoAssign(branchId);
+  }
+
+  /// A time that sorts after everyone currently waiting for [t]'s service.
+  DateTime _backOfLine(Ticket t, DateTime now) {
+    var latest = now;
+    for (final x in _todayAt(t.branchId)) {
+      final e = x.queueEnteredAt;
+      if (x.id != t.id && x.status == TicketStatus.waiting && x.serviceId == t.serviceId && e != null && !e.isBefore(latest)) {
+        latest = e.add(const Duration(microseconds: 1));
+      }
+    }
+    return latest;
+  }
+
+  bool _assigning = false;
+
+  /// FR-29 auto mode: every open, idle counter gets its next customer
+  /// (ADR-033). Runs after any queue change; re-entrancy guarded.
+  void _autoAssign(String branchId) {
+    final branch = branches[branchId];
+    if (_assigning || branch == null || branch.assignmentMode != AssignmentMode.auto) return;
+    _assigning = true;
+    try {
+      final counters = counterRows.values
+          .where((c) => c.branchId == branchId && c.status == CounterStatus.open)
+          .toList()
+        ..sort((a, b) => a.name.compareTo(b.name));
+      for (final c in counters) {
+        if (_isBusy(c.id)) continue;
+        final next = _nextFor(c);
+        if (next != null) _callTo(c, next);
+      }
+    } finally {
+      _assigning = false;
+    }
+  }
+
+  bool _isBusy(String counterId) => tickets.values.any((t) =>
+      t.counterId == counterId && (t.status == TicketStatus.called || t.status == TicketStatus.inService));
+
+  Ticket? _nextFor(Counter c) {
+    final branch = branches[c.branchId]!;
+    final candidates = _todayAt(c.branchId).where((t) => isCallCandidate(t,
+        serviceIds: c.serviceIds, requireCheckIn: branch.requireCheckIn, counterId: c.id));
+    return candidates.isEmpty ? null : sortForCall(candidates, _now()).first;
+  }
+
+  Ticket _callTo(Counter c, Ticket t) {
+    final called = _transition(t, TicketAction.call, counterId: c.id);
+    _emit(TicketCalled(
+      c.branchId,
+      _branchVersion[c.branchId]!,
+      ticketId: called.id,
+      tokenLabel: called.tokenLabel,
+      counterName: c.name,
+    ));
+    return tickets[called.id]!;
   }
 
   Ticket _ticket(String id) =>
@@ -497,11 +575,97 @@ class FakeBackend
     return t.customerId ?? '';
   }
 
+  // ------------------------------------------------------ FR-30 estimates
+
+  /// Recent actual ÷ expected durations at a counter (last 20 completed).
+  double _counterSpeedOf(String counterId) {
+    final done = tickets.values
+        .where((t) =>
+            t.counterId == counterId &&
+            t.status == TicketStatus.completed &&
+            t.startedAt != null &&
+            t.completedAt != null)
+        .toList()
+      ..sort((a, b) => a.completedAt!.compareTo(b.completedAt!));
+    return counterSpeed([
+      for (final t in done)
+        if (serviceRows[t.serviceId] case final svc?)
+          t.completedAt!.difference(t.startedAt!).inSeconds / 60 / svc.avgMinutes,
+    ]);
+  }
+
+  List<EtaCounter> _etaCounters(String branchId) {
+    final now = _now();
+    return [
+      for (final c in counterRows.values)
+        if (c.branchId == branchId && c.status == CounterStatus.open)
+          () {
+            final speed = _counterSpeedOf(c.id);
+            final current = tickets.values
+                .where((t) =>
+                    t.counterId == c.id && (t.status == TicketStatus.called || t.status == TicketStatus.inService))
+                .firstOrNull;
+            var busy = Duration.zero;
+            if (current != null) {
+              final svc = serviceRows[current.serviceId]!;
+              final full = Duration(seconds: (_avgMinutes(svc) * 60 * speed).round());
+              final elapsed = current.startedAt == null ? Duration.zero : now.difference(current.startedAt!);
+              busy = full > elapsed ? full - elapsed : Duration.zero;
+            }
+            return EtaCounter(id: c.id, serviceIds: c.serviceIds, busyFor: busy, speed: speed);
+          }(),
+    ];
+  }
+
+  /// Callable waiting tickets of the branch, in call order.
+  List<Ticket> _callableLine(String branchId) {
+    final branch = branches[branchId]!;
+    return sortForCall(
+      _todayAt(branchId).where((t) =>
+          t.status == TicketStatus.waiting && (!branch.requireCheckIn || t.checkedInAt != null)),
+      _now(),
+    );
+  }
+
+  Duration _durationOf(String serviceId) =>
+      Duration(seconds: (_avgMinutes(serviceRows[serviceId]!) * 60).round());
+
+  /// Simulated wait for an existing ticket (null: no open counter for it).
+  WaitEstimate? _etaFor(Ticket t) {
+    final line = _callableLine(t.branchId);
+    final i = line.indexWhere((x) => x.id == t.id);
+    final ahead = i < 0 ? line : line.sublist(0, i);
+    final w = simulateWait(
+      counters: _etaCounters(t.branchId),
+      lineAhead: [for (final x in ahead) EtaTicket(serviceId: x.serviceId, preferredCounterId: x.preferredCounterId)],
+      target: EtaTicket(serviceId: t.serviceId, preferredCounterId: t.preferredCounterId),
+      durationOf: _durationOf,
+    );
+    return w == null ? null : estimateFrom(w);
+  }
+
+  /// Simulated wait for someone joining now.
+  WaitEstimate? _etaJoinNow(String branchId, String serviceId, {String? preferredCounterId}) {
+    final w = simulateWait(
+      counters: _etaCounters(branchId),
+      lineAhead: [
+        for (final x in _callableLine(branchId))
+          EtaTicket(serviceId: x.serviceId, preferredCounterId: x.preferredCounterId),
+      ],
+      target: EtaTicket(serviceId: serviceId, preferredCounterId: preferredCounterId),
+      durationOf: _durationOf,
+    );
+    return w == null ? null : estimateFrom(w);
+  }
+
   Ticket _createTicket({
     required String branchId,
     required String serviceId,
     String? customerId,
     String? walkInName,
+    String? walkInPhone,
+    TicketSource? source,
+    String? preferredCounterId,
     bool enforceHours = false,
   }) {
     final branch = branches[branchId] ??
@@ -518,7 +682,19 @@ class FakeBackend
     if (service == null || service.branchId != branchId || !service.isActive) {
       throw const AppFailure(AppErrorCode.notFound, 'Service not found');
     }
+    if (preferredCounterId != null) {
+      final pc = counterRows[preferredCounterId];
+      if (pc == null || pc.branchId != branchId || !pc.serviceIds.contains(serviceId)) {
+        throw const AppFailure(AppErrorCode.invalidInput, 'Counter does not offer this service');
+      }
+      // Customers may choose only when the branch allows it; staff always may.
+      if (source != TicketSource.staff && !branch.customerChoosesStaff) {
+        throw const AppFailure(AppErrorCode.invalidInput, 'Choosing staff is off');
+      }
+    }
     if (customerId != null) _checkCustomerLimits(customerId, business.id);
+    // Web guests are limited by phone when they give one (ADR-032).
+    if (source == TicketSource.web && walkInPhone != null) _checkPhoneLimits(walkInPhone, business.id);
     // FR-12: max queue size per service.
     final waiting = _waitingFor(branchId, serviceId);
     if (service.maxQueue != null && waiting >= service.maxQueue!) {
@@ -535,6 +711,9 @@ class FakeBackend
       serviceId: serviceId,
       customerId: customerId,
       walkInName: walkInName,
+      walkInPhone: walkInPhone,
+      source: source,
+      preferredCounterId: preferredCounterId,
       kind: TicketKind.queue,
       serviceDate: today,
       tokenNo: token,
@@ -543,8 +722,13 @@ class FakeBackend
       checkedInAt: branch.requireCheckIn ? null : now,
     );
     tickets[ticket.id] = ticket;
+    // Q-14: remember what we promised, to measure accuracy later.
+    final eta = _etaFor(ticket);
+    final stored = tickets[ticket.id] = eta == null
+        ? ticket
+        : ticket.copyWith(etaMinAtJoin: eta.minMinutes, etaMaxAtJoin: eta.maxMinutes);
     _emitQueueUpdated(branchId, serviceId);
-    return ticket;
+    return stored;
   }
 
   /// FR-12 (one active ticket per business) and FLOW §7 (repeat no-shows).
@@ -559,6 +743,34 @@ class FakeBackend
         t.status.isActive)) {
       throw const AppFailure(AppErrorCode.alreadyHasActiveTicket);
     }
+  }
+
+  void _checkPhoneLimits(String phone, String businessId) {
+    final mine = tickets.values.where((t) => t.walkInPhone == phone && t.businessId == businessId);
+    final now = _now();
+    final noShows = mine
+        .where((t) =>
+            t.status == TicketStatus.noShow && (t.calledAt ?? t.serviceDate).isAfter(now.subtract(noShowWindow)))
+        .length;
+    if (noShows >= noShowLimit) throw const AppFailure(AppErrorCode.tooManyNoShows);
+    if (mine.any((t) => t.status.isActive)) throw const AppFailure(AppErrorCode.alreadyHasActiveTicket);
+  }
+
+  static String? _normalizePhone(String? phone) {
+    if (phone == null) return null;
+    final p = phone.replaceAll(RegExp(r'[\s-]'), '');
+    if (p.isEmpty) return null;
+    if (!RegExp(r'^\+?\d{10,13}$').hasMatch(p)) throw const AppFailure(AppErrorCode.invalidInput);
+    return p;
+  }
+
+  String _uniqueSlug(String base) {
+    var candidate = base;
+    var i = 2;
+    while (businessRows.values.any((b) => b.slug == candidate)) {
+      candidate = '$base-${i++}';
+    }
+    return candidate;
   }
 
   int _nextToken(String branchId, DateTime date) {
@@ -612,7 +824,14 @@ class FakeBackend
       TicketAction.recall => t.copyWith(calledAt: () => now),
       TicketAction.start => t.copyWith(status: to, startedAt: () => now),
       // Q-2 default: skipped ticket keeps its original place in line.
-      TicketAction.skip => t.copyWith(status: to, counterId: () => null, calledAt: () => null),
+      // Manual mode keeps the place (Q-2). Auto mode sends the ticket to the
+      // back, or the free counter would get it again at once (ADR-033).
+      TicketAction.skip => t.copyWith(
+          status: to,
+          counterId: () => null,
+          calledAt: () => null,
+          queueEnteredAt: branches[t.branchId]?.assignmentMode == AssignmentMode.auto ? () => _backOfLine(t, now) : null,
+        ),
       TicketAction.noShow => t.copyWith(status: to),
       TicketAction.complete => t.copyWith(status: to, completedAt: () => now),
       TicketAction.transfer => t.copyWith(
@@ -731,14 +950,26 @@ class FakeBackend
       for (final br in branches.values)
         if (businessRows[br.businessId] case final biz?)
           if (biz.status == BusinessStatus.approved &&
+              biz.listedInDiscovery &&
               (category == null || biz.type == category) &&
               (q.isEmpty || biz.name.toLowerCase().contains(q) || br.name.toLowerCase().contains(q)))
             BranchSummary(
               business: biz,
               branch: br,
               waitingCount: _todayAt(br.id).where((t) => t.status == TicketStatus.waiting).length,
+              shortestWait: _shortestWait(br.id),
             ),
     ];
+  }
+
+  WaitEstimate? _shortestWait(String branchId) {
+    if (!_scheduleOf(branchId).isOpenAt(_now())) return null;
+    WaitEstimate? best;
+    for (final svc in serviceRows.values.where((s) => s.branchId == branchId && s.isActive)) {
+      final e = _etaJoinNow(branchId, svc.id);
+      if (e != null && (best == null || e.maxMinutes < best.maxMinutes)) best = e;
+    }
+    return best;
   }
 
   @override
@@ -765,11 +996,36 @@ class FakeBackend
               service: svc,
               waitingCount: _waitingFor(branchId, svc.id),
               openCounters: _openCounters(branchId, svc.id),
-              estimate: estimateWait(
-                peopleAhead: _waitingFor(branchId, svc.id),
-                avgMinutes: _avgMinutes(svc),
-                openCounters: _openCounters(branchId, svc.id),
-              ),
+              estimate: _etaJoinNow(branchId, svc.id) ??
+                  estimateWait(
+                    peopleAhead: _waitingFor(branchId, svc.id),
+                    avgMinutes: _avgMinutes(svc),
+                    openCounters: _openCounters(branchId, svc.id),
+                  ),
+              providers: !branch.customerChoosesStaff
+                  ? const []
+                  : [
+                      for (final c in counterRows.values.where((c) => c.branchId == branchId && c.serviceIds.contains(svc.id)).toList()
+                        ..sort((a, b) => a.name.compareTo(b.name)))
+                        ProviderOption(
+                          counterId: c.id,
+                          name: c.name,
+                          isOpen: c.status == CounterStatus.open,
+                          peopleAhead: _todayAt(branchId)
+                              .where((t) => t.serviceId == svc.id && isCallCandidate(t,
+                                  serviceIds: c.serviceIds, requireCheckIn: false, counterId: c.id))
+                              .length,
+                          estimate: _etaJoinNow(branchId, svc.id, preferredCounterId: c.id) ??
+                              estimateWait(
+                            peopleAhead: _todayAt(branchId)
+                                .where((t) => t.serviceId == svc.id && isCallCandidate(t,
+                                    serviceIds: c.serviceIds, requireCheckIn: false, counterId: c.id))
+                                .length,
+                            avgMinutes: _avgMinutes(svc),
+                            openCounters: 1,
+                          ),
+                        ),
+                    ],
             ),
       ],
     );
@@ -781,13 +1037,19 @@ class FakeBackend
   Future<Ticket> joinQueue({
     required String branchId,
     required String serviceId,
+    String? preferredCounterId,
     required String idempotencyKey,
   }) async {
     final s = _requireSession();
     return _once(
         idempotencyKey,
         () => _createTicket(
-            branchId: branchId, serviceId: serviceId, customerId: s.userId, enforceHours: true));
+            branchId: branchId,
+            serviceId: serviceId,
+            customerId: s.userId,
+            source: TicketSource.app,
+            preferredCounterId: preferredCounterId,
+            enforceHours: true));
   }
 
   @override
@@ -815,11 +1077,15 @@ class FakeBackend
     final s = _requireSession();
     final t = _ticket(ticketId);
     if (t.customerId != s.userId) throw const AppFailure(AppErrorCode.forbidden);
+    return _positionOf(t);
+  }
 
+  TicketPosition _positionOf(Ticket t) {
     final branch = branches[t.branchId]!;
     final service = serviceRows[t.serviceId]!;
     final now = _now();
-    final openCounters = _openCounters(t.branchId, t.serviceId);
+    final preferred = t.preferredCounterId == null ? null : counterRows[t.preferredCounterId];
+    final openCounters = preferred != null ? 1 : _openCounters(t.branchId, t.serviceId);
     var ahead = 0;
     if (t.status == TicketStatus.waiting) {
       // Everyone waiting for this service, in call order. Only callable ones
@@ -831,7 +1097,8 @@ class FakeBackend
       );
       for (final x in line) {
         if (x.id == t.id) break;
-        if (isCallCandidate(x, serviceIds: {t.serviceId}, requireCheckIn: branch.requireCheckIn)) {
+        if (isCallCandidate(x,
+            serviceIds: {t.serviceId}, requireCheckIn: branch.requireCheckIn, counterId: preferred?.id)) {
           ahead++;
         }
       }
@@ -839,11 +1106,13 @@ class FakeBackend
     return TicketPosition(
       ticket: t,
       peopleAhead: ahead,
-      estimate: estimateWait(
-        peopleAhead: ahead,
-        avgMinutes: _avgMinutes(service),
-        openCounters: openCounters,
-      ),
+      // FR-30 simulation; the simple formula only when no counter is open.
+      estimate: (t.status == TicketStatus.waiting ? _etaFor(t) : null) ??
+          estimateWait(
+            peopleAhead: ahead,
+            avgMinutes: _avgMinutes(service),
+            openCounters: openCounters,
+          ),
       fetchedAt: now,
       counterName: t.counterId == null ? null : counterRows[t.counterId]?.name,
       requiresCheckIn: branch.requireCheckIn &&
@@ -852,6 +1121,8 @@ class FakeBackend
           t.serviceDate == _today(),
       noShowDeadline: noShowDeadline(t, branch.noShowMinutes),
       triageEnabled: businessRows[t.businessId]!.has(BusinessModule.triage),
+      preferredCounterName: preferred?.name,
+      serviceName: service.name,
     );
   }
 
@@ -860,16 +1131,94 @@ class FakeBackend
     final s = _requireSession();
     final t = _ticket(ticketId);
     if (t.customerId != s.userId) throw const AppFailure(AppErrorCode.forbidden);
+    return _once(idempotencyKey, () => _checkInWithCode(t, code));
+  }
+
+  Ticket _checkInWithCode(Ticket t, String code) {
+    if (t.serviceDate != _today()) throw const AppFailure(AppErrorCode.tooEarly);
+    final payload = CheckInPayload.parse(code, fallbackBranchId: t.branchId);
+    if (payload == null || payload.branchId != t.branchId || payload.code != checkInCodeFor(t.branchId)) {
+      throw const AppFailure(AppErrorCode.invalidCheckInCode);
+    }
+    if (t.checkedInAt != null && t.status == TicketStatus.waiting) return t;
+    return _transition(t, TicketAction.checkIn);
+  }
+
+  // ------------------------------------------------- public / no-install web
+
+  Business _approvedBySlug(String slug) {
+    final b = businessRows.values.where((b) => b.slug == slug).firstOrNull;
+    if (b == null || b.status != BusinessStatus.approved) {
+      throw const AppFailure(AppErrorCode.notFound, 'Page not found');
+    }
+    return b;
+  }
+
+  @override
+  Future<BranchDetails> businessPage(String slug) async {
+    final b = _approvedBySlug(slug);
+    // Phase 1: one branch per business (ADR-022).
+    final branch = branches.values.firstWhere((br) => br.businessId == b.id);
+    return branchDetails(branch.id);
+  }
+
+  @override
+  Future<GuestTicket> joinAsGuest({
+    required String branchId,
+    required String serviceId,
+    required String name,
+    String? phone,
+    String? preferredCounterId,
+    required String idempotencyKey,
+  }) async {
     return _once(idempotencyKey, () {
-      if (t.serviceDate != _today()) throw const AppFailure(AppErrorCode.tooEarly);
-      final payload = CheckInPayload.parse(code, fallbackBranchId: t.branchId);
-      if (payload == null || payload.branchId != t.branchId || payload.code != checkInCodeFor(t.branchId)) {
-        throw const AppFailure(AppErrorCode.invalidCheckInCode);
-      }
-      if (t.checkedInAt != null && t.status == TicketStatus.waiting) return t;
-      return _transition(t, TicketAction.checkIn);
+      _requireText(name);
+      if (name.trim().length > 60) throw const AppFailure(AppErrorCode.invalidInput);
+      final ticket = _createTicket(
+        branchId: branchId,
+        serviceId: serviceId,
+        walkInName: name.trim(),
+        walkInPhone: _normalizePhone(phone),
+        source: TicketSource.web,
+        preferredCounterId: preferredCounterId,
+        enforceHours: true,
+      );
+      final token = _guestTokens[ticket.id] = _randomCode(24);
+      return GuestTicket(ticket: ticket, accessToken: token);
     });
   }
+
+  Ticket _guestTicket(String ticketId, String accessToken) {
+    final t = tickets[ticketId];
+    final expected = _guestTokens[ticketId];
+    if (t == null || expected == null || expected != accessToken) {
+      throw const AppFailure(AppErrorCode.forbidden, 'Invalid ticket link');
+    }
+    return t;
+  }
+
+  @override
+  Future<TicketPosition> guestPosition(String ticketId, String accessToken) async {
+    sweepNoShows();
+    return _positionOf(_guestTicket(ticketId, accessToken));
+  }
+
+  @override
+  Future<Ticket> guestCancel(String ticketId, String accessToken, {required String idempotencyKey}) async {
+    final t = _guestTicket(ticketId, accessToken);
+    return _once(idempotencyKey, () => _transition(tickets[t.id]!, TicketAction.cancel));
+  }
+
+  @override
+  Future<Ticket> guestCheckIn(String ticketId, String accessToken, String code,
+      {required String idempotencyKey}) async {
+    final t = _guestTicket(ticketId, accessToken);
+    return _once(idempotencyKey, () => _checkInWithCode(tickets[t.id]!, code));
+  }
+
+  /// Test helper: the secret link token of a guest ticket.
+  @visibleForTesting
+  String? guestTokenFor(String ticketId) => _guestTokens[ticketId];
 
   @override
   Future<List<SlotAvailability>> slots({
@@ -996,6 +1345,7 @@ class FakeBackend
           displayName: _displayName(t),
           serviceName: serviceRows[t.serviceId]?.name ?? '',
           counterName: t.counterId == null ? null : counterRows[t.counterId]?.name,
+          preferredCounterName: t.preferredCounterId == null ? null : counterRows[t.preferredCounterId]?.name,
         ),
     ];
   }
@@ -1025,27 +1375,54 @@ class FakeBackend
       if (c.status != CounterStatus.open) {
         throw const AppFailure(AppErrorCode.forbidden, 'Counter is not open');
       }
-      final busy = tickets.values.any((t) =>
-          t.counterId == counterId &&
-          (t.status == TicketStatus.called || t.status == TicketStatus.inService));
-      if (busy) throw const AppFailure(AppErrorCode.counterBusy);
+      if (_isBusy(counterId)) throw const AppFailure(AppErrorCode.counterBusy);
+      final next = _nextFor(counterRows[counterId]!);
+      if (next == null) throw const AppFailure(AppErrorCode.queueEmpty);
+      return _callTo(counterRows[counterId]!, next);
+    });
+  }
 
-      final branch = branches[c.branchId]!;
-      final now = _now();
-      final candidates = _todayAt(c.branchId).where((t) =>
-          isCallCandidate(t, serviceIds: c.serviceIds, requireCheckIn: branch.requireCheckIn));
-      if (candidates.isEmpty) throw const AppFailure(AppErrorCode.queueEmpty);
+  @override
+  Future<CounterDaySummary> counterToday(String counterId) async {
+    final c = _counter(counterId);
+    _requireStaffAt(c.businessId);
+    final done = _todayAt(c.branchId)
+        .where((t) => t.counterId == counterId && t.status == TicketStatus.completed)
+        .toList();
+    final durations = [
+      for (final t in done)
+        if (t.startedAt != null && t.completedAt != null) t.completedAt!.difference(t.startedAt!),
+    ];
+    return CounterDaySummary(
+      served: done.length,
+      revenue: done.fold<num>(0, (sum, t) => sum + (serviceRows[t.serviceId]?.price ?? 0)),
+      avgService: durations.isEmpty
+          ? null
+          : Duration(seconds: durations.fold<int>(0, (a, d) => a + d.inSeconds) ~/ durations.length),
+    );
+  }
 
-      final next = sortForCall(candidates, now).first;
-      final called = _transition(next, TicketAction.call, counterId: counterId);
-      _emit(TicketCalled(
-        c.branchId,
-        _branchVersion[c.branchId]!,
-        ticketId: called.id,
-        tokenLabel: called.tokenLabel,
-        counterName: c.name,
-      ));
-      return called;
+  @override
+  Future<Ticket> callTicket(String counterId, String ticketId, {required String idempotencyKey}) async {
+    sweepNoShows();
+    final c = _counter(counterId);
+    _requireStaffAt(c.businessId);
+    return _once(idempotencyKey, () {
+      if (c.status != CounterStatus.open) {
+        throw const AppFailure(AppErrorCode.forbidden, 'Counter is not open');
+      }
+      if (_isBusy(counterId)) throw const AppFailure(AppErrorCode.counterBusy);
+      final t = _ticket(ticketId);
+      if (t.branchId != c.branchId) throw const AppFailure(AppErrorCode.forbidden);
+      if (t.status != TicketStatus.waiting) throw const AppFailure(AppErrorCode.invalidTransition);
+      if (!c.serviceIds.contains(t.serviceId) ||
+          (t.preferredCounterId != null && t.preferredCounterId != counterId)) {
+        throw const AppFailure(AppErrorCode.wrongCounter);
+      }
+      if (branches[c.branchId]!.requireCheckIn && t.checkedInAt == null) {
+        throw const AppFailure(AppErrorCode.notCheckedIn);
+      }
+      return _callTo(c, t);
     });
   }
 
@@ -1078,11 +1455,19 @@ class FakeBackend
     required String serviceId,
     required String name,
     String? phone,
+    String? preferredCounterId,
     required String idempotencyKey,
   }) async {
     _requireStaffAt(branches[branchId]?.businessId ?? '');
-    return _once(idempotencyKey,
-        () => _createTicket(branchId: branchId, serviceId: serviceId, walkInName: name));
+    return _once(
+        idempotencyKey,
+        () => _createTicket(
+            branchId: branchId,
+            serviceId: serviceId,
+            walkInName: name,
+            walkInPhone: _normalizePhone(phone),
+            preferredCounterId: preferredCounterId,
+            source: TicketSource.staff));
   }
 
   @override
@@ -1119,6 +1504,7 @@ class FakeBackend
       }
       final business = Business(
         id: 'biz-${_uuid.v4()}',
+        slug: _uniqueSlug(slugify(name.trim())),
         name: name.trim(),
         type: type,
         status: BusinessStatus.pending,
@@ -1270,16 +1656,42 @@ class FakeBackend
     String branchId, {
     required bool requireCheckIn,
     required int noShowMinutes,
+    bool? customerChoosesStaff,
+    AssignmentMode? assignmentMode,
     required String idempotencyKey,
   }) async {
     final branch = _branch(branchId);
     _requireAdminAt(branch.businessId);
     return _once(idempotencyKey, () {
       if (noShowMinutes < 1 || noShowMinutes > 120) throw const AppFailure(AppErrorCode.invalidInput);
-      final updated = branch.copyWith(requireCheckIn: requireCheckIn, noShowMinutes: noShowMinutes);
+      final updated = branch.copyWith(
+        requireCheckIn: requireCheckIn,
+        noShowMinutes: noShowMinutes,
+        customerChoosesStaff: customerChoosesStaff,
+        assignmentMode: assignmentMode,
+      );
       branches[branchId] = updated;
       _emitQueueUpdated(branchId, '');
       return updated;
+    });
+  }
+
+  @override
+  Future<Business> savePublicProfile(
+    String businessId, {
+    required String slug,
+    required bool listedInDiscovery,
+    required String idempotencyKey,
+  }) async {
+    _requireAdminAt(businessId);
+    return _once(idempotencyKey, () {
+      final clean = slug.trim().toLowerCase();
+      if (!isValidSlug(clean)) throw const AppFailure(AppErrorCode.invalidInput);
+      if (businessRows.values.any((b) => b.id != businessId && b.slug == clean)) {
+        throw const AppFailure(AppErrorCode.slugTaken);
+      }
+      return businessRows[businessId] =
+          businessRows[businessId]!.copyWith(slug: clean, listedInDiscovery: listedInDiscovery);
     });
   }
 
@@ -1388,7 +1800,7 @@ class FakeBackend
     return _once(idempotencyKey, () {
       final b = businessRows[businessId] ??
           (throw const AppFailure(AppErrorCode.notFound, 'Business not found'));
-      final updated = Business(id: b.id, name: b.name, type: b.type, status: status, modules: b.modules);
+      final updated = b.copyWith(status: status);
       return businessRows[businessId] = updated;
     });
   }
@@ -1855,6 +2267,12 @@ class FakeBackend
       from: start,
       to: end,
       serviceNames: {for (final s in serviceRows.values) if (s.branchId == branchId) s.id: s.name},
+      servicePrices: {
+        for (final s in serviceRows.values)
+          if (s.branchId == branchId && s.price != null) s.id: s.price!,
+      },
+      serviceMinutes: {for (final s in serviceRows.values) if (s.branchId == branchId) s.id: s.avgMinutes},
+      counterNames: {for (final c in counterRows.values) if (c.branchId == branchId) c.id: c.name},
     );
     if (!businessRows[branch.businessId]!.has(BusinessModule.beds)) return report;
     final branchBeds = {for (final b in beds.values) if (wards[b.wardId]?.branchId == branchId) b.id};

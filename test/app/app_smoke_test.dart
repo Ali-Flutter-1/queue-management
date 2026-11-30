@@ -18,14 +18,17 @@ Future<void> _login(WidgetTester tester, String phone) async {
 void main() {
   testWidgets('customer logs in and sees businesses', (tester) async {
     await _login(tester, '03001234567');
-    expect(find.text('Find a place'), findsOneWidget);
+    expect(find.text('Explore & join queues'), findsOneWidget);
     expect(find.text('Fade Barbers'), findsOneWidget);
-    expect(find.text('2 waiting'), findsOneWidget);
+    expect(find.textContaining('2 waiting'), findsOneWidget);
   });
 
   testWidgets('staff logs in and sees the queue board', (tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await _login(tester, fakeStaffPhone);
-    expect(find.text('Staff console'), findsOneWidget);
+    expect(find.byKey(const Key('staff.console')), findsOneWidget);
     expect(find.text('Walk-in Bilal'), findsOneWidget);
     expect(find.text('001'), findsOneWidget);
   });

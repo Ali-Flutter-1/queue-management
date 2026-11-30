@@ -1933,6 +1933,984 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{hours} h'**
   String hoursValue(String hours);
+
+  /// No description provided for @guestJoinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the queue'**
+  String get guestJoinTitle;
+
+  /// No description provided for @guestJoinIntro.
+  ///
+  /// In en, this message translates to:
+  /// **'No app needed. You\'ll get a live ticket page you can keep open.'**
+  String get guestJoinIntro;
+
+  /// No description provided for @yourNameLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get yourNameLabel;
+
+  /// No description provided for @phoneForUpdatesLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone (optional, for updates)'**
+  String get phoneForUpdatesLabel;
+
+  /// No description provided for @guestTicketHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep this page open or save the link. It shows your live place in line.'**
+  String get guestTicketHint;
+
+  /// No description provided for @copyTicketLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy ticket link'**
+  String get copyTicketLink;
+
+  /// No description provided for @signInToBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to book'**
+  String get signInToBook;
+
+  /// No description provided for @signInForHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Have an account? Sign in'**
+  String get signInForHistory;
+
+  /// No description provided for @pageNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'This page doesn\'t exist or isn\'t open yet.'**
+  String get pageNotFound;
+
+  /// No description provided for @ticketLinkInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This ticket link is not valid.'**
+  String get ticketLinkInvalid;
+
+  /// No description provided for @publicPageTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Public page'**
+  String get publicPageTitle;
+
+  /// No description provided for @publicPageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Share this link or print the QR. Customers can join from any phone browser, no app needed.'**
+  String get publicPageHelp;
+
+  /// No description provided for @slugLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Link name'**
+  String get slugLabel;
+
+  /// No description provided for @slugHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Lowercase letters, numbers and dashes.'**
+  String get slugHelp;
+
+  /// No description provided for @listedInSearchLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Show in search'**
+  String get listedInSearchLabel;
+
+  /// No description provided for @listedInSearchHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, only people with your link or QR can find you.'**
+  String get listedInSearchHelp;
+
+  /// No description provided for @scanToJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan to join the queue'**
+  String get scanToJoin;
+
+  /// No description provided for @openPublicPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Open page'**
+  String get openPublicPage;
+
+  /// No description provided for @webBadge.
+  ///
+  /// In en, this message translates to:
+  /// **'Web'**
+  String get webBadge;
+
+  /// No description provided for @errorSlugTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'That link name is already taken.'**
+  String get errorSlugTaken;
+
+  /// No description provided for @chooseStaffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Who would you like?'**
+  String get chooseStaffTitle;
+
+  /// No description provided for @anyoneAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone available'**
+  String get anyoneAvailable;
+
+  /// No description provided for @anyoneAvailableHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Usually the shortest wait'**
+  String get anyoneAvailableHelp;
+
+  /// No description provided for @withStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'With {name}'**
+  String withStaff(String name);
+
+  /// No description provided for @forStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'for {name}'**
+  String forStaff(String name);
+
+  /// No description provided for @callToMyCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Call to my counter'**
+  String get callToMyCounter;
+
+  /// No description provided for @customerChoosesStaffLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers can choose who serves them'**
+  String get customerChoosesStaffLabel;
+
+  /// No description provided for @customerChoosesStaffHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'They see each person\'s wait and can ask for someone specific.'**
+  String get customerChoosesStaffHelp;
+
+  /// No description provided for @assignmentLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign the next customer'**
+  String get assignmentLabel;
+
+  /// No description provided for @assignmentManual.
+  ///
+  /// In en, this message translates to:
+  /// **'Manually'**
+  String get assignmentManual;
+
+  /// No description provided for @assignmentAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically'**
+  String get assignmentAuto;
+
+  /// No description provided for @assignmentHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatically: as soon as a counter is free, the next customer is called to it.'**
+  String get assignmentHelp;
+
+  /// No description provided for @autoAssignOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic assignment is on: the next customer is called as soon as you\'re free.'**
+  String get autoAssignOn;
+
+  /// No description provided for @staffClosed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not working now'**
+  String get staffClosed;
+
+  /// No description provided for @anyoneOption.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone'**
+  String get anyoneOption;
+
+  /// No description provided for @errorWrongCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer is waiting for someone else.'**
+  String get errorWrongCounter;
+
+  /// No description provided for @errorNotCheckedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'This customer hasn\'t checked in yet.'**
+  String get errorNotCheckedIn;
+
+  /// No description provided for @staffMemberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff member'**
+  String get staffMemberLabel;
+
+  /// No description provided for @etaSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Wait estimates'**
+  String get etaSection;
+
+  /// No description provided for @kpiEtaOnTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Within the range we showed'**
+  String get kpiEtaOnTarget;
+
+  /// No description provided for @kpiEtaError.
+  ///
+  /// In en, this message translates to:
+  /// **'Average estimate error'**
+  String get kpiEtaError;
+
+  /// No description provided for @etaSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Based on 1 customer} other{Based on {count} customers}}'**
+  String etaSamples(int count);
+
+  /// No description provided for @sortShortestWait.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest wait first'**
+  String get sortShortestWait;
+
+  /// No description provided for @closedShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get closedShort;
+
+  /// No description provided for @kpiRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get kpiRevenue;
+
+  /// No description provided for @kpiLeftWithoutService.
+  ///
+  /// In en, this message translates to:
+  /// **'Left without service'**
+  String get kpiLeftWithoutService;
+
+  /// No description provided for @leftAfterWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'People who left had waited {minutes} min on average'**
+  String leftAfterWaiting(int minutes);
+
+  /// No description provided for @staffSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get staffSection;
+
+  /// No description provided for @colStaff.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff'**
+  String get colStaff;
+
+  /// No description provided for @colRevenue.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue'**
+  String get colRevenue;
+
+  /// No description provided for @colSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get colSpeed;
+
+  /// No description provided for @speedFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct} faster'**
+  String speedFaster(String pct);
+
+  /// No description provided for @speedSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'{pct} slower'**
+  String speedSlower(String pct);
+
+  /// No description provided for @speedAverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Average'**
+  String get speedAverage;
+
+  /// No description provided for @skipTheLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip the line.'**
+  String get skipTheLine;
+
+  /// No description provided for @loginTagline.
+  ///
+  /// In en, this message translates to:
+  /// **'Join queues and book from your phone.'**
+  String get loginTagline;
+
+  /// No description provided for @liveQueuing.
+  ///
+  /// In en, this message translates to:
+  /// **'Live virtual queuing'**
+  String get liveQueuing;
+
+  /// No description provided for @mobileNumberLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Mobile number'**
+  String get mobileNumberLabel;
+
+  /// No description provided for @stepOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {step} of {total}'**
+  String stepOf(int step, int total);
+
+  /// No description provided for @authenticationLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Authentication'**
+  String get authenticationLabel;
+
+  /// No description provided for @enterCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter 6-digit code'**
+  String get enterCodeTitle;
+
+  /// No description provided for @sentTo.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to {phone}'**
+  String sentTo(String phone);
+
+  /// No description provided for @edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get edit;
+
+  /// No description provided for @verifyContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify & continue'**
+  String get verifyContinue;
+
+  /// No description provided for @resendIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend in {time}'**
+  String resendIn(String time);
+
+  /// No description provided for @resendCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Resend code'**
+  String get resendCode;
+
+  /// No description provided for @otpSecureNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Secured with a one-time SMS code'**
+  String get otpSecureNote;
+
+  /// No description provided for @otpSecureDetail.
+  ///
+  /// In en, this message translates to:
+  /// **'We never share your number with businesses.'**
+  String get otpSecureDetail;
+
+  /// No description provided for @hiName.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi {name}'**
+  String hiName(String name);
+
+  /// No description provided for @hiThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi there'**
+  String get hiThere;
+
+  /// No description provided for @searchPlacesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search barbers, clinics, banks…'**
+  String get searchPlacesHint;
+
+  /// No description provided for @placesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 place} other{{count} places}}'**
+  String placesCount(int count);
+
+  /// No description provided for @activeInQueue.
+  ///
+  /// In en, this message translates to:
+  /// **'Active in queue'**
+  String get activeInQueue;
+
+  /// No description provided for @estShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. {estimate}'**
+  String estShort(String estimate);
+
+  /// No description provided for @yourTokenLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Your token'**
+  String get yourTokenLabel;
+
+  /// No description provided for @stepJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined'**
+  String get stepJoined;
+
+  /// No description provided for @stepWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting'**
+  String get stepWaiting;
+
+  /// No description provided for @stepTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn'**
+  String get stepTurn;
+
+  /// No description provided for @stepInService.
+  ///
+  /// In en, this message translates to:
+  /// **'In service'**
+  String get stepInService;
+
+  /// No description provided for @viewLiveTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'View live ticket'**
+  String get viewLiveTicket;
+
+  /// No description provided for @exploreTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Explore & join queues'**
+  String get exploreTitle;
+
+  /// No description provided for @statusOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open'**
+  String get statusOpen;
+
+  /// No description provided for @availableNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Available now'**
+  String get availableNow;
+
+  /// No description provided for @waitInline.
+  ///
+  /// In en, this message translates to:
+  /// **'{estimate} wait'**
+  String waitInline(String estimate);
+
+  /// No description provided for @selectedService.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected service'**
+  String get selectedService;
+
+  /// No description provided for @chooseServiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a service'**
+  String get chooseServiceTitle;
+
+  /// No description provided for @selectWhoTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose who serves you'**
+  String get selectWhoTitle;
+
+  /// No description provided for @liveStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Live status'**
+  String get liveStatus;
+
+  /// No description provided for @recommended.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended'**
+  String get recommended;
+
+  /// No description provided for @faster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster'**
+  String get faster;
+
+  /// No description provided for @away.
+  ///
+  /// In en, this message translates to:
+  /// **'Away'**
+  String get away;
+
+  /// No description provided for @shortestWaitTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Shortest wait time'**
+  String get shortestWaitTime;
+
+  /// No description provided for @joinFree.
+  ///
+  /// In en, this message translates to:
+  /// **'Join queue · Free'**
+  String get joinFree;
+
+  /// No description provided for @freeCancelNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Instant digital token · Free cancellation anytime'**
+  String get freeCancelNote;
+
+  /// No description provided for @aheadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ahead'**
+  String aheadCount(int count);
+
+  /// No description provided for @qrCheckInAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Digital QR check-in'**
+  String get qrCheckInAvailable;
+
+  /// No description provided for @businessTag.
+  ///
+  /// In en, this message translates to:
+  /// **'Business'**
+  String get businessTag;
+
+  /// No description provided for @locationBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Location & branch'**
+  String get locationBranch;
+
+  /// No description provided for @tabConsole.
+  ///
+  /// In en, this message translates to:
+  /// **'Console'**
+  String get tabConsole;
+
+  /// No description provided for @tabTriageBeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Triage / Beds'**
+  String get tabTriageBeds;
+
+  /// No description provided for @tabReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get tabReports;
+
+  /// No description provided for @tabSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'Setup'**
+  String get tabSetup;
+
+  /// No description provided for @activeWorkstation.
+  ///
+  /// In en, this message translates to:
+  /// **'Active workstation'**
+  String get activeWorkstation;
+
+  /// No description provided for @staffName.
+  ///
+  /// In en, this message translates to:
+  /// **'Staff: {name}'**
+  String staffName(String name);
+
+  /// No description provided for @nowServingAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Now serving · {counter}'**
+  String nowServingAt(String counter);
+
+  /// No description provided for @elapsedLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Elapsed'**
+  String get elapsedLabel;
+
+  /// No description provided for @estDurationProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. duration {minutes} min · {pct}% done'**
+  String estDurationProgress(int minutes, int pct);
+
+  /// No description provided for @calledAgo.
+  ///
+  /// In en, this message translates to:
+  /// **'Called {time} ago'**
+  String calledAgo(String time);
+
+  /// No description provided for @startService.
+  ///
+  /// In en, this message translates to:
+  /// **'Start service'**
+  String get startService;
+
+  /// No description provided for @completeAndNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete & call next'**
+  String get completeAndNext;
+
+  /// No description provided for @readyForNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready for the next customer'**
+  String get readyForNext;
+
+  /// No description provided for @servedToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Served today'**
+  String get servedToday;
+
+  /// No description provided for @revenueToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Revenue today'**
+  String get revenueToday;
+
+  /// No description provided for @waitingListHeader.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting list'**
+  String get waitingListHeader;
+
+  /// No description provided for @addShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get addShort;
+
+  /// No description provided for @onlineJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get onlineJoin;
+
+  /// No description provided for @waitedMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Waited {minutes}m'**
+  String waitedMinutes(int minutes);
+
+  /// No description provided for @quickWalkIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Quick walk-in'**
+  String get quickWalkIn;
+
+  /// No description provided for @customerNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer name'**
+  String get customerNameHint;
+
+  /// No description provided for @performanceOverview.
+  ///
+  /// In en, this message translates to:
+  /// **'Performance overview'**
+  String get performanceOverview;
+
+  /// No description provided for @customRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom range'**
+  String get customRange;
+
+  /// No description provided for @walkOutInsight.
+  ///
+  /// In en, this message translates to:
+  /// **'People who left had waited {minutes} min on average. Most walk-outs happen around {hour}.'**
+  String walkOutInsight(int minutes, String hour);
+
+  /// No description provided for @walkOutInsightTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue drop-off'**
+  String get walkOutInsightTitle;
+
+  /// No description provided for @outcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Outcomes'**
+  String get outcomeTitle;
+
+  /// No description provided for @outcomeServed.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed & served'**
+  String get outcomeServed;
+
+  /// No description provided for @outcomeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Left without service'**
+  String get outcomeLeft;
+
+  /// No description provided for @outcomeNoShow.
+  ///
+  /// In en, this message translates to:
+  /// **'No-shows'**
+  String get outcomeNoShow;
+
+  /// No description provided for @outcomeTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'Total: {count}'**
+  String outcomeTotal(int count);
+
+  /// No description provided for @peakAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Peak: {hour} ({count})'**
+  String peakAt(String hour, int count);
+
+  /// No description provided for @queueFlowRules.
+  ///
+  /// In en, this message translates to:
+  /// **'Queue flow rules'**
+  String get queueFlowRules;
+
+  /// No description provided for @queueFlowRulesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Check-in, who serves whom, and no-shows.'**
+  String get queueFlowRulesHelp;
+
+  /// No description provided for @publicBookingPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Public booking page'**
+  String get publicBookingPage;
+
+  /// No description provided for @publicBookingPageHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers join or book from any phone, no app needed.'**
+  String get publicBookingPageHelp;
+
+  /// No description provided for @tvDisplayHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Live token board for a TV or tablet in the waiting area.'**
+  String get tvDisplayHelp;
+
+  /// No description provided for @unsavedChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Unsaved changes'**
+  String get unsavedChanges;
+
+  /// No description provided for @discardChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'Discard'**
+  String get discardChanges;
+
+  /// No description provided for @saveApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Save & apply'**
+  String get saveApply;
+
+  /// No description provided for @bedsReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready'**
+  String get bedsReady;
+
+  /// No description provided for @bedsInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get bedsInUse;
+
+  /// No description provided for @bedsCleaningShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Cleaning'**
+  String get bedsCleaningShort;
+
+  /// No description provided for @bedsHeld.
+  ///
+  /// In en, this message translates to:
+  /// **'Held'**
+  String get bedsHeld;
+
+  /// No description provided for @bedsOutOfService.
+  ///
+  /// In en, this message translates to:
+  /// **'Out of service'**
+  String get bedsOutOfService;
+
+  /// No description provided for @triageQueueTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Triage queue'**
+  String get triageQueueTitle;
+
+  /// No description provided for @selectedPatient.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected patient'**
+  String get selectedPatient;
+
+  /// No description provided for @assignBed.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign bed'**
+  String get assignBed;
+
+  /// No description provided for @reTriage.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-triage'**
+  String get reTriage;
+
+  /// No description provided for @tapToAssign.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to assign'**
+  String get tapToAssign;
+
+  /// No description provided for @position.
+  ///
+  /// In en, this message translates to:
+  /// **'Pos #{n}'**
+  String position(int n);
+
+  /// No description provided for @noPatientsWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients waiting.'**
+  String get noPatientsWaiting;
+
+  /// No description provided for @selectPatientHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a patient to assign a bed or re-triage.'**
+  String get selectPatientHint;
+
+  /// No description provided for @webTicketActive.
+  ///
+  /// In en, this message translates to:
+  /// **'Web ticket active · keep this page open'**
+  String get webTicketActive;
+
+  /// No description provided for @saveLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Save link'**
+  String get saveLink;
+
+  /// No description provided for @yourTokenNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Your token number'**
+  String get yourTokenNumber;
+
+  /// No description provided for @estWaitShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Est. wait'**
+  String get estWaitShort;
+
+  /// No description provided for @serviceShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Service'**
+  String get serviceShort;
+
+  /// No description provided for @anyAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Any available'**
+  String get anyAvailable;
+
+  /// No description provided for @webWalkInPass.
+  ///
+  /// In en, this message translates to:
+  /// **'Web walk-in pass'**
+  String get webWalkInPass;
+
+  /// No description provided for @joinNoApp.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the queue — no app needed'**
+  String get joinNoApp;
+
+  /// No description provided for @getWebTicket.
+  ///
+  /// In en, this message translates to:
+  /// **'Get live web ticket'**
+  String get getWebTicket;
+
+  /// No description provided for @noPasswordNote.
+  ///
+  /// In en, this message translates to:
+  /// **'No password or app needed · bookmark this page'**
+  String get noPasswordNote;
+
+  /// No description provided for @privacyNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Names are never shown on this screen.'**
+  String get privacyNote;
+
+  /// No description provided for @nextLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get nextLabel;
+
+  /// No description provided for @liveWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Live · {count} waiting'**
+  String liveWaiting(int count);
 }
 
 class _AppLocalizationsDelegate

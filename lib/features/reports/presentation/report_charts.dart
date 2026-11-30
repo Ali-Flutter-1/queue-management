@@ -4,23 +4,26 @@ import '../../../core/domain/reports.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
 
-/// Chart colours: validated categorical slots 1 (blue) and 2 (orange), with
-/// separate light and dark steps. Text never uses series colours.
+/// Chart colours (ADR-036): validated aqua + amber from the reference palette,
+/// close to the brand teal/amber, separate light and dark steps. Light-mode
+/// contrast < 3:1 is relieved by labels, tooltips and table views. Text never
+/// uses series colours.
 abstract final class ChartColors {
   static Color series1(BuildContext c) =>
-      Theme.of(c).brightness == Brightness.dark ? const Color(0xFF338CED) : const Color(0xFF257DE0);
+      Theme.of(c).brightness == Brightness.dark ? const Color(0xFF00A888) : const Color(0xFF00B894);
   static Color series2(BuildContext c) =>
-      Theme.of(c).brightness == Brightness.dark ? const Color(0xFFE76624) : const Color(0xFFF47230);
+      Theme.of(c).brightness == Brightness.dark ? const Color(0xFFD28E05) : const Color(0xFFF2A600);
 }
 
 const _barRadius = Radius.circular(4);
 
 /// One headline number.
 class StatTile extends StatelessWidget {
-  const StatTile({super.key, required this.label, required this.value});
+  const StatTile({super.key, required this.label, required this.value, this.icon});
 
   final String label;
   final String value;
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +35,15 @@ class StatTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(label, style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(label,
+                      style: theme.textTheme.labelLarge?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                ),
+                if (icon != null) Icon(icon, size: 18, color: theme.colorScheme.primary),
+              ],
+            ),
             const SizedBox(height: 4),
             Text(value, style: theme.textTheme.headlineMedium),
           ],
@@ -101,7 +112,8 @@ class ArrivalsByHourChart extends StatelessWidget {
                             key: Key('reports.hour.$h'),
                             height: max == 0 ? 0 : 130 * counts[h] / max,
                             decoration: BoxDecoration(
-                              color: ChartColors.series1(context),
+                              // The peak hour is emphasised and labelled.
+                              color: h == peak ? ChartColors.series2(context) : ChartColors.series1(context),
                               borderRadius: const BorderRadius.vertical(top: _barRadius),
                             ),
                           ),

@@ -13,11 +13,12 @@ Future<void> showWalkInDialog(BuildContext context, WidgetRef ref, String branch
   final l10n = AppLocalizations.of(context);
   final messenger = ScaffoldMessenger.of(context);
   final services = await ref.read(staffServicesProvider(branchId).future);
+  final counters = ref.read(staffCountersProvider(branchId)).value ?? const <Counter>[];
   if (!context.mounted || services.isEmpty) return;
 
   final ticket = await showDialog<Ticket>(
     context: context,
-    builder: (_) => _WalkInDialog(branchId: branchId, services: services),
+    builder: (_) => _WalkInDialog(branchId: branchId, services: services, counters: counters),
   );
   if (ticket != null) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.walkInAdded(ticket.tokenLabel))));
@@ -25,10 +26,13 @@ Future<void> showWalkInDialog(BuildContext context, WidgetRef ref, String branch
 }
 
 class _WalkInDialog extends ConsumerStatefulWidget {
-  const _WalkInDialog({required this.branchId, required this.services});
+  const _WalkInDialog({required this.branchId, required this.services, this.counters = const []});
 
   final String branchId;
   final List<Service> services;
+
+  /// FR-29: staff may put a walk-in in a specific person's line.
+  final List<Counter> counters;
 
   @override
   ConsumerState<_WalkInDialog> createState() => _WalkInDialogState();
@@ -42,6 +46,7 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
   /// same intent instead of creating a second ticket.
   final _key = const Uuid().v4();
   late String _serviceId = widget.services.first.id;
+  String? _counterId;
   bool _busy = false;
   String? _error;
 
@@ -64,6 +69,7 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
             serviceId: _serviceId,
             name: _name.text.trim(),
             phone: _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+            preferredCounterId: _counterId,
             idempotencyKey: _key,
           );
       if (mounted) Navigator.pop(context, ticket);
@@ -100,8 +106,23 @@ class _WalkInDialogState extends ConsumerState<_WalkInDialog> {
             items: [
               for (final s in widget.services) DropdownMenuItem(value: s.id, child: Text(s.name)),
             ],
-            onChanged: (id) => setState(() => _serviceId = id!),
+            onChanged: (id) => setState(() {
+              _serviceId = id!;
+              _counterId = null;
+            }),
           ),
+          if (widget.counters.where((c) => c.serviceIds.contains(_serviceId)).length > 1)
+            DropdownButtonFormField<String?>(
+              key: ValueKey('walkIn.for.$_serviceId'),
+              initialValue: _counterId,
+              decoration: InputDecoration(labelText: l10n.staffMemberLabel),
+              items: [
+                DropdownMenuItem(value: null, child: Text(l10n.anyoneOption)),
+                for (final c in widget.counters.where((c) => c.serviceIds.contains(_serviceId)))
+                  DropdownMenuItem(value: c.id, child: Text(c.name)),
+              ],
+              onChanged: (id) => setState(() => _counterId = id),
+            ),
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),

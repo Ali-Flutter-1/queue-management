@@ -20,7 +20,11 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
   - Phase 2 slice C: reports (staff console → chart icon, admins only).
   - Phase 3 slice A: triage (console menu + chips, patient urgent flag), bed board (staff console → bed icon), Setup → Wards, staff "Can manage beds".
   - Phase 3 slice B: bed waitlist per ward (auto-holds freed beds), manual holds, bed occupancy in reports.
-  - Next: Phase 1 slice 3 (real OTP + push) once ADR-004 is decided; CI; Phase 4. Legal review before hospitals go live. Phase 1 slice 3 (real OTP + push) still waits on ADR-004. See ROADMAP.md.
+  - Pilot readiness slice 1: public page `/b/<slug>` and no-install guest ticket `/t/<id>?k=<secret>` (both signed out), join QR + link name + "Show in search" in Setup → Settings. Demo links: `/b/fade-barbers`, `/b/city-clinic`, `/b/green-valley-hospital`.
+  - Pilot readiness slice 2: per-staff queues — Setup → Settings: "Customers can choose who serves them" + "Assign the next customer: Manually / Automatically"; console ⋮ → "Call to my counter".
+  - Pilot readiness slice 3: wait estimates simulate the line (`lib/core/domain/eta.dart`); reports show estimate accuracy; search sorts by shortest wait.
+  - Pilot readiness slice 4: reports add revenue, "left without service", and a Staff table.
+  - Next: **Pilot readiness** in ROADMAP.md (backend decision, no-install web ticket, public business page, WhatsApp/SMS, per-staff queues, better ETA, subscriptions). Legal review before hospitals go live. Phase 1 slice 3 (real OTP + push) still waits on ADR-004. See ROADMAP.md.
 - Demo data: the app's fake backend also seeds 14 past days of finished tickets for reports (`seedHistory: true`; tests usually leave it off).
 - Demo data: "Fade Barbers" (2 walk-ins waiting, Chair 1 open, Chair 2 closed) and "City Clinic" (shows the not-an-emergency notice).
 - **Backend is not chosen yet** (Supabase vs custom, e.g. ASP.NET Core). See [ADR-004 in docs/DECISIONS.md](docs/DECISIONS.md). Until it is decided, the Flutter app must stay backend-agnostic (see rules below).
@@ -31,6 +35,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 
 | File | What it contains | Read when |
 |---|---|---|
+| [docs/STRATEGY.md](docs/STRATEGY.md) | Vision, who pays, beachhead market, pricing hypotheses, risks, metrics, gap analysis | Prioritising work; product questions |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Roles, functional + non-functional requirements (FR-x / NFR) | Always, before building a feature |
 | [docs/FLOW.md](docs/FLOW.md) | State machines, queue ordering, step-by-step flows with diagrams | Touching tickets, queue, beds, notifications |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | HLD, data model / schema, operations (API), Flutter structure | Writing any code |
@@ -49,13 +54,17 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 7. **Concurrency-critical operations are atomic on the server**: create ticket + token number, call next, assign bed. See FLOW.md section 5.
 8. **Every state change writes a `ticket_events` row** (audit + reports).
 9. **All user-facing strings go through l10n** (English + Urdu, Urdu is RTL). No hardcoded UI text. Add keys to both `app_en.arb` and `app_ur.arb`; map `AppFailure` codes to messages in `core/errors/failure_message.dart`.
-10. **Unit tests for queue logic** (ordering, wait estimate, state transitions) are required, not optional. `lib/core/domain/queue_rules.dart` + its tests are the spec any server implementation must match.
+10. **Unit tests for queue logic** (ordering, wait estimate, state transitions) are required, not optional. `lib/core/domain/queue_rules.dart`, `eta.dart` and their tests are the spec any server implementation must match.
 11. **Every mutating repository call takes an `idempotencyKey`** generated once per user intent (not per retry) with `uuid`.
 12. **Run `flutter analyze` and `flutter test` before saying a task is done.**
 13. **Live screens use `liveQuery` / `StreamProvider`** (fetch, then refetch on each branch event). Don't poll. To wait on several branch streams, listen to each and complete a `Completer` (see `myActiveTicketsProvider`); **don't use `StreamGroup.merge`** — its events arrived late under widget tests.
+17. **UI follows ADR-036**: use `AppColors`, `Pill`, `AppLogo`, `LanguageToggle` from `lib/app/`; business pages use `StaffShell`; don't nest business pages under the `/staff` route; rows of chips/pills must wrap on phones. Widget tests of long pages set a tall window (see `_tallWindow` in `test/features/queue_flow_test.dart`).
 16. **Charts**: build with plain widgets (no chart package yet). Series colours come from `ChartColors` in `lib/features/reports/presentation/report_charts.dart` (validated categorical slots 1–2, separate light/dark steps); text never uses series colours; every chart has tooltips and a table alternative.
 15. **UI "now" comes from `clockProvider`** (`lib/core/utils/clock.dart`), never `DateTime.now()` directly in widgets that tests need to control. Server-side decisions use the backend's clock.
 14. **Widget-test full flows with `FakeBackend`**: override `fakeBackendProvider`, use `backend.actAs(phone, ...)` to act as another user. See `test/features/queue_flow_test.dart`.
+
+17. **Keep the staff side one-tap.** Staff are the daily users and the queue's accuracy depends on them (STRATEGY.md §2). Every common action must be one tap from the console.
+18. **Never require the customer app.** Anything a customer can do in the app should also work from a web link (FR-25, ADR-031).
 
 ### Must not
 - Show customer names on public screens (waiting-room display) or to other customers. Token numbers only.

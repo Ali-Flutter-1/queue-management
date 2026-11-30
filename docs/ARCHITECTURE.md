@@ -56,11 +56,13 @@ users            (id, phone UNIQUE, name, language DEFAULT 'en', created_at, del
 device_tokens    (id, user_id, fcm_token, platform, updated_at)
 
 -- tenants
-businesses       (id, name, type /* barber|salon|clinic|hospital|bank|lab|other */,
+businesses       (id, slug UNIQUE, listed_in_discovery bool DEFAULT true,   -- ADR-032
+                  name, type /* barber|salon|clinic|hospital|bank|lab|other */,
                   status /* PENDING|APPROVED|SUSPENDED */, modules text[] /* queue,appointments,triage,beds */,
                   created_by, created_at)
 branches         (id, business_id, name, address, lat, lng, timezone DEFAULT 'Asia/Karachi',
-                  require_check_in bool DEFAULT false, no_show_minutes int DEFAULT 10, is_active)
+                  require_check_in bool DEFAULT false, no_show_minutes int DEFAULT 10, is_active,
+                  customer_chooses_staff bool DEFAULT false, assignment_mode /* MANUAL|AUTO */ DEFAULT 'MANUAL')  -- ADR-033
 staff_members    (phone, user_id NULL /* set when that phone signs in */, business_id,
                   branch_id NULL /* NULL = all branches */, role /* business_admin|staff */,
                   can_manage_beds bool, invited_by, created_at, UNIQUE (phone, business_id))   -- ADR-023
@@ -82,6 +84,9 @@ branch_daily_codes    (branch_id, service_date date, check_in_code char(6), PRIM
 display_tokens        (branch_id PRIMARY KEY, token text UNIQUE, rotated_at)                                       -- ADR-026
 tickets          (id, business_id, branch_id, service_id, counter_id NULL,
                   customer_id NULL, walk_in_name NULL, walk_in_phone NULL,
+                  source /* APP|WEB|STAFF */, guest_token_hash NULL,                 -- ADR-032
+                  preferred_counter_id NULL,                                         -- ADR-033
+                  eta_min_at_join int NULL, eta_max_at_join int NULL,                 -- ADR-034
                   kind /* QUEUE|APPOINTMENT */, service_date date, token_no int,
                   slot_time timestamptz NULL, priority smallint DEFAULT 3, urgent_flag bool DEFAULT false,
                   status, queue_entered_at, checked_in_at, called_at, started_at, completed_at,
@@ -138,7 +143,8 @@ Names are operations; map them to REST routes or RPC functions once ADR-004 is d
 | `ticket.mine()` | customer | Active + recent |
 | `ticket.position(id)` | customer | position + estimate range |
 | `counter.open/pause/close(id)` | staff | |
-| `counter.callNext(id)` | staff | FLOW 5.2 |
+| `counter.callNext(id)` | staff | FLOW 5.2; respects preferred counter |
+| `counter.callTicket(counter, ticket)` | staff | Manual pick (ADR-033); `WRONG_COUNTER`, `NOT_CHECKED_IN`, `COUNTER_BUSY` |
 | `ticket.recall/start/complete/skip/noShow/transfer(id, ...)` | staff | Validated against state machine |
 | `ticket.setPriority(id, level)` | staff (hospital) | |
 | `staff.myBranches()`, `staff.services(branch)`, `staff.counters(branch)` | staff | |
@@ -152,10 +158,14 @@ Names are operations; map them to REST routes or RPC functions once ADR-004 is d
 | `beds.saveWard(...)`, `beds.addBed(ward, label)` | business_admin | Unique bed label per branch |
 | `beds.addToWaitlist(ward, ticket)`, `beds.removeFromWaitlist(entry)`, `beds.reserveBed(bed, ticket)`, `beds.cancelReservation(bed)` | admin or `can_manage_beds` | ADR-030; freed beds auto-held for next patient |
 | `ticket.flagUrgent(id)` | customer (owner), triage module | Alerts staff only |
+| `public.businessPage(slug)` | anyone (no session) | Approved businesses only; `NOT_FOUND` |
+| `public.joinAsGuest(branch, service, name, phone?)` | anyone (no session) | Returns ticket + access token (ADR-032) |
+| `public.guestPosition / guestCancel / guestCheckIn(id, token, …)` | holder of the ticket link | `FORBIDDEN` on bad token |
+| `setup.savePublicProfile(business, slug, listed)` | business_admin | `INVALID_INPUT`, `SLUG_TAKEN` |
 | `waitlist.add/remove(ward, ticket)` | staff | |
 | `reports.branchReport(branch, from, to)` | business_admin | ≤ 92 days, inclusive dates; `BranchReport` (ADR-028) |
 
-Error codes the app must handle: `SLOT_UNAVAILABLE`, `TOO_EARLY`, `TOO_MANY_NO_SHOWS`, `INVALID_CHECK_IN_CODE`, `INVALID_INPUT`, `LAST_ADMIN`, `COUNTER_BUSY`, `INVALID_OTP`, `NOT_FOUND`, `NETWORK`, `QUEUE_EMPTY`, `ALREADY_HAS_ACTIVE_TICKET`, `QUEUE_FULL`, `BRANCH_CLOSED`, `INVALID_TRANSITION`, `BED_TAKEN`, `NOT_CHECKED_IN`, `FORBIDDEN`, `BUSINESS_NOT_APPROVED`.
+Error codes the app must handle: `WRONG_COUNTER`, `SLUG_TAKEN`, `SLOT_UNAVAILABLE`, `TOO_EARLY`, `TOO_MANY_NO_SHOWS`, `INVALID_CHECK_IN_CODE`, `INVALID_INPUT`, `LAST_ADMIN`, `COUNTER_BUSY`, `INVALID_OTP`, `NOT_FOUND`, `NETWORK`, `QUEUE_EMPTY`, `ALREADY_HAS_ACTIVE_TICKET`, `QUEUE_FULL`, `BRANCH_CLOSED`, `INVALID_TRANSITION`, `BED_TAKEN`, `NOT_CHECKED_IN`, `FORBIDDEN`, `BUSINESS_NOT_APPROVED`.
 
 Realtime channels and events: see FLOW.md section 9.
 
@@ -185,6 +195,7 @@ lib/
     beds/                       # bed board (admit, transfer, discharge, cleaning, maintenance, holds) + ward waitlists
     business_setup/             # register, services, counters, hours, staff, settings (check-in, no-show, display link)
     display/                    # waiting-room screen (/display/:branchId?t=token)
+    public_web/                 # public business page (/b/:slug) + guest ticket (/t/:id?k=…), signed out
     reports/
     platform_admin/
       <feature>/

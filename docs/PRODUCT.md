@@ -12,6 +12,8 @@ A single platform where any business with waiting customers registers, sets up i
 
 **Not an emergency service.** The app must say so where patients join hospital queues.
 
+**Who pays:** businesses (B2B SaaS). Consumers never pay to join a queue. **Who uses it daily:** staff. See [STRATEGY.md](STRATEGY.md).
+
 ## 2. Users and roles
 
 | Role | Can do |
@@ -25,7 +27,7 @@ A user can be a customer everywhere and staff at one or more businesses. Roles a
 
 ## 3. Functional requirements
 
-Priority: **M** must, **S** should, **C** could. Phase = roadmap phase (see ROADMAP.md).
+Priority: **M** must, **S** should, **C** could. Phase = roadmap phase (see ROADMAP.md); **P** = pilot readiness (before the first paying pilots). Why these exist: [STRATEGY.md](STRATEGY.md).
 
 | ID | Requirement | Pri | Phase |
 |---|---|---|---|
@@ -53,6 +55,17 @@ Priority: **M** must, **S** should, **C** could. Phase = roadmap phase (see ROAD
 | FR-22 | Reports: served count, avg wait, no-show rate, peak hours, bed occupancy | S | 2 |
 | FR-23 | Urdu and English (Urdu RTL) | S | 2 |
 | FR-24 | SMS fallback, feedback/ratings, payments, multi-branch, subscription plans | C | 4 |
+| FR-25 | **No-install web ticket**: customer joins by QR or link in a mobile browser (phone + OTP or name), gets a ticket page that updates live | M | P |
+| FR-26 | **Public business page** with a shareable link (e.g. `/b/<slug>`): availability, wait, join queue, book; works for businesses not listed in discovery | M | P |
+| FR-27 | **WhatsApp / SMS notifications**: confirmation, "N ahead", "your turn", delay; per-business channel choice; usage-based credits | M | P |
+| FR-28 | Discovery compares businesses by **estimated wait**, distance, price and rating | S | P |
+| FR-29 | **Per-staff queues**: customer may pick a staff member or "anyone"; staff assignment manual or automatic (per business setting) | S | P |
+| FR-30 | **Better ETA**: use each waiting customer's service duration, parallel staff, staff speed history; record ETA error | S | P |
+| FR-31 | **Resources with capacity** (tables, chairs, rooms, bays), party size for restaurants | C | 5 |
+| FR-32 | **Subscriptions and plans** (Free / Starter / Professional / Business), limits per plan, invoices | M | P |
+| FR-33 | Customer history, favourites, rebook, ratings and reviews, loyalty | C | 5 |
+| FR-34 | Analytics: walk-away rate, staff performance, revenue per service | S | P |
+| FR-35 | Business chooses whether it appears in the public discovery marketplace (private link only vs listed) | S | P |
 
 \* Must-have only for the hospital module.
 

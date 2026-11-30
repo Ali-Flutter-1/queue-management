@@ -23,6 +23,9 @@ String failureMessage(AppLocalizations l10n, Object error) {
     AppErrorCode.slotUnavailable => l10n.errorSlotUnavailable,
     AppErrorCode.tooEarly => l10n.errorTooEarly,
     AppErrorCode.bedTaken => l10n.errorBedTaken,
+    AppErrorCode.slugTaken => l10n.errorSlugTaken,
+    AppErrorCode.wrongCounter => l10n.errorWrongCounter,
+    AppErrorCode.notCheckedIn => l10n.errorNotCheckedIn,
     _ => l10n.errorGeneric,
   };
 }

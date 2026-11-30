@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_message.dart';
@@ -13,8 +14,10 @@ import '../../booking/data/booking_providers.dart';
 import '../../booking/presentation/booking_providers.dart';
 import '../domain/discovery_repository.dart';
 import 'discovery_providers.dart';
+import 'discovery_screen.dart' show businessIcon;
 
-/// Branch page: services with live wait, and "Join queue" (FR-7).
+/// Branch page (FR-7, FR-29): pick a service, optionally who serves you, and
+/// join — styled after the Stitch "Branch details & live counter" design.
 class BranchScreen extends ConsumerStatefulWidget {
   const BranchScreen({super.key, required this.branchId});
 
@@ -25,27 +28,36 @@ class BranchScreen extends ConsumerStatefulWidget {
 }
 
 class _BranchScreenState extends ConsumerState<BranchScreen> {
-  /// One idempotency key per service per join intent (ADR-009): a double tap
-  /// or a retry reuses it, so it can never create two tickets.
+  /// One idempotency key per (service, person) join intent (ADR-009): a double
+  /// tap or a retry reuses it, so it can never create two tickets.
   final Map<String, String> _joinKeys = {};
-  String? _joining;
+  bool _joining = false;
+  String? _serviceId;
+  String? _counterId;
+
+  ServiceQueueInfo? _selected(BranchDetails d) {
+    if (d.services.isEmpty) return null;
+    return d.services.firstWhere((s) => s.service.id == _serviceId, orElse: () => d.services.first);
+  }
 
   Future<void> _join(BranchDetails details, ServiceQueueInfo info) async {
     final l10n = AppLocalizations.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final key = _joinKeys.putIfAbsent(info.service.id, () => const Uuid().v4());
-    setState(() => _joining = info.service.id);
+    final intent = '${info.service.id}/$_counterId';
+    final key = _joinKeys.putIfAbsent(intent, () => const Uuid().v4());
+    setState(() => _joining = true);
     try {
       final ticket = await ref.read(ticketRepositoryProvider).joinQueue(
             branchId: widget.branchId,
             serviceId: info.service.id,
+            preferredCounterId: _counterId,
             idempotencyKey: key,
           );
-      _joinKeys.remove(info.service.id);
+      _joinKeys.remove(intent);
       ref.invalidate(myActiveTicketsProvider);
       if (mounted) context.go(Routes.ticket(ticket.id));
     } on AppFailure catch (e) {
-      _joinKeys.remove(info.service.id);
+      _joinKeys.remove(intent);
       final existing = e.code == AppErrorCode.alreadyHasActiveTicket
           ? (await ref.read(myActiveTicketsProvider.future))
               .where((t) => t.businessId == details.business.id)
@@ -55,15 +67,12 @@ class _BranchScreenState extends ConsumerState<BranchScreen> {
         content: Text(failureMessage(l10n, e)),
         action: existing == null || !mounted
             ? null
-            : SnackBarAction(
-                label: l10n.viewMyTicket,
-                onPressed: () => context.go(Routes.ticket(existing.id)),
-              ),
+            : SnackBarAction(label: l10n.viewMyTicket, onPressed: () => context.go(Routes.ticket(existing.id))),
       ));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(failureMessage(l10n, e))));
     } finally {
-      if (mounted) setState(() => _joining = null);
+      if (mounted) setState(() => _joining = false);
     }
   }
 
@@ -73,92 +82,367 @@ class _BranchScreenState extends ConsumerState<BranchScreen> {
     final details = ref.watch(branchDetailsProvider(widget.branchId));
 
     return Scaffold(
-      appBar: AppBar(title: Text(details.value?.business.name ?? '')),
+      appBar: AppBar(
+        leading: BackButton(onPressed: () => context.go(Routes.customer)),
+        title: details.value == null
+            ? null
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${details.value!.business.name} · ${details.value!.branch.name}'),
+                  Text(l10n.businessType(details.value!.business.type),
+                      style: Theme.of(context).textTheme.bodySmall),
+                ],
+              ),
+      ),
+      bottomNavigationBar: details.value == null ? null : _bottomBar(context, details.value!),
       body: details.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
-        data: (d) => ListView(
-          padding: const EdgeInsets.all(16),
+        data: (d) => _content(context, d),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, BranchDetails d) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final selected = _selected(d);
+    final hours = d.isHolidayToday
+        ? l10n.holidayToday
+        : d.today.open == null
+            ? l10n.closedToday
+            : l10n.openToday(formatMinutes(d.today.open!.start), formatMinutes(d.today.open!.end));
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+      children: [
+        // Hero (photos come later; a branded banner for now).
+        Container(
+          height: 170,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: const LinearGradient(
+              colors: [AppColors.teal, AppColors.tealDark],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+            ),
+          ),
+          child: Stack(
+            children: [
+              PositionedDirectional(
+                end: -10,
+                top: -6,
+                child: Icon(businessIcon(d.business.type), size: 150, color: Colors.white.withValues(alpha: 0.12)),
+              ),
+              PositionedDirectional(
+                start: 14,
+                bottom: 14,
+                child: Pill(
+                  key: const Key('branch.hours'),
+                  dot: true,
+                  label: d.isOpenNow ? hours : '${l10n.closedNow} · $hours',
+                  background: Colors.black.withValues(alpha: 0.45),
+                  foreground: d.isOpenNow ? const Color(0xFF7CF0B0) : Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(d.branch.name, style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 4),
-            Text(d.branch.address),
-            const SizedBox(height: 8),
+            Icon(Icons.location_on_outlined, color: theme.colorScheme.primary),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(d.branch.address, style: theme.textTheme.titleSmall),
+                  if (d.branch.requireCheckIn)
+                    Text(l10n.qrCheckInAvailable,
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (d.isHealthcare) ...[
+          const SizedBox(height: 12),
+          _Notice(text: '${l10n.notEmergencyNotice} ${l10n.urgentFirstNotice}'),
+        ],
+        const SizedBox(height: 16),
+        _SectionLabel(d.services.length > 1 ? l10n.chooseServiceTitle : l10n.selectedService),
+        for (final s in d.services)
+          _ServiceCard(
+            info: s,
+            selected: s.service.id == selected?.service.id,
+            onTap: () => setState(() {
+              _serviceId = s.service.id;
+              _counterId = null;
+            }),
+          ),
+        if (selected != null && selected.providers.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Expanded(child: Text(l10n.selectWhoTitle, style: theme.textTheme.titleMedium)),
+              Pill(label: l10n.liveStatus, background: AppColors.tealSoft, foreground: theme.colorScheme.primary),
+            ],
+          ),
+          const SizedBox(height: 8),
+          _ChoiceCard(
+            key: const Key('provider.any'),
+            icon: Icons.groups_outlined,
+            title: l10n.anyoneAvailable,
+            badge: Pill(label: l10n.recommended, background: AppColors.amber, foreground: Colors.black87),
+            subtitle: '${l10n.shortestWaitTime} · ${l10n.waitInline(l10n.estimate(selected.estimate))}',
+            selected: _counterId == null,
+            highlight: true,
+            onTap: () => setState(() => _counterId = null),
+          ),
+          for (final p in selected.providers) _providerCard(context, selected, p),
+        ],
+      ],
+    );
+  }
+
+  Widget _providerCard(BuildContext context, ServiceQueueInfo s, ProviderOption p) {
+    final l10n = AppLocalizations.of(context);
+    final open = s.providers.where((x) => x.isOpen).toList();
+    final fastest = open.isEmpty
+        ? null
+        : open.reduce((a, b) => a.estimate.maxMinutes <= b.estimate.maxMinutes ? a : b);
+    final isFaster = p.isOpen &&
+        fastest?.counterId == p.counterId &&
+        open.where((x) => x.estimate.maxMinutes == p.estimate.maxMinutes).length == 1 &&
+        open.length > 1;
+    return _ChoiceCard(
+      key: Key('provider.${p.counterId}'),
+      icon: p.isOpen ? Icons.chair_alt_outlined : Icons.event_busy_outlined,
+      title: p.name,
+      badge: !p.isOpen
+          ? Pill(label: l10n.away)
+          : isFaster
+              ? Pill(label: l10n.faster, background: AppColors.successSoft, foreground: AppColors.success)
+              : null,
+      subtitle: p.isOpen
+          ? '${l10n.waitInline(l10n.estimate(p.estimate))} · ${l10n.aheadCount(p.peopleAhead)}'
+          : l10n.staffClosed,
+      selected: _counterId == p.counterId,
+      enabled: p.isOpen,
+      onTap: () => setState(() => _counterId = p.counterId),
+    );
+  }
+
+  Widget _bottomBar(BuildContext context, BranchDetails d) {
+    final l10n = AppLocalizations.of(context);
+    final selected = _selected(d);
+    if (selected == null) return const SizedBox.shrink();
+    final bookable = selected.service.allowsAppointments && d.business.has(BusinessModule.appointments);
+    return SafeArea(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surface,
+          border: const Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
             Row(
               children: [
-                Icon(Icons.schedule,
-                    size: 18,
-                    color: d.isOpenNow
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error),
-                const SizedBox(width: 6),
+                if (bookable) ...[
+                  OutlinedButton(
+                    key: const Key('branch.book'),
+                    style: OutlinedButton.styleFrom(minimumSize: const Size(96, 52)),
+                    onPressed: () => context.go(Routes.book(widget.branchId, selected.service.id)),
+                    child: Text(l10n.bookAppointment),
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 Expanded(
-                  child: Text(
-                    key: const Key('branch.hours'),
-                    [
-                      if (!d.isOpenNow) l10n.closedNow,
-                      if (d.isHolidayToday)
-                        l10n.holidayToday
-                      else if (d.today.open == null)
-                        l10n.closedToday
-                      else
-                        l10n.openToday(formatMinutes(d.today.open!.start), formatMinutes(d.today.open!.end)),
-                    ].join(' · '),
+                  child: FilledButton.icon(
+                    key: const Key('branch.join'),
+                    style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+                    icon: _joining
+                        ? const SizedBox.square(
+                            dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : const Icon(Icons.confirmation_number_outlined),
+                    label: Text(d.isOpenNow ? l10n.joinFree : l10n.closedNow),
+                    onPressed: _joining || !d.isOpenNow ? null : () => _join(d, selected),
                   ),
                 ),
               ],
             ),
-            if (d.isHealthcare) ...[
-              const SizedBox(height: 12),
-              _Notice(text: '${l10n.notEmergencyNotice} ${l10n.urgentFirstNotice}'),
+            const SizedBox(height: 6),
+            Text(l10n.freeCancelNote, style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SectionLabel extends StatelessWidget {
+  const _SectionLabel(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 4),
+        child: Text(
+          text.toUpperCase(),
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: Theme.of(context).colorScheme.primary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1,
+              ),
+        ),
+      );
+}
+
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard({required this.info, required this.selected, required this.onTap});
+
+  final ServiceQueueInfo info;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final s = info.service;
+    return Card(
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: selected ? theme.colorScheme.primary : AppColors.line, width: selected ? 1.6 : 1),
+      ),
+      child: InkWell(
+        key: Key('branch.service.${s.id}'),
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(12)),
+                child: Icon(Icons.content_cut, color: theme.colorScheme.primary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(s.name, style: theme.textTheme.titleMedium),
+                    Text(
+                      info.openCounters == 0 ? l10n.noCounterOpen : l10n.waitingCount(info.waitingCount),
+                      style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ],
+                ),
+              ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (s.price != null)
+                    Text(l10n.priceLabel(s.price.toString()),
+                        style: theme.textTheme.titleMedium?.copyWith(color: AppColors.tealDark)),
+                  const SizedBox(height: 4),
+                  Pill(
+                    icon: Icons.schedule,
+                    label: l10n.estimate(info.estimate),
+                    background: AppColors.amberSoft,
+                    foreground: AppColors.amberInk,
+                  ),
+                ],
+              ),
             ],
-            const SizedBox(height: 24),
-            Text(l10n.servicesTitle, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            for (final s in d.services)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(12),
-                  child: Row(
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ChoiceCard extends StatelessWidget {
+  const _ChoiceCard({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.selected,
+    required this.onTap,
+    this.badge,
+    this.enabled = true,
+    this.highlight = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? badge;
+  final bool enabled;
+  final bool highlight;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Opacity(
+      opacity: enabled ? 1 : 0.5,
+      child: Card(
+        color: selected && highlight ? AppColors.tealSoft : null,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: selected ? scheme.primary : AppColors.line, width: selected ? 1.6 : 1),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: enabled ? onTap : null,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: Row(
+              children: [
+                CircleAvatar(
+                  radius: 22,
+                  backgroundColor: highlight ? scheme.primary : AppColors.infoSoft,
+                  child: Icon(icon, color: highlight ? Colors.white : AppColors.info),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(s.service.name, style: Theme.of(context).textTheme.titleSmall),
-                            if (s.service.price != null)
-                              Text(l10n.priceLabel(s.service.price!.toString())),
-                            const SizedBox(height: 4),
-                            Text(
-                              s.openCounters == 0
-                                  ? l10n.noCounterOpen
-                                  : '${l10n.waitingCount(s.waitingCount)} · ${l10n.estimate(s.estimate)}',
-                              style: Theme.of(context).textTheme.bodySmall,
-                            ),
-                          ],
-                        ),
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [Text(title, style: theme.textTheme.titleSmall), ?badge],
                       ),
-                      if (s.service.allowsAppointments && d.business.has(BusinessModule.appointments)) ...[
-                        OutlinedButton(
-                          key: Key('branch.book.${s.service.id}'),
-                          onPressed: () => context.go(Routes.book(widget.branchId, s.service.id)),
-                          child: Text(l10n.bookAppointment),
-                        ),
-                        const SizedBox(width: 8),
-                      ],
-                      FilledButton(
-                        key: Key('branch.join.${s.service.id}'),
-                        onPressed: _joining != null || !d.isOpenNow ? null : () => _join(d, s),
-                        child: _joining == s.service.id
-                            ? const SizedBox.square(
-                                dimension: 16, child: CircularProgressIndicator(strokeWidth: 2))
-                            : Text(l10n.joinQueue),
-                      ),
+                      const SizedBox(height: 2),
+                      Text(subtitle, style: theme.textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
                     ],
                   ),
                 ),
-              ),
-          ],
+                Icon(
+                  !enabled
+                      ? Icons.block
+                      : selected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                  color: selected ? scheme.primary : scheme.outline,
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -175,10 +459,7 @@ class _Notice extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: scheme.errorContainer,
-        borderRadius: BorderRadius.circular(8),
-      ),
+      decoration: BoxDecoration(color: scheme.errorContainer, borderRadius: BorderRadius.circular(12)),
       child: Row(
         children: [
           Icon(Icons.info_outline, color: scheme.onErrorContainer),

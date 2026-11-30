@@ -28,6 +28,8 @@ class Business {
     required this.type,
     required this.status,
     required this.modules,
+    this.slug = '',
+    this.listedInDiscovery = true,
   });
 
   final String id;
@@ -36,8 +38,43 @@ class Business {
   final BusinessStatus status;
   final Set<BusinessModule> modules;
 
+  /// Public page path `/b/<slug>` (FR-26). Unique, lowercase, a-z 0-9 and `-`.
+  final String slug;
+
+  /// FR-35: appears in customer search. When false, only people with the link
+  /// can find the business.
+  final bool listedInDiscovery;
+
   bool has(BusinessModule m) => modules.contains(m);
+
+  Business copyWith({BusinessStatus? status, String? slug, bool? listedInDiscovery}) => Business(
+        id: id,
+        name: name,
+        type: type,
+        status: status ?? this.status,
+        modules: modules,
+        slug: slug ?? this.slug,
+        listedInDiscovery: listedInDiscovery ?? this.listedInDiscovery,
+      );
 }
+
+final _slugPattern = RegExp(r'^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])$');
+
+/// Valid public link name: 3–40 chars, lowercase letters, digits, inner dashes.
+bool isValidSlug(String s) => _slugPattern.hasMatch(s) && !s.contains('--');
+
+/// "Fade Barbers & Co." → "fade-barbers-co". May need a suffix to be unique.
+String slugify(String name) {
+  final s = name
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^a-z0-9]+'), '-')
+      .replaceAll(RegExp(r'^-+|-+$'), '');
+  final cut = s.length > 40 ? s.substring(0, 40).replaceAll(RegExp(r'-+$'), '') : s;
+  return cut.length < 3 ? 'business-$cut'.replaceAll(RegExp(r'-+$'), '') : cut;
+}
+
+/// FR-29: who decides which customer a free counter serves next.
+enum AssignmentMode { manual, auto }
 
 class Branch {
   const Branch({
@@ -50,6 +87,8 @@ class Branch {
     this.timezone = 'Asia/Karachi',
     this.requireCheckIn = false,
     this.noShowMinutes = 10,
+    this.customerChoosesStaff = false,
+    this.assignmentMode = AssignmentMode.manual,
   });
 
   final String id;
@@ -66,7 +105,20 @@ class Branch {
   /// FR-16: a CALLED ticket becomes NO_SHOW after this many minutes.
   final int noShowMinutes;
 
-  Branch copyWith({bool? requireCheckIn, int? noShowMinutes}) => Branch(
+  /// FR-29: customers may ask for a specific counter / staff member.
+  final bool customerChoosesStaff;
+
+  /// FR-29: manual = staff press Call next / call a person; auto = a free
+  /// open counter is given the next customer automatically (ADR-033).
+  final AssignmentMode assignmentMode;
+
+  Branch copyWith({
+    bool? requireCheckIn,
+    int? noShowMinutes,
+    bool? customerChoosesStaff,
+    AssignmentMode? assignmentMode,
+  }) =>
+      Branch(
         id: id,
         businessId: businessId,
         name: name,
@@ -76,6 +128,8 @@ class Branch {
         timezone: timezone,
         requireCheckIn: requireCheckIn ?? this.requireCheckIn,
         noShowMinutes: noShowMinutes ?? this.noShowMinutes,
+        customerChoosesStaff: customerChoosesStaff ?? this.customerChoosesStaff,
+        assignmentMode: assignmentMode ?? this.assignmentMode,
       );
 }
 
@@ -152,6 +206,10 @@ class Counter {
 
 enum TicketKind { queue, appointment }
 
+/// How a ticket was created: customer app, no-install web page (FR-25), or
+/// staff at the counter (walk-in).
+enum TicketSource { app, web, staff }
+
 /// Default triage level for everyone (ADR-010). 1 = most urgent, 5 = least.
 const int defaultPriority = 3;
 
@@ -168,6 +226,11 @@ class Ticket {
     this.counterId,
     this.customerId,
     this.walkInName,
+    this.walkInPhone,
+    this.preferredCounterId,
+    this.etaMinAtJoin,
+    this.etaMaxAtJoin,
+    TicketSource? source,
     this.slotTime,
     this.priority = defaultPriority,
     this.urgentFlag = false,
@@ -177,8 +240,8 @@ class Ticket {
     this.startedAt,
     this.completedAt,
     this.cancelledAt,
-  }) : assert(customerId != null || walkInName != null,
-            'A ticket needs a customer or a walk-in name');
+  })  : source = source ?? (customerId == null ? TicketSource.staff : TicketSource.app),
+        assert(customerId != null || walkInName != null, 'A ticket needs a customer or a walk-in name');
 
   final String id;
   final String businessId;
@@ -187,6 +250,18 @@ class Ticket {
   final String? counterId;
   final String? customerId;
   final String? walkInName;
+
+  /// Optional phone of a walk-in or web guest (for SMS/WhatsApp, limits).
+  final String? walkInPhone;
+  final TicketSource source;
+
+  /// FR-29: only this counter may call the ticket. `null` = anyone.
+  final String? preferredCounterId;
+
+  /// Q-14 / ADR-034: the estimate shown when the ticket joined (minutes), to
+  /// measure prediction accuracy in reports.
+  final int? etaMinAtJoin;
+  final int? etaMaxAtJoin;
   final TicketKind kind;
 
   /// Branch-local date the ticket belongs to (ADR-012). Time part is ignored.
@@ -203,13 +278,19 @@ class Ticket {
   final DateTime? completedAt;
   final DateTime? cancelledAt;
 
-  bool get isWalkIn => customerId == null;
+  /// Created by staff at the counter.
+  bool get isWalkIn => source == TicketSource.staff;
+
+  /// No account: staff walk-in or web guest.
+  bool get isAnonymous => customerId == null;
 
   /// Human-readable token, e.g. `017`.
   String get tokenLabel => tokenNo.toString().padLeft(3, '0');
 
   /// Nullable fields take a function so they can be explicitly cleared.
   Ticket copyWith({
+    int? etaMinAtJoin,
+    int? etaMaxAtJoin,
     String? serviceId,
     DateTime? serviceDate,
     int? tokenNo,
@@ -235,6 +316,11 @@ class Ticket {
         tokenNo: tokenNo ?? this.tokenNo,
         customerId: customerId,
         walkInName: walkInName,
+        walkInPhone: walkInPhone,
+        preferredCounterId: preferredCounterId,
+        etaMinAtJoin: etaMinAtJoin ?? this.etaMinAtJoin,
+        etaMaxAtJoin: etaMaxAtJoin ?? this.etaMaxAtJoin,
+        source: source,
         slotTime: slotTime != null ? slotTime() : this.slotTime,
         counterId: counterId != null ? counterId() : this.counterId,
         priority: priority ?? this.priority,

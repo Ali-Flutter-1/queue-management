@@ -32,7 +32,8 @@ Future<void> _signOut(WidgetTester tester) async {
 
 void main() {
   testWidgets('register → set up → approve → customer joins', (tester) async {
-    tester.view.physicalSize = const Size(1200, 2000);
+    tester.view.physicalSize = const Size(1200, 2600);
+    tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     // Wednesday noon: inside the default hours of a new business.
     final backend = FakeBackend(clock: () => DateTime(2026, 11, 25, 12));
@@ -49,7 +50,7 @@ void main() {
     await tester.tap(find.byKey(const Key('register.submit')));
     await tester.pumpAndSettle();
 
-    expect(find.text('Glow Salon · DHA'), findsOneWidget);
+    expect(find.text('Glow Salon · DHA'), findsWidgets);
     expect(find.textContaining('waiting for approval'), findsOneWidget);
 
     // Add a service.
@@ -74,7 +75,7 @@ void main() {
     expect(find.text('Room A'), findsOneWidget);
 
     // Back to console, open the counter.
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byKey(const Key('staff.console')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('staff.pendingBanner')), findsOneWidget);
     await tester.tap(find.text('Open'));
@@ -95,12 +96,15 @@ void main() {
     await tester.tap(find.text('Glow Salon'));
     await tester.pumpAndSettle();
     expect(find.text('Open today 09:00–21:00'), findsOneWidget);
-    await tester.tap(find.text('Join queue'));
+    await tester.tap(find.byKey(const Key('branch.join')));
     await tester.pumpAndSettle();
     expect(find.text('001'), findsOneWidget);
   });
 
   testWidgets('closed branch: join disabled', (tester) async {
+    tester.view.physicalSize = const Size(900, 2600);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     // Sunday: default hours are closed. Use a newly registered + approved business.
     final backend = FakeBackend(clock: () => DateTime(2026, 11, 29, 12));
     addTearDown(backend.dispose);
@@ -119,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Closed now · Closed today'), findsOneWidget);
-    final join = tester.widget<ButtonStyleButton>(find.widgetWithText(FilledButton, 'Join queue'));
+    final join = tester.widget<ButtonStyleButton>(find.byKey(const Key('branch.join')));
     expect(join.onPressed, isNull);
   });
 
@@ -140,12 +144,12 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('not signed up yet'), findsOneWidget);
 
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byKey(const Key('staff.console')));
     await tester.pumpAndSettle();
     await _signOut(tester);
 
     await _login(tester, '03444444444');
-    expect(find.text('Staff console'), findsOneWidget);
+    expect(find.byKey(const Key('staff.console')), findsOneWidget);
     expect(find.text('Walk-in Bilal'), findsOneWidget);
     expect(find.byKey(const Key('staff.setup')), findsNothing, reason: 'plain staff, not admin');
   });

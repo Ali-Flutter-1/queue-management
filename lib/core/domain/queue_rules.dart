@@ -9,14 +9,18 @@ import 'entities.dart';
 import 'ticket_status.dart';
 
 /// Whether [t] can be called right now by a counter serving [serviceIds].
+/// With [counterId], tickets that asked for another counter are excluded
+/// (FR-29).
 bool isCallCandidate(
   Ticket t, {
   required Set<String> serviceIds,
   required bool requireCheckIn,
+  String? counterId,
 }) =>
     t.status == TicketStatus.waiting &&
     serviceIds.contains(t.serviceId) &&
-    (!requireCheckIn || t.checkedInAt != null);
+    (!requireCheckIn || t.checkedInAt != null) &&
+    (counterId == null || t.preferredCounterId == null || t.preferredCounterId == counterId);
 
 /// Sort key for "call next". Negative means [a] is called before [b].
 int compareForCall(Ticket a, Ticket b, DateTime now) {

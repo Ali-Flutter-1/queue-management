@@ -9,12 +9,38 @@ class BranchSummary {
     required this.branch,
     required this.waitingCount,
     this.distanceKm,
+    this.shortestWait,
   });
 
   final Business business;
   final Branch branch;
   final int waitingCount;
   final double? distanceKm;
+
+  /// FR-28: best "join now" estimate across its services; `null` when closed
+  /// or no counter is open.
+  final WaitEstimate? shortestWait;
+}
+
+/// One counter / staff member a customer can ask for (FR-29).
+class ProviderOption {
+  const ProviderOption({
+    required this.counterId,
+    required this.name,
+    required this.isOpen,
+    required this.estimate,
+    this.peopleAhead = 0,
+  });
+
+  final String counterId;
+  final String name;
+  final bool isOpen;
+
+  /// Callable customers this counter would serve before a newcomer.
+  final int peopleAhead;
+
+  /// Wait if you joined now asking for this counter.
+  final WaitEstimate estimate;
 }
 
 /// Live state of one service's queue, as a newcomer would see it.
@@ -24,14 +50,18 @@ class ServiceQueueInfo {
     required this.waitingCount,
     required this.openCounters,
     required this.estimate,
+    this.providers = const [],
   });
 
   final Service service;
   final int waitingCount;
   final int openCounters;
 
-  /// Wait if you joined now.
+  /// Wait if you joined now ("anyone available").
   final WaitEstimate estimate;
+
+  /// Counters a customer may choose; empty when the branch doesn't allow it.
+  final List<ProviderOption> providers;
 }
 
 class BranchDetails {

@@ -9,9 +9,13 @@ class BoardEntry {
     required this.displayName,
     required this.serviceName,
     this.counterName,
+    this.preferredCounterName,
   });
 
   final Ticket ticket;
+
+  /// FR-29: the counter this customer asked for, if any.
+  final String? preferredCounterName;
 
   /// Customer name, walk-in name, or masked phone.
   final String displayName;
@@ -39,6 +43,15 @@ class StaffBranch {
   bool get mayManageBeds => business.has(BusinessModule.beds) && (isAdmin || canManageBeds);
 }
 
+/// One counter's day so far (console footer tiles).
+class CounterDaySummary {
+  const CounterDaySummary({required this.served, required this.revenue, this.avgService});
+
+  final int served;
+  final num revenue;
+  final Duration? avgService;
+}
+
 /// Staff-side queue operations. The server validates role, tenant and state
 /// transitions; the client never decides order (ADR-007).
 abstract interface class StaffQueueRepository {
@@ -49,6 +62,9 @@ abstract interface class StaffQueueRepository {
 
   Future<List<Counter>> counters(String branchId);
 
+  /// Today's completed services at one counter (any staff of the business).
+  Future<CounterDaySummary> counterToday(String counterId);
+
   /// Active tickets of the branch for today, in call order.
   Future<List<BoardEntry>> board(String branchId);
 
@@ -57,6 +73,10 @@ abstract interface class StaffQueueRepository {
 
   /// Returns the called ticket. Throws AppFailure(QUEUE_EMPTY / COUNTER_BUSY).
   Future<Ticket> callNext(String counterId, {required String idempotencyKey});
+
+  /// Manual assignment (FR-29): call this specific waiting ticket to the
+  /// counter. Throws WRONG_COUNTER if it asked for someone else.
+  Future<Ticket> callTicket(String counterId, String ticketId, {required String idempotencyKey});
 
   /// recall, start, skip, noShow, complete, cancel.
   Future<Ticket> act(String ticketId, TicketAction action, {required String idempotencyKey});
@@ -69,6 +89,7 @@ abstract interface class StaffQueueRepository {
     required String serviceId,
     required String name,
     String? phone,
+    String? preferredCounterId,
     required String idempotencyKey,
   });
 

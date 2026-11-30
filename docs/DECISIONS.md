@@ -4,7 +4,7 @@ How to use:
 - **Accepted** decisions must be followed. To change one, add a new ADR with status `Accepted` that says `Supersedes ADR-x`, and mark the old one `Superseded by ADR-y`.
 - **Open** decisions must not be assumed. Write code that works either way, or ask.
 - Keep entries short: context, decision, consequences.
-- Next free number: **ADR-031**. Next open question: **Q-10**.
+- Next free number: **ADR-037**. Next open question: **Q-15**.
 
 ---
 
@@ -193,12 +193,83 @@ How to use:
 - No automatic hold expiry yet (Q-9).
 - **Occupancy** = occupied bed-time ÷ (current bed count × elapsed time in range, up to now). Admissions = stays started in range; average stay = stays ended in range.
 
+## ADR-031 — Product scope and business model (from strategy review)
+**Status:** Accepted (direction chosen by the founder; see STRATEGY.md)
+**Decision:**
+- **Platform scope:** multi-industry, business SaaS **and** consumer experience, **global-ready** from day one (time zones, currencies, phone formats, languages, data-protection controls). One shared core with industry configurations, never separate apps per industry.
+- **Business model:** B2B subscription (Free / Starter / Professional / Business-Enterprise) plus usage-based SMS/WhatsApp credits. Consumers never pay to join a queue.
+- **No install required** for customers: web ticket, QR and messaging links are first-class (FR-25–27).
+- **Discovery is opt-in** per business (FR-35); every business also gets a private public link.
+- Redis/cache is never the source of truth; PostgreSQL is (already ADR-003, ADR-007).
+**Consequences:** Pilot-readiness work (ROADMAP "Pilot readiness") comes before Phase 4 extras. Go-to-market still focuses on one segment and city (S-1).
+
+## ADR-032 — No-install customer flow (public page + guest ticket)
+**Status:** Accepted (answers Q-13 for queue joins)
+**Decision:**
+- Every business has a unique **link name** (`slug`: 3–40 chars, `a-z 0-9 -`, generated from the name at registration, editable by admins; `SLUG_TAKEN` on clash). Public page: `/b/<slug>` — works signed out, only for APPROVED businesses (`NOT_FOUND` otherwise), even when not listed in search (FR-35).
+- **Guest join** (signed out): name (required, ≤ 60) + optional phone. Creates a normal ticket with `source = WEB`, `walk_in_name`, `walk_in_phone`, plus a random **access token**. The ticket page `/t/<id>?k=<token>` is the only key (bookmark/share; WhatsApp/SMS will send it later). Wrong token → `FORBIDDEN`.
+- Limits: with a phone, one active ticket per phone per business and the 3-no-shows rule apply by phone; without a phone, only the queue size limit applies. Opening hours are enforced like app joins.
+- Guests can view position, leave, and check in with the branch code; they cannot book appointments or flag urgent (sign-in needed).
+- Signed-in users on the public page join as their account (normal app ticket).
+- Tickets now record **source** (`APP`, `WEB`, `STAFF`). Reports count STAFF as walk-ins and APP/WEB as online joins.
+- Shareable links use `PUBLIC_BASE_URL` (`--dart-define`), falling back to the web origin.
+**Consequences:** Real backend: store a **hash** of the access token, rate-limit guest joins per IP/phone, and consider a CAPTCHA if abused. SEO for public pages may later need a small server-rendered site (Q-10).
+
+## ADR-033 — Per-staff queues and assignment modes
+**Status:** Accepted (default answer to S-3; revisit after pilots)
+**Decision:**
+- Counters double as "staff members" for choosing (a chair, a doctor's room). A ticket may carry `preferred_counter_id`; only that counter can call it. `null` = anyone.
+- **Customers may choose** only when the branch enables `customer_chooses_staff` (default off). Staff can always put a walk-in in a specific line. Choosing shows each counter's own estimate (`people that counter would serve before you × avg ÷ 1`) next to "Anyone available".
+- **Assignment mode per branch** (`manual` default, `auto`):
+  - manual: staff press *Call next* (next candidate for *their* counter) or *Call to my counter* on a specific waiting customer (`WRONG_COUNTER` if they asked for someone else, `NOT_CHECKED_IN` when required).
+  - auto: after any queue change, every open idle counter (by name) is given its next candidate immediately. Skip in auto mode moves the ticket to the **back of the line** (otherwise the free counter would take it again); manual mode keeps Q-2's default.
+- Call order rules (FLOW §3) are unchanged; preference only filters candidates.
+**Consequences:** Estimates for "anyone" still use all open counters (FR-30 will refine). Real server: run auto-assignment inside the same transaction/lock as the triggering change, or as a short follow-up job per branch.
+
+## ADR-034 — Wait estimates by line simulation, and measuring them
+**Status:** Accepted (supersedes the formula in FLOW §4 for open branches; answers Q-5 and Q-14)
+**Decision:**
+- Estimates come from a **deterministic simulation** (`lib/core/domain/eta.dart`): each open counter has a time until free (remaining part of its current customer); callable tickets ahead are given, in call order, to the earliest-free counter that offers their service and matches their preferred counter; each takes its service's rolling average × the counter's **speed** (last 20 actual ÷ expected, ≥ 5 samples, clamped 0.5–2.0). The target's start time is the wait, shown as ±20 % whole minutes.
+- When no open counter can serve the ticket, fall back to the old formula (and the UI says "No counter open").
+- The range shown at join is **stored on the ticket** (`eta_min_at_join`, `eta_max_at_join`). Reports show the share of called customers whose real wait fell inside it (±0.5 min) and the mean absolute error vs its middle.
+- Search shows each business's shortest "join now" estimate across its services; closed / no open counter → none. "Shortest wait first" sorts by the top of the range (display order only; never the queue order).
+- No machine learning until the simulation's measured error says it's needed (STRATEGY §7).
+**Consequences:** Real server must run the same simulation (or call the same rules) to keep app, web and reports consistent; cost is O(line × counters) per estimate, fine for branch-sized lines.
+
+## ADR-035 — Business analytics definitions (extends ADR-028)
+**Status:** Accepted
+**Decision:**
+- **Revenue** = service price × COMPLETED tickets, per service, per counter and total. Prices are in the business currency (Rs today; per-business currency when going international).
+- **Left without service** = tickets that entered the line (`queue_entered_at` set) and ended CANCELLED before being called, or NO_SHOW. Cancelled appointments that never joined the line don't count. **Walk-away rate** = left ÷ (served + left). Also shown: average time those who cancelled had waited.
+- **Staff table** (per counter = staff member, ADR-033): served, average service time, **speed** = mean actual ÷ expected (service `avg_minutes`), shown as "x % faster/slower" (±3 % = "Average"), no-shows called to that counter, revenue.
+- Business admins only; same ranges as ADR-028.
+**Consequences:** Staff speed here is the report view of the same ratio the ETA uses (ADR-034). Speed is for coaching and staffing, not for ranking customers.
+
+## ADR-036 — Visual design system (from the Stitch designs)
+**Status:** Accepted
+**Decision:** Screens follow the Stitch designs (prompts in `docs/design/STITCH_PROMPTS.md`). Shared pieces live in `lib/app/theme.dart`: `AppColors` (deep teal primary `#2E6B63`, amber accent, light page `#F5F7FA`), card radius 16, button radius 12, `Pill`, `AppLogo`; `LanguageToggle` (EN | اردو) in `lib/app/language_button.dart`. Big bold token numbers; status always icon/label + colour.
+Design elements without real data are adapted, not faked: no photos/ratings until FR-33 (branded banner instead), no promised token number before joining (server assigns, ADR-007), no "NADRA verified" claims, counters stand in for named staff (ADR-033).
+Layout rules learned: on phones every row of pills/actions must wrap or flex (Urdu text is longer); keep primary actions reachable without scrolling (login step 2 replaces step 1; branch page has a fixed bottom bar).
+Business screens share `StaffShell` (`lib/features/staff_console/presentation/staff_shell.dart`): brand, branch, counter controls (console), Console / Triage·Beds / Reports / Setup tabs, language, sign-out. Hospital screens never show diagnoses, vitals, age or sex even when a design does (AGENTS.md "Must not").
+Charts use the validated aqua `#00B894`/`#00A888` + amber `#F2A600`/`#D28E05` (the brand teal is too grey for data marks).
+Setup, Beds and Reports are **top-level routes** (same URLs under `/staff/...`): nested under `/staff` they kept a hidden, paused console underneath whose data went stale.
+**Consequences:** Redesign the remaining screens the same way as the user sends Stitch screenshots.
+
 ---
 
 ## Open questions
 
 | ID | Question | Notes / default until decided |
 |---|---|---|
+| S-1 | **Beachhead:** which segment and city do we sell to first? | Recommended: barber shops and salons in one city (Lahore?), then clinics. Global-ready product, local go-to-market. |
+| S-2 | **Availability modes per business:** (A) remote queue, arrive near your turn; (B) guaranteed position even if late; (C) time slot; (D) business chooses any mix | Recommended D. A and C exist today; B needs hold and expiry rules. |
+| S-3 | **Staff assignment:** manual (staff pick) vs automatic (system assigns next customer to the free staff member) | **Built as recommended (ADR-033):** both, per-branch setting, manual by default. Confirm with pilots. |
+| S-4 | **Pricing:** validate Rs 999 / 2,499 / 4,999+ (PK) and $19 / $49 / custom (intl.) in interviews | Hypothesis only. |
+| Q-10 | **Business dashboard tech:** keep one Flutter codebase (ADR-002, already built) or move the dashboard to Next.js/React as one review suggests? | Default: keep Flutter (web build works). Revisit only if web dashboard UX/SEO needs it; the public business page (FR-26) may suit a small SSR site for SEO. |
+| Q-11 | **Appointments vs queue entries:** the review advises separate lifecycles; today one `Ticket` with `kind` + BOOKED status covers both | Default: keep one ticket model (shared tokens, ordering, reports) but review before the real schema; split if restaurants/workshops need it. |
+| Q-12 | **WhatsApp provider** (Meta Cloud API direct vs a BSP like Twilio/360dialog) and template approval | Decide with ADR-004. |
+| Q-13 | **Web ticket identity:** phone + OTP, or name only with a secret link? | **Answered for joins by ADR-032:** name + optional phone + secret link. Open: should businesses be able to require a verified phone (OTP) for web joins? |
+| Q-14 | **ETA error tracking:** store estimate at join time to measure prediction error | **Done (ADR-034):** `eta_min/max_at_join` + accuracy in reports. |
 | Q-1 | Backend platform | See ADR-004 |
 | Q-2 | Where does a SKIPPED ticket re-enter the queue? | Default: keeps original `queue_entered_at` (goes back to front). Alternative: behind N people. Make N a branch setting? |
 | Q-3 | Day rollover: what happens to unfinished tickets at closing? | Default: `CANCELLED` with reason `day_closed` + push. Hospitals may need tickets that span days (emergency/admitted) — likely exempt `IN_SERVICE` and admitted patients. |
@@ -207,4 +278,4 @@ How to use:
 | Q-8 | Per-provider calendars (book a specific doctor/barber)? | Default: capacity per service slot; add provider choice when a pilot needs it. |
 | Q-7 | Limit how early a customer can join remotely (e.g. only when ≤ N people or ≤ X minutes ahead)? | Default: no limit; revisit after pilot. |
 | Q-6 | Should staff invites need an explicit accept (and an SMS invite)? | Default: no; membership is active on first sign-in with that phone (ADR-023). |
-| Q-5 | Estimated wait when counters serve different service mixes | Default formula in FLOW §4 divides by counters serving that service; refine after pilot data. |
+| Q-5 | Estimated wait when counters serve different service mixes | **Answered by ADR-034** (simulation handles service mixes and preferred counters). |

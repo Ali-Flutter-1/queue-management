@@ -127,5 +127,77 @@ void main() {
       expect(o.avgStay, isNull);
     });
   });
+
+  group('FR-34 revenue, walk-aways, staff', () {
+    final day = DateTime(2026, 11, 23);
+    Ticket at(int h, {required TicketStatus status, String? counter, int serviceMin = 20, bool called = true}) {
+      final entered = day.add(Duration(hours: h));
+      final c = called ? entered.add(const Duration(minutes: 10)) : null;
+      final started = status == TicketStatus.completed ? c : null;
+      return Ticket(
+        id: 'x${_id++}',
+        businessId: 'b',
+        branchId: 'br',
+        serviceId: 'cut',
+        kind: TicketKind.queue,
+        serviceDate: day,
+        tokenNo: _id,
+        status: status,
+        walkInName: 'w',
+        counterId: counter,
+        queueEnteredAt: entered,
+        calledAt: c,
+        startedAt: started,
+        completedAt: started?.add(Duration(minutes: serviceMin)),
+        cancelledAt: status == TicketStatus.cancelled ? entered.add(const Duration(minutes: 25)) : null,
+      );
+    }
+
+    test('revenue, left without service and per-counter speed', () {
+      final r = buildReport(
+        [
+          at(9, status: TicketStatus.completed, counter: 'c1', serviceMin: 15), // 25 % faster
+          at(10, status: TicketStatus.completed, counter: 'c1', serviceMin: 25), // 25 % slower
+          at(11, status: TicketStatus.completed, counter: 'c2', serviceMin: 30),
+          at(12, status: TicketStatus.cancelled, called: false), // left after 25 min
+          at(13, status: TicketStatus.noShow, counter: 'c2'),
+        ],
+        from: day,
+        to: day,
+        serviceNames: const {'cut': 'Haircut'},
+        servicePrices: const {'cut': 800},
+        serviceMinutes: const {'cut': 20},
+        counterNames: const {'c1': 'Chair 1', 'c2': 'Chair 2'},
+      );
+      expect(r.revenue, 2400);
+      expect(r.byService.single.revenue, 2400);
+      expect(r.leftWithoutService, 2);
+      expect(r.walkAwayRate, 0.4);
+      expect(r.avgWaitBeforeLeaving, const Duration(minutes: 25));
+      final c1 = r.byCounter.firstWhere((c) => c.counterName == 'Chair 1');
+      expect((c1.served, c1.revenue), (2, 1600));
+      expect(c1.speed, closeTo(1.0, 1e-9));
+      final c2 = r.byCounter.firstWhere((c) => c.counterName == 'Chair 2');
+      expect((c2.served, c2.noShows), (1, 1));
+      expect(c2.speed, closeTo(1.5, 1e-9));
+    });
+
+    test('a cancelled appointment that never joined the line is not a walk-away', () {
+      final booked = Ticket(
+        id: 'ap',
+        businessId: 'b',
+        branchId: 'br',
+        serviceId: 'cut',
+        kind: TicketKind.appointment,
+        serviceDate: day,
+        tokenNo: 1,
+        status: TicketStatus.cancelled,
+        customerId: 'c',
+      );
+      final r = buildReport([booked], from: day, to: day, serviceNames: const {});
+      expect(r.leftWithoutService, 0);
+      expect(r.walkAwayRate, isNull);
+    });
+  });
 }
 

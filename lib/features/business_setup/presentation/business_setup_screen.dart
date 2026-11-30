@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 
-import '../../../app/routes.dart';
+import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
+import '../../staff_console/presentation/staff_shell.dart';
 import 'business_setup_providers.dart';
 import 'counters_tab.dart';
 import 'hours_tab.dart';
@@ -14,7 +14,8 @@ import 'settings_tab.dart';
 import 'staff_tab.dart';
 import 'wards_tab.dart';
 
-/// Business admin setup (FR-3, FR-4, FR-5).
+/// Business admin setup (FR-3, FR-4, FR-5) inside the business header
+/// (Stitch "Business Setup & Settings").
 class BusinessSetupScreen extends ConsumerWidget {
   const BusinessSetupScreen({super.key, required this.businessId});
 
@@ -22,53 +23,105 @@ class BusinessSetupScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    return StaffShell(
+      tab: StaffSection.setup,
+      businessId: businessId,
+      builder: (context, sb) => _SetupBody(businessId: businessId),
+    );
+  }
+}
+
+class _SetupBody extends ConsumerWidget {
+  const _SetupBody({required this.businessId});
+
+  final String businessId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final business = ref.watch(setupBusinessProvider(businessId));
     final branch = ref.watch(setupBranchProvider(businessId));
-
     final error = business.error ?? branch.error;
-    if (error != null) {
-      return Scaffold(appBar: AppBar(), body: Center(child: Text(failureMessage(l10n, error))));
-    }
-    if (!business.hasValue || !branch.hasValue) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
-    }
+    if (error != null) return Center(child: Text(failureMessage(l10n, error)));
+    if (!business.hasValue || !branch.hasValue) return const Center(child: CircularProgressIndicator());
     final b = business.value!;
     final br = branch.value!;
-
     final beds = b.has(BusinessModule.beds);
+
+    Tab tab(String key, IconData icon, String text) =>
+        Tab(key: Key('setup.tab.$key'), height: 44, child: Row(mainAxisSize: MainAxisSize.min, children: [Icon(icon, size: 18), const SizedBox(width: 6), Text(text)]));
+
     final tabs = [
-      (Tab(key: const Key('setup.tab.services'), text: l10n.tabServices), ServicesTab(branchId: br.id)),
-      (Tab(key: const Key('setup.tab.counters'), text: l10n.tabCounters), CountersTab(branchId: br.id)),
-      if (beds) (Tab(key: const Key('setup.tab.wards'), text: l10n.tabWards), WardsTab(branchId: br.id)),
-      (Tab(key: const Key('setup.tab.hours'), text: l10n.tabHours), HoursTab(branchId: br.id)),
-      (Tab(key: const Key('setup.tab.staff'), text: l10n.tabStaff), StaffTab(businessId: b.id, bedsEnabled: beds)),
-      (
-        Tab(key: const Key('setup.tab.settings'), text: l10n.tabSettings),
-        SettingsTab(key: ValueKey(br), businessId: b.id, branch: br),
-      ),
+      (tab('services', Icons.content_cut, l10n.tabServices), ServicesTab(branchId: br.id)),
+      (tab('counters', Icons.chair_alt_outlined, l10n.tabCounters), CountersTab(branchId: br.id)),
+      if (beds) (tab('wards', Icons.bed_outlined, l10n.tabWards), WardsTab(branchId: br.id)),
+      (tab('hours', Icons.schedule, l10n.tabHours), HoursTab(branchId: br.id)),
+      (tab('staff', Icons.groups_outlined, l10n.tabStaff), StaffTab(businessId: b.id, bedsEnabled: beds)),
+      (tab('settings', Icons.tune, l10n.tabSettings), SettingsTab(key: ValueKey(br), businessId: b.id, branch: br)),
     ];
 
     return DefaultTabController(
       length: tabs.length,
-      child: Scaffold(
-        appBar: AppBar(
-          leading: BackButton(onPressed: () => context.go(Routes.staff)),
-          title: Text('${b.name} · ${br.name}'),
-          bottom: TabBar(isScrollable: true, tabs: [for (final t in tabs) t.$1]),
-        ),
-        body: Column(
-          children: [
-            if (b.status != BusinessStatus.approved)
-              MaterialBanner(
-                content: Text(b.status == BusinessStatus.pending
-                    ? l10n.businessPendingNotice
-                    : l10n.businessSuspendedNotice),
-                actions: const [SizedBox.shrink()],
-              ),
-            Expanded(child: TabBarView(children: [for (final t in tabs) t.$2])),
-          ],
-        ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(Icons.storefront_outlined, color: theme.colorScheme.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(l10n.businessSetupTitle, style: theme.textTheme.titleLarge),
+                          Pill(
+                            dot: true,
+                            label: '${b.name} · ${br.name}',
+                            background: AppColors.tealSoft,
+                            foreground: theme.colorScheme.primary,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Container(
+            margin: const EdgeInsets.symmetric(horizontal: 16),
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: theme.colorScheme.outlineVariant),
+            ),
+            child: TabBar(
+              isScrollable: true,
+              tabAlignment: TabAlignment.start,
+              dividerColor: Colors.transparent,
+              indicatorSize: TabBarIndicatorSize.tab,
+              indicator: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(10)),
+              labelColor: Colors.white,
+              unselectedLabelColor: theme.colorScheme.onSurface,
+              tabs: [for (final t in tabs) t.$1],
+            ),
+          ),
+          const SizedBox(height: 8),
+          Expanded(child: TabBarView(children: [for (final t in tabs) t.$2])),
+        ],
       ),
     );
   }

@@ -23,3 +23,46 @@ class LanguageButton extends ConsumerWidget {
     );
   }
 }
+
+/// Compact "EN | اردو" switch used on the login and home headers.
+class LanguageToggle extends ConsumerWidget {
+  const LanguageToggle({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final current = Localizations.localeOf(context).languageCode;
+    final scheme = Theme.of(context).colorScheme;
+    Widget option(String code, String label) {
+      final selected = current == code;
+      return InkWell(
+        key: Key('lang.$code'),
+        borderRadius: BorderRadius.circular(999),
+        onTap: () => ref.read(localeProvider.notifier).set(Locale(code)),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: selected ? scheme.surface : Colors.transparent,
+            borderRadius: BorderRadius.circular(999),
+            boxShadow: selected ? [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6)] : null,
+          ),
+          child: Text(label,
+              style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: selected ? scheme.primary : scheme.onSurfaceVariant)),
+        ),
+      );
+    }
+
+    return Container(
+      key: const Key('app.languageToggle'),
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [option('en', 'EN'), option('ur', 'اردو')]),
+    );
+  }
+}
+

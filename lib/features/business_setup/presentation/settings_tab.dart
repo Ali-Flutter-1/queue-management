@@ -2,9 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme.dart';
+import '../../../core/config/app_config.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/utils/run_action.dart';
@@ -16,37 +19,107 @@ final _displayTokenProvider = FutureProvider.autoDispose.family<String, String>(
   (ref, branchId) => ref.watch(businessSetupRepositoryProvider).displayToken(branchId),
 );
 
-/// Check-in (FR-15), no-show (FR-16) and waiting-room screen (FR-17) settings.
-class SettingsTab extends ConsumerStatefulWidget {
+/// Settings (Stitch design): queue flow rules (FR-15, FR-16, FR-29), public
+/// page (FR-26, FR-35) and waiting-room screen (FR-17). Edits are collected
+/// and applied together from the bottom bar.
+class SettingsTab extends ConsumerWidget {
   const SettingsTab({super.key, required this.businessId, required this.branch});
 
   final String businessId;
   final Branch branch;
 
   @override
-  ConsumerState<SettingsTab> createState() => _SettingsTabState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final business = ref.watch(setupBusinessProvider(businessId)).value;
+    if (business == null) return const Center(child: CircularProgressIndicator());
+    return _SettingsForm(
+      key: ValueKey('${business.slug}/${business.listedInDiscovery}/${branch.hashCode}'),
+      business: business,
+      branch: branch,
+    );
+  }
 }
 
-class _SettingsTabState extends ConsumerState<SettingsTab> {
-  late bool _requireCheckIn = widget.branch.requireCheckIn;
-  late int _noShowMinutes = widget.branch.noShowMinutes;
+class _SettingsForm extends ConsumerStatefulWidget {
+  const _SettingsForm({super.key, required this.business, required this.branch});
+
+  final Business business;
+  final Branch branch;
+
+  @override
+  ConsumerState<_SettingsForm> createState() => _SettingsFormState();
+}
+
+class _SettingsFormState extends ConsumerState<_SettingsForm> {
+  late bool _requireCheckIn;
+  late int _noShowMinutes;
+  late bool _chooseStaff;
+  late AssignmentMode _assignment;
+  late bool _listed;
+  late final TextEditingController _slug;
   bool _busy = false;
 
   static const _minuteOptions = [5, 10, 15, 20, 30, 45, 60];
 
+  @override
+  void initState() {
+    super.initState();
+    _slug = TextEditingController(text: widget.business.slug)..addListener(() => setState(() {}));
+    _reset();
+  }
+
+  void _reset() {
+    _requireCheckIn = widget.branch.requireCheckIn;
+    _noShowMinutes = widget.branch.noShowMinutes;
+    _chooseStaff = widget.branch.customerChoosesStaff;
+    _assignment = widget.branch.assignmentMode;
+    _listed = widget.business.listedInDiscovery;
+    _slug.text = widget.business.slug;
+  }
+
+  @override
+  void dispose() {
+    _slug.dispose();
+    super.dispose();
+  }
+
+  bool get _branchDirty =>
+      _requireCheckIn != widget.branch.requireCheckIn ||
+      _noShowMinutes != widget.branch.noShowMinutes ||
+      _chooseStaff != widget.branch.customerChoosesStaff ||
+      _assignment != widget.branch.assignmentMode;
+
+  bool get _publicDirty => _listed != widget.business.listedInDiscovery || _slug.text.trim() != widget.business.slug;
+
+  bool get _dirty => _branchDirty || _publicDirty;
+
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
+    final repo = ref.read(businessSetupRepositoryProvider);
     setState(() => _busy = true);
     await runAction(
       context,
       () async {
-        await ref.read(businessSetupRepositoryProvider).saveBranchSettings(
-              widget.branch.id,
-              requireCheckIn: _requireCheckIn,
-              noShowMinutes: _noShowMinutes,
-              idempotencyKey: const Uuid().v4(),
-            );
-        ref.invalidate(setupBranchProvider(widget.businessId));
+        if (_branchDirty) {
+          await repo.saveBranchSettings(
+            widget.branch.id,
+            requireCheckIn: _requireCheckIn,
+            noShowMinutes: _noShowMinutes,
+            customerChoosesStaff: _chooseStaff,
+            assignmentMode: _assignment,
+            idempotencyKey: const Uuid().v4(),
+          );
+        }
+        if (_publicDirty) {
+          await repo.savePublicProfile(
+            widget.business.id,
+            slug: _slug.text,
+            listedInDiscovery: _listed,
+            idempotencyKey: const Uuid().v4(),
+          );
+        }
+        ref.invalidate(setupBranchProvider(widget.business.id));
+        ref.invalidate(setupBusinessProvider(widget.business.id));
         ref.invalidate(myBranchesProvider);
       },
       success: l10n.saved,
@@ -58,78 +131,360 @@ class _SettingsTabState extends ConsumerState<SettingsTab> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final token = ref.watch(_displayTokenProvider(widget.branch.id)).value;
     final options = {..._minuteOptions, _noShowMinutes}.toList()..sort();
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    final rules = _Section(
+      icon: Icons.rule,
+      title: l10n.queueFlowRules,
+      subtitle: l10n.queueFlowRulesHelp,
       children: [
-        SwitchListTile(
-          key: const Key('settings.requireCheckIn'),
-          contentPadding: EdgeInsets.zero,
-          title: Text(l10n.requireCheckInLabel),
-          subtitle: Text(l10n.requireCheckInHelp),
-          value: _requireCheckIn,
-          onChanged: (v) => setState(() => _requireCheckIn = v),
+        _SettingTile(
+          child: SwitchListTile(
+            key: const Key('settings.requireCheckIn'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.requireCheckInLabel, style: theme.textTheme.titleSmall),
+            subtitle: Text(l10n.requireCheckInHelp),
+            value: _requireCheckIn,
+            onChanged: (v) => setState(() => _requireCheckIn = v),
+          ),
+        ),
+        _SettingTile(
+          child: SwitchListTile(
+            key: const Key('settings.chooseStaff'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.customerChoosesStaffLabel, style: theme.textTheme.titleSmall),
+            subtitle: Text(l10n.customerChoosesStaffHelp),
+            value: _chooseStaff,
+            onChanged: (v) => setState(() => _chooseStaff = v),
+          ),
+        ),
+        _SettingTile(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.assignmentLabel, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(l10n.assignmentHelp, style: theme.textTheme.bodySmall),
+              const SizedBox(height: 10),
+              SegmentedButton<AssignmentMode>(
+                key: const Key('settings.assignment'),
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: theme.colorScheme.primary,
+                  selectedForegroundColor: Colors.white,
+                ),
+                segments: [
+                  ButtonSegment(
+                      value: AssignmentMode.manual, icon: const Icon(Icons.pan_tool_alt_outlined), label: Text(l10n.assignmentManual)),
+                  ButtonSegment(value: AssignmentMode.auto, icon: const Icon(Icons.autorenew), label: Text(l10n.assignmentAuto)),
+                ],
+                selected: {_assignment},
+                onSelectionChanged: (s) => setState(() => _assignment = s.single),
+              ),
+            ],
+          ),
+        ),
+        _SettingTile(
+          child: DropdownButtonFormField<int>(
+            key: const Key('settings.noShowMinutes'),
+            initialValue: _noShowMinutes,
+            decoration: InputDecoration(labelText: l10n.noShowMinutesLabel),
+            items: [for (final m in options) DropdownMenuItem(value: m, child: Text(l10n.minutesValue(m)))],
+            onChanged: (m) => setState(() => _noShowMinutes = m!),
+          ),
+        ),
+      ],
+    );
+
+    final public = _PublicPageCard(
+      slug: _slug,
+      listed: _listed,
+      savedSlug: widget.business.slug,
+      onListed: (v) => setState(() => _listed = v),
+    );
+    final display = _DisplayCard(branchId: widget.branch.id);
+
+    return Column(
+      children: [
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, c) => c.maxWidth >= 900
+                ? SingleChildScrollView(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: rules),
+                        const SizedBox(width: 16),
+                        Expanded(child: Column(children: [public, const SizedBox(height: 16), display])),
+                      ],
+                    ),
+                  )
+                : ListView(
+                    padding: const EdgeInsets.all(16),
+                    children: [rules, const SizedBox(height: 16), public, const SizedBox(height: 16), display],
+                  ),
+          ),
+        ),
+        if (_dirty)
+          Container(
+            key: const Key('settings.saveBar'),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant)),
+            ),
+            child: Row(
+              children: [
+                const Icon(Icons.circle, size: 10, color: AppColors.amber),
+                const SizedBox(width: 8),
+                Expanded(child: Text(l10n.unsavedChanges, style: theme.textTheme.titleSmall)),
+                TextButton(
+                  key: const Key('settings.discard'),
+                  onPressed: _busy ? null : () => setState(_reset),
+                  child: Text(l10n.discardChanges),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.icon(
+                  key: const Key('settings.save'),
+                  icon: const Icon(Icons.save_outlined, size: 18),
+                  label: Text(l10n.saveApply),
+                  onPressed: _busy ? null : _save,
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Section extends StatelessWidget {
+  const _Section({required this.icon, required this.title, required this.subtitle, required this.children});
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(backgroundColor: AppColors.tealSoft, child: Icon(icon, color: theme.colorScheme.primary)),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title, style: theme.textTheme.titleMedium),
+                      Text(subtitle, style: theme.textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SettingTile extends StatelessWidget {
+  const _SettingTile({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        margin: const EdgeInsets.only(top: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.infoSoft.withValues(alpha: 0.45),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: child,
+      );
+}
+
+/// FR-26 / FR-35: link name, search visibility, link and join QR.
+class _PublicPageCard extends StatelessWidget {
+  const _PublicPageCard({required this.slug, required this.listed, required this.savedSlug, required this.onListed});
+
+  final TextEditingController slug;
+  final bool listed;
+  final String savedSlug;
+  final ValueChanged<bool> onListed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final path = Routes.publicPage(savedSlug);
+    final url = AppConfig.absolute(path);
+    return _Section(
+      icon: Icons.public,
+      title: l10n.publicBookingPage,
+      subtitle: l10n.publicBookingPageHelp,
+      children: [
+        TextField(
+          key: const Key('settings.slug'),
+          controller: slug,
+          decoration: InputDecoration(
+            labelText: l10n.slugLabel,
+            helperText: l10n.slugHelp,
+            prefixText: '${Routes.publicPrefix}/',
+          ),
+        ),
+        _SettingTile(
+          child: SwitchListTile(
+            key: const Key('settings.listed'),
+            contentPadding: EdgeInsets.zero,
+            title: Text(l10n.listedInSearchLabel, style: theme.textTheme.titleSmall),
+            subtitle: Text(l10n.listedInSearchHelp),
+            value: listed,
+            onChanged: onListed,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(10)),
+          child: Row(
+            children: [
+              Icon(Icons.link, size: 18, color: theme.colorScheme.primary),
+              const SizedBox(width: 8),
+              Expanded(child: SelectableText(url, key: const Key('settings.publicUrl'))),
+            ],
+          ),
         ),
         const SizedBox(height: 8),
-        DropdownButtonFormField<int>(
-          key: const Key('settings.noShowMinutes'),
-          initialValue: _noShowMinutes,
-          decoration: InputDecoration(labelText: l10n.noShowMinutesLabel),
-          items: [
-            for (final m in options) DropdownMenuItem(value: m, child: Text(l10n.minutesValue(m))),
-          ],
-          onChanged: (m) => setState(() => _noShowMinutes = m!),
-        ),
-        const SizedBox(height: 16),
-        FilledButton(
-          key: const Key('settings.save'),
-          onPressed: _busy ? null : _save,
-          child: Text(l10n.save),
-        ),
-        const Divider(height: 48),
-        Text(l10n.waitingRoomScreenTitle, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 4),
-        Text(l10n.waitingRoomScreenHelp),
-        const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            FilledButton.tonalIcon(
-              key: const Key('settings.openDisplay'),
-              icon: const Icon(Icons.tv),
-              label: Text(l10n.openScreen),
-              onPressed: token == null ? null : () => context.go(Routes.display(widget.branch.id, token)),
+            OutlinedButton.icon(
+              key: const Key('settings.openPublic'),
+              icon: const Icon(Icons.open_in_new, size: 18),
+              label: Text(l10n.openPublicPage),
+              onPressed: () => context.go(path),
             ),
             OutlinedButton.icon(
-              icon: const Icon(Icons.link),
+              icon: const Icon(Icons.copy, size: 18),
               label: Text(l10n.copyLink),
-              onPressed: token == null
-                  ? null
-                  : () async {
-                      final messenger = ScaffoldMessenger.of(context);
-                      await Clipboard.setData(ClipboardData(text: Routes.display(widget.branch.id, token)));
-                      messenger.showSnackBar(SnackBar(content: Text(l10n.linkCopied)));
-                    },
-            ),
-            TextButton.icon(
-              icon: const Icon(Icons.refresh),
-              label: Text(l10n.resetLink),
               onPressed: () async {
-                final ok = await runAction(
-                  context,
-                  () => ref
-                      .read(businessSetupRepositoryProvider)
-                      .rotateDisplayToken(widget.branch.id, idempotencyKey: const Uuid().v4()),
-                  success: l10n.resetLinkHelp,
-                );
-                if (ok) ref.invalidate(_displayTokenProvider(widget.branch.id));
+                final messenger = ScaffoldMessenger.of(context);
+                await Clipboard.setData(ClipboardData(text: url));
+                messenger.showSnackBar(SnackBar(content: Text(l10n.linkCopied)));
               },
             ),
           ],
         ),
+        if (url.startsWith('http')) ...[
+          const SizedBox(height: 16),
+          Center(
+            child: Column(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.line),
+                  ),
+                  child: QrImageView(key: const Key('settings.joinQr'), data: url, size: 170),
+                ),
+                const SizedBox(height: 6),
+                Text(l10n.scanToJoin, style: theme.textTheme.titleSmall),
+              ],
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// FR-17: waiting-room screen link.
+class _DisplayCard extends ConsumerWidget {
+  const _DisplayCard({required this.branchId});
+
+  final String branchId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final token = ref.watch(_displayTokenProvider(branchId)).value;
+    final path = token == null ? null : Routes.display(branchId, token);
+    return _Section(
+      icon: Icons.tv,
+      title: l10n.waitingRoomScreenTitle,
+      subtitle: l10n.tvDisplayHelp,
+      children: [
+        if (path != null)
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(color: AppColors.infoSoft, borderRadius: BorderRadius.circular(10)),
+            child: Text(AppConfig.absolute(path), maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+        const SizedBox(height: 10),
+        FilledButton.icon(
+          key: const Key('settings.openDisplay'),
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.amber,
+            foregroundColor: Colors.black87,
+            minimumSize: const Size.fromHeight(48),
+          ),
+          icon: const Icon(Icons.fullscreen),
+          label: Text(l10n.openScreen),
+          onPressed: path == null ? null : () => context.go(path),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.copy, size: 18),
+                label: Text(l10n.copyLink),
+                onPressed: path == null
+                    ? null
+                    : () async {
+                        final messenger = ScaffoldMessenger.of(context);
+                        await Clipboard.setData(ClipboardData(text: AppConfig.absolute(path)));
+                        messenger.showSnackBar(SnackBar(content: Text(l10n.linkCopied)));
+                      },
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                icon: const Icon(Icons.refresh, size: 18),
+                label: Text(l10n.resetLink),
+                onPressed: () async {
+                  final ok = await runAction(
+                    context,
+                    () => ref.read(businessSetupRepositoryProvider).rotateDisplayToken(branchId, idempotencyKey: const Uuid().v4()),
+                    success: l10n.resetLinkHelp,
+                  );
+                  if (ok) ref.invalidate(_displayTokenProvider(branchId));
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(l10n.waitingRoomScreenHelp, style: theme.textTheme.bodySmall),
       ],
     );
   }

@@ -1086,4 +1086,565 @@ class AppLocalizationsUr extends AppLocalizations {
   String hoursValue(String hours) {
     return '$hours گھنٹے';
   }
+
+  @override
+  String get guestJoinTitle => 'قطار میں شامل ہوں';
+
+  @override
+  String get guestJoinIntro =>
+      'ایپ کی ضرورت نہیں۔ آپ کو ایک لائیو ٹکٹ پیج ملے گا جسے آپ کھلا رکھ سکتے ہیں۔';
+
+  @override
+  String get yourNameLabel => 'آپ کا نام';
+
+  @override
+  String get phoneForUpdatesLabel => 'فون (اختیاری، اپ ڈیٹس کے لیے)';
+
+  @override
+  String get guestTicketHint =>
+      'یہ پیج کھلا رکھیں یا لنک محفوظ کر لیں۔ اس پر قطار میں آپ کی لائیو جگہ نظر آتی ہے۔';
+
+  @override
+  String get copyTicketLink => 'ٹکٹ لنک کاپی کریں';
+
+  @override
+  String get signInToBook => 'بکنگ کے لیے سائن اِن کریں';
+
+  @override
+  String get signInForHistory => 'اکاؤنٹ ہے؟ سائن اِن کریں';
+
+  @override
+  String get pageNotFound => 'یہ پیج موجود نہیں یا ابھی کھلا نہیں۔';
+
+  @override
+  String get ticketLinkInvalid => 'یہ ٹکٹ لنک درست نہیں۔';
+
+  @override
+  String get publicPageTitle => 'پبلک پیج';
+
+  @override
+  String get publicPageHelp =>
+      'یہ لنک شیئر کریں یا QR پرنٹ کریں۔ گاہک کسی بھی فون براؤزر سے شامل ہو سکتے ہیں، ایپ کی ضرورت نہیں۔';
+
+  @override
+  String get slugLabel => 'لنک کا نام';
+
+  @override
+  String get slugHelp => 'چھوٹے انگریزی حروف، نمبر اور ڈیش۔';
+
+  @override
+  String get listedInSearchLabel => 'تلاش میں دکھائیں';
+
+  @override
+  String get listedInSearchHelp =>
+      'بند ہونے پر صرف لنک یا QR والے ہی آپ کو ڈھونڈ سکیں گے۔';
+
+  @override
+  String get scanToJoin => 'قطار میں شامل ہونے کے لیے اسکین کریں';
+
+  @override
+  String get openPublicPage => 'پیج کھولیں';
+
+  @override
+  String get webBadge => 'ویب';
+
+  @override
+  String get errorSlugTaken => 'یہ لنک نام پہلے سے لیا جا چکا ہے۔';
+
+  @override
+  String get chooseStaffTitle => 'آپ کس سے سروس لینا چاہیں گے؟';
+
+  @override
+  String get anyoneAvailable => 'جو بھی دستیاب ہو';
+
+  @override
+  String get anyoneAvailableHelp => 'عموماً سب سے کم انتظار';
+
+  @override
+  String withStaff(String name) {
+    return '$name کے ساتھ';
+  }
+
+  @override
+  String forStaff(String name) {
+    return '$name کے لیے';
+  }
+
+  @override
+  String get callToMyCounter => 'میرے کاؤنٹر پر بلائیں';
+
+  @override
+  String get customerChoosesStaffLabel =>
+      'گاہک خود منتخب کر سکیں کہ کون سروس دے';
+
+  @override
+  String get customerChoosesStaffHelp =>
+      'وہ ہر شخص کا انتظار دیکھ کر کسی خاص کو منتخب کر سکتے ہیں۔';
+
+  @override
+  String get assignmentLabel => 'اگلا گاہک کیسے دیا جائے';
+
+  @override
+  String get assignmentManual => 'دستی';
+
+  @override
+  String get assignmentAuto => 'خودکار';
+
+  @override
+  String get assignmentHelp =>
+      'خودکار: جیسے ہی کوئی کاؤنٹر فارغ ہو، اگلے گاہک کو وہاں بلا لیا جاتا ہے۔';
+
+  @override
+  String get autoAssignOn =>
+      'خودکار تقسیم آن ہے: آپ کے فارغ ہوتے ہی اگلے گاہک کو بلا لیا جاتا ہے۔';
+
+  @override
+  String get staffClosed => 'ابھی کام پر نہیں';
+
+  @override
+  String get anyoneOption => 'کوئی بھی';
+
+  @override
+  String get errorWrongCounter => 'یہ گاہک کسی اور کا انتظار کر رہا ہے۔';
+
+  @override
+  String get errorNotCheckedIn => 'اس گاہک نے ابھی چیک اِن نہیں کیا۔';
+
+  @override
+  String get staffMemberLabel => 'عملے کا رکن';
+
+  @override
+  String get etaSection => 'انتظار کے اندازے';
+
+  @override
+  String get kpiEtaOnTarget => 'دکھائی گئی حد کے اندر';
+
+  @override
+  String get kpiEtaError => 'اندازے میں اوسط فرق';
+
+  @override
+  String etaSamples(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count گاہکوں کی بنیاد پر',
+      one: '1 گاہک کی بنیاد پر',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sortShortestWait => 'کم انتظار پہلے';
+
+  @override
+  String get closedShort => 'بند';
+
+  @override
+  String get kpiRevenue => 'آمدنی';
+
+  @override
+  String get kpiLeftWithoutService => 'سروس کے بغیر چلے گئے';
+
+  @override
+  String leftAfterWaiting(int minutes) {
+    return 'جانے والوں نے اوسطاً $minutes منٹ انتظار کیا تھا';
+  }
+
+  @override
+  String get staffSection => 'اسٹاف';
+
+  @override
+  String get colStaff => 'اسٹاف';
+
+  @override
+  String get colRevenue => 'آمدنی';
+
+  @override
+  String get colSpeed => 'رفتار';
+
+  @override
+  String speedFaster(String pct) {
+    return '$pct تیز';
+  }
+
+  @override
+  String speedSlower(String pct) {
+    return '$pct سست';
+  }
+
+  @override
+  String get speedAverage => 'اوسط';
+
+  @override
+  String get skipTheLine => 'قطار سے بچیں۔';
+
+  @override
+  String get loginTagline => 'اپنے فون سے قطار میں شامل ہوں اور بکنگ کریں۔';
+
+  @override
+  String get liveQueuing => 'لائیو ورچوئل قطار';
+
+  @override
+  String get mobileNumberLabel => 'موبائل نمبر';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'مرحلہ $step از $total';
+  }
+
+  @override
+  String get authenticationLabel => 'تصدیق';
+
+  @override
+  String get enterCodeTitle => '6 ہندسوں کا کوڈ درج کریں';
+
+  @override
+  String sentTo(String phone) {
+    return '$phone پر بھیجا گیا';
+  }
+
+  @override
+  String get edit => 'ترمیم';
+
+  @override
+  String get verifyContinue => 'تصدیق کریں اور جاری رکھیں';
+
+  @override
+  String resendIn(String time) {
+    return '$time میں دوبارہ بھیجیں';
+  }
+
+  @override
+  String get resendCode => 'کوڈ دوبارہ بھیجیں';
+
+  @override
+  String get otpSecureNote => 'ایک بار استعمال ہونے والے SMS کوڈ سے محفوظ';
+
+  @override
+  String get otpSecureDetail => 'ہم آپ کا نمبر کاروباروں کو نہیں دیتے۔';
+
+  @override
+  String hiName(String name) {
+    return 'سلام $name';
+  }
+
+  @override
+  String get hiThere => 'سلام';
+
+  @override
+  String get searchPlacesHint => 'حجام، کلینک، بینک تلاش کریں…';
+
+  @override
+  String placesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count جگہیں',
+      one: '1 جگہ',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activeInQueue => 'قطار میں فعال';
+
+  @override
+  String estShort(String estimate) {
+    return 'تقریباً $estimate';
+  }
+
+  @override
+  String get yourTokenLabel => 'آپ کا ٹوکن';
+
+  @override
+  String get stepJoined => 'شامل';
+
+  @override
+  String get stepWaiting => 'انتظار';
+
+  @override
+  String get stepTurn => 'باری';
+
+  @override
+  String get stepInService => 'سروس جاری';
+
+  @override
+  String get viewLiveTicket => 'لائیو ٹکٹ دیکھیں';
+
+  @override
+  String get exploreTitle => 'دریافت کریں اور قطار میں شامل ہوں';
+
+  @override
+  String get statusOpen => 'کھلا';
+
+  @override
+  String get availableNow => 'ابھی دستیاب';
+
+  @override
+  String waitInline(String estimate) {
+    return '$estimate انتظار';
+  }
+
+  @override
+  String get selectedService => 'منتخب سروس';
+
+  @override
+  String get chooseServiceTitle => 'سروس منتخب کریں';
+
+  @override
+  String get selectWhoTitle => 'منتخب کریں کہ کون سروس دے';
+
+  @override
+  String get liveStatus => 'لائیو صورتحال';
+
+  @override
+  String get recommended => 'تجویز کردہ';
+
+  @override
+  String get faster => 'تیز';
+
+  @override
+  String get away => 'موجود نہیں';
+
+  @override
+  String get shortestWaitTime => 'سب سے کم انتظار';
+
+  @override
+  String get joinFree => 'قطار میں شامل ہوں · مفت';
+
+  @override
+  String get freeCancelNote => 'فوری ڈیجیٹل ٹوکن · کسی بھی وقت مفت منسوخی';
+
+  @override
+  String aheadCount(int count) {
+    return '$count آگے';
+  }
+
+  @override
+  String get qrCheckInAvailable => 'ڈیجیٹل QR چیک اِن';
+
+  @override
+  String get businessTag => 'بزنس';
+
+  @override
+  String get locationBranch => 'مقام اور برانچ';
+
+  @override
+  String get tabConsole => 'کنسول';
+
+  @override
+  String get tabTriageBeds => 'ٹرائیج / بستر';
+
+  @override
+  String get tabReports => 'رپورٹس';
+
+  @override
+  String get tabSetup => 'ترتیب';
+
+  @override
+  String get activeWorkstation => 'فعال ورک اسٹیشن';
+
+  @override
+  String staffName(String name) {
+    return 'اسٹاف: $name';
+  }
+
+  @override
+  String nowServingAt(String counter) {
+    return 'اب باری · $counter';
+  }
+
+  @override
+  String get elapsedLabel => 'گزرا وقت';
+
+  @override
+  String estDurationProgress(int minutes, int pct) {
+    return 'متوقع دورانیہ $minutes منٹ · $pct% مکمل';
+  }
+
+  @override
+  String calledAgo(String time) {
+    return '$time پہلے بلایا';
+  }
+
+  @override
+  String get startService => 'سروس شروع کریں';
+
+  @override
+  String get completeAndNext => 'مکمل کریں اور اگلے کو بلائیں';
+
+  @override
+  String get readyForNext => 'اگلے گاہک کے لیے تیار';
+
+  @override
+  String get servedToday => 'آج خدمت';
+
+  @override
+  String get revenueToday => 'آج کی آمدنی';
+
+  @override
+  String get waitingListHeader => 'انتظار کی فہرست';
+
+  @override
+  String get addShort => 'شامل کریں';
+
+  @override
+  String get onlineJoin => 'آن لائن';
+
+  @override
+  String waitedMinutes(int minutes) {
+    return '$minutes منٹ انتظار';
+  }
+
+  @override
+  String get quickWalkIn => 'فوری واک اِن';
+
+  @override
+  String get customerNameHint => 'گاہک کا نام';
+
+  @override
+  String get performanceOverview => 'کارکردگی کا جائزہ';
+
+  @override
+  String get customRange => 'اپنی مدت';
+
+  @override
+  String walkOutInsight(int minutes, String hour) {
+    return 'جانے والوں نے اوسطاً $minutes منٹ انتظار کیا تھا۔ زیادہ تر لوگ تقریباً $hour کے قریب چلے جاتے ہیں۔';
+  }
+
+  @override
+  String get walkOutInsightTitle => 'قطار چھوڑنے والے';
+
+  @override
+  String get outcomeTitle => 'نتائج';
+
+  @override
+  String get outcomeServed => 'مکمل اور خدمت';
+
+  @override
+  String get outcomeLeft => 'سروس کے بغیر چلے گئے';
+
+  @override
+  String get outcomeNoShow => 'غیر حاضر';
+
+  @override
+  String outcomeTotal(int count) {
+    return 'کل: $count';
+  }
+
+  @override
+  String peakAt(String hour, int count) {
+    return 'سب سے زیادہ: $hour ($count)';
+  }
+
+  @override
+  String get queueFlowRules => 'قطار کے اصول';
+
+  @override
+  String get queueFlowRulesHelp => 'چیک اِن، کون کسے سروس دے، اور غیر حاضری۔';
+
+  @override
+  String get publicBookingPage => 'پبلک بکنگ پیج';
+
+  @override
+  String get publicBookingPageHelp =>
+      'گاہک کسی بھی فون سے شامل ہوں یا بک کریں، ایپ کی ضرورت نہیں۔';
+
+  @override
+  String get tvDisplayHelp =>
+      'ویٹنگ ایریا میں ٹی وی یا ٹیبلٹ کے لیے لائیو ٹوکن بورڈ۔';
+
+  @override
+  String get unsavedChanges => 'غیر محفوظ تبدیلیاں';
+
+  @override
+  String get discardChanges => 'رد کریں';
+
+  @override
+  String get saveApply => 'محفوظ کریں اور لاگو کریں';
+
+  @override
+  String get bedsReady => 'تیار';
+
+  @override
+  String get bedsInUse => 'زیرِ استعمال';
+
+  @override
+  String get bedsCleaningShort => 'صفائی';
+
+  @override
+  String get bedsHeld => 'مخصوص';
+
+  @override
+  String get bedsOutOfService => 'ناقابلِ استعمال';
+
+  @override
+  String get triageQueueTitle => 'ٹرائیج قطار';
+
+  @override
+  String get selectedPatient => 'منتخب مریض';
+
+  @override
+  String get assignBed => 'بستر دیں';
+
+  @override
+  String get reTriage => 'دوبارہ ٹرائیج';
+
+  @override
+  String get tapToAssign => 'دینے کے لیے ٹیپ کریں';
+
+  @override
+  String position(int n) {
+    return 'نمبر #$n';
+  }
+
+  @override
+  String get noPatientsWaiting => 'کوئی مریض انتظار میں نہیں۔';
+
+  @override
+  String get selectPatientHint =>
+      'بستر دینے یا دوبارہ ٹرائیج کے لیے مریض منتخب کریں۔';
+
+  @override
+  String get webTicketActive => 'ویب ٹکٹ فعال · یہ پیج کھلا رکھیں';
+
+  @override
+  String get saveLink => 'لنک محفوظ کریں';
+
+  @override
+  String get yourTokenNumber => 'آپ کا ٹوکن نمبر';
+
+  @override
+  String get estWaitShort => 'متوقع انتظار';
+
+  @override
+  String get serviceShort => 'سروس';
+
+  @override
+  String get anyAvailable => 'جو بھی دستیاب';
+
+  @override
+  String get webWalkInPass => 'ویب واک اِن پاس';
+
+  @override
+  String get joinNoApp => 'قطار میں شامل ہوں — ایپ کی ضرورت نہیں';
+
+  @override
+  String get getWebTicket => 'لائیو ویب ٹکٹ حاصل کریں';
+
+  @override
+  String get noPasswordNote =>
+      'پاس ورڈ یا ایپ کی ضرورت نہیں · یہ پیج محفوظ کر لیں';
+
+  @override
+  String get privacyNote => 'اس اسکرین پر نام کبھی نہیں دکھائے جاتے۔';
+
+  @override
+  String get nextLabel => 'اگلا';
+
+  @override
+  String liveWaiting(int count) {
+    return 'لائیو · $count انتظار میں';
+  }
 }

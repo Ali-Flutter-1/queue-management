@@ -13,7 +13,11 @@ class TicketPosition {
     this.requiresCheckIn = false,
     this.noShowDeadline,
     this.triageEnabled = false,
+    this.preferredCounterName,
+    this.serviceName,
   });
+
+  final String? serviceName;
 
   final Ticket ticket;
   final int peopleAhead;
@@ -33,14 +37,20 @@ class TicketPosition {
 
   /// FR-18: the business uses triage (shows the urgent flag button).
   final bool triageEnabled;
+
+  /// FR-29: the staff member / counter the customer asked for.
+  final String? preferredCounterName;
 }
 
 /// Customer-side ticket operations. Every mutation takes a caller-generated
 /// [idempotencyKey] that stays the same across retries of one intent (ADR-009).
 abstract interface class TicketRepository {
+  /// [preferredCounterId]: ask for a specific counter (FR-29); only allowed
+  /// when the branch lets customers choose.
   Future<Ticket> joinQueue({
     required String branchId,
     required String serviceId,
+    String? preferredCounterId,
     required String idempotencyKey,
   });
 

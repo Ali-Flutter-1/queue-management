@@ -629,5 +629,348 @@
         "type": "String"
       }
     }
+  },
+  "guestJoinTitle": "Join the queue",
+  "guestJoinIntro": "No app needed. You'll get a live ticket page you can keep open.",
+  "yourNameLabel": "Your name",
+  "phoneForUpdatesLabel": "Phone (optional, for updates)",
+  "guestTicketHint": "Keep this page open or save the link. It shows your live place in line.",
+  "copyTicketLink": "Copy ticket link",
+  "signInToBook": "Sign in to book",
+  "signInForHistory": "Have an account? Sign in",
+  "pageNotFound": "This page doesn't exist or isn't open yet.",
+  "ticketLinkInvalid": "This ticket link is not valid.",
+  "publicPageTitle": "Public page",
+  "publicPageHelp": "Share this link or print the QR. Customers can join from any phone browser, no app needed.",
+  "slugLabel": "Link name",
+  "slugHelp": "Lowercase letters, numbers and dashes.",
+  "listedInSearchLabel": "Show in search",
+  "listedInSearchHelp": "When off, only people with your link or QR can find you.",
+  "scanToJoin": "Scan to join the queue",
+  "openPublicPage": "Open page",
+  "webBadge": "Web",
+  "errorSlugTaken": "That link name is already taken.",
+  "chooseStaffTitle": "Who would you like?",
+  "anyoneAvailable": "Anyone available",
+  "anyoneAvailableHelp": "Usually the shortest wait",
+  "withStaff": "With {name}",
+  "@withStaff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "forStaff": "for {name}",
+  "@forStaff": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "callToMyCounter": "Call to my counter",
+  "customerChoosesStaffLabel": "Customers can choose who serves them",
+  "customerChoosesStaffHelp": "They see each person's wait and can ask for someone specific.",
+  "assignmentLabel": "Assign the next customer",
+  "assignmentManual": "Manually",
+  "assignmentAuto": "Automatically",
+  "assignmentHelp": "Automatically: as soon as a counter is free, the next customer is called to it.",
+  "autoAssignOn": "Automatic assignment is on: the next customer is called as soon as you're free.",
+  "staffClosed": "Not working now",
+  "anyoneOption": "Anyone",
+  "errorWrongCounter": "This customer is waiting for someone else.",
+  "errorNotCheckedIn": "This customer hasn't checked in yet.",
+  "staffMemberLabel": "Staff member",
+  "etaSection": "Wait estimates",
+  "kpiEtaOnTarget": "Within the range we showed",
+  "kpiEtaError": "Average estimate error",
+  "etaSamples": "{count, plural, =1{Based on 1 customer} other{Based on {count} customers}}",
+  "@etaSamples": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "sortShortestWait": "Shortest wait first",
+  "closedShort": "Closed",
+  "kpiRevenue": "Revenue",
+  "kpiLeftWithoutService": "Left without service",
+  "leftAfterWaiting": "People who left had waited {minutes} min on average",
+  "@leftAfterWaiting": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "staffSection": "Staff",
+  "colStaff": "Staff",
+  "colRevenue": "Revenue",
+  "colSpeed": "Speed",
+  "speedFaster": "{pct} faster",
+  "@speedFaster": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "speedSlower": "{pct} slower",
+  "@speedSlower": {
+    "placeholders": {
+      "pct": {
+        "type": "String"
+      }
+    }
+  },
+  "speedAverage": "Average",
+  "skipTheLine": "Skip the line.",
+  "loginTagline": "Join queues and book from your phone.",
+  "liveQueuing": "Live virtual queuing",
+  "mobileNumberLabel": "Mobile number",
+  "stepOf": "Step {step} of {total}",
+  "@stepOf": {
+    "placeholders": {
+      "step": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "authenticationLabel": "Authentication",
+  "enterCodeTitle": "Enter 6-digit code",
+  "sentTo": "Sent to {phone}",
+  "@sentTo": {
+    "placeholders": {
+      "phone": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Edit",
+  "verifyContinue": "Verify & continue",
+  "resendIn": "Resend in {time}",
+  "@resendIn": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "resendCode": "Resend code",
+  "otpSecureNote": "Secured with a one-time SMS code",
+  "otpSecureDetail": "We never share your number with businesses.",
+  "hiName": "Hi {name}",
+  "@hiName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "hiThere": "Hi there",
+  "searchPlacesHint": "Search barbers, clinics, banks…",
+  "placesCount": "{count, plural, =1{1 place} other{{count} places}}",
+  "@placesCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "activeInQueue": "Active in queue",
+  "estShort": "Est. {estimate}",
+  "@estShort": {
+    "placeholders": {
+      "estimate": {
+        "type": "String"
+      }
+    }
+  },
+  "yourTokenLabel": "Your token",
+  "stepJoined": "Joined",
+  "stepWaiting": "Waiting",
+  "stepTurn": "Turn",
+  "stepInService": "In service",
+  "viewLiveTicket": "View live ticket",
+  "exploreTitle": "Explore & join queues",
+  "statusOpen": "Open",
+  "availableNow": "Available now",
+  "waitInline": "{estimate} wait",
+  "@waitInline": {
+    "placeholders": {
+      "estimate": {
+        "type": "String"
+      }
+    }
+  },
+  "selectedService": "Selected service",
+  "chooseServiceTitle": "Choose a service",
+  "selectWhoTitle": "Choose who serves you",
+  "liveStatus": "Live status",
+  "recommended": "Recommended",
+  "faster": "Faster",
+  "away": "Away",
+  "shortestWaitTime": "Shortest wait time",
+  "joinFree": "Join queue · Free",
+  "freeCancelNote": "Instant digital token · Free cancellation anytime",
+  "aheadCount": "{count} ahead",
+  "@aheadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "qrCheckInAvailable": "Digital QR check-in",
+  "businessTag": "Business",
+  "locationBranch": "Location & branch",
+  "tabConsole": "Console",
+  "tabTriageBeds": "Triage / Beds",
+  "tabReports": "Reports",
+  "tabSetup": "Setup",
+  "activeWorkstation": "Active workstation",
+  "staffName": "Staff: {name}",
+  "@staffName": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "nowServingAt": "Now serving · {counter}",
+  "@nowServingAt": {
+    "placeholders": {
+      "counter": {
+        "type": "String"
+      }
+    }
+  },
+  "elapsedLabel": "Elapsed",
+  "estDurationProgress": "Est. duration {minutes} min · {pct}% done",
+  "@estDurationProgress": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "pct": {
+        "type": "int"
+      }
+    }
+  },
+  "calledAgo": "Called {time} ago",
+  "@calledAgo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "startService": "Start service",
+  "completeAndNext": "Complete & call next",
+  "readyForNext": "Ready for the next customer",
+  "servedToday": "Served today",
+  "revenueToday": "Revenue today",
+  "waitingListHeader": "Waiting list",
+  "addShort": "Add",
+  "onlineJoin": "Online",
+  "waitedMinutes": "Waited {minutes}m",
+  "@waitedMinutes": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "quickWalkIn": "Quick walk-in",
+  "customerNameHint": "Customer name",
+  "performanceOverview": "Performance overview",
+  "customRange": "Custom range",
+  "walkOutInsight": "People who left had waited {minutes} min on average. Most walk-outs happen around {hour}.",
+  "@walkOutInsight": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "hour": {
+        "type": "String"
+      }
+    }
+  },
+  "walkOutInsightTitle": "Queue drop-off",
+  "outcomeTitle": "Outcomes",
+  "outcomeServed": "Completed & served",
+  "outcomeLeft": "Left without service",
+  "outcomeNoShow": "No-shows",
+  "outcomeTotal": "Total: {count}",
+  "@outcomeTotal": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "peakAt": "Peak: {hour} ({count})",
+  "@peakAt": {
+    "placeholders": {
+      "hour": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "queueFlowRules": "Queue flow rules",
+  "queueFlowRulesHelp": "Check-in, who serves whom, and no-shows.",
+  "publicBookingPage": "Public booking page",
+  "publicBookingPageHelp": "Customers join or book from any phone, no app needed.",
+  "tvDisplayHelp": "Live token board for a TV or tablet in the waiting area.",
+  "unsavedChanges": "Unsaved changes",
+  "discardChanges": "Discard",
+  "saveApply": "Save & apply",
+  "bedsReady": "Ready",
+  "bedsInUse": "In use",
+  "bedsCleaningShort": "Cleaning",
+  "bedsHeld": "Held",
+  "bedsOutOfService": "Out of service",
+  "triageQueueTitle": "Triage queue",
+  "selectedPatient": "Selected patient",
+  "assignBed": "Assign bed",
+  "reTriage": "Re-triage",
+  "tapToAssign": "Tap to assign",
+  "position": "Pos #{n}",
+  "@position": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      }
+    }
+  },
+  "noPatientsWaiting": "No patients waiting.",
+  "selectPatientHint": "Select a patient to assign a bed or re-triage.",
+  "webTicketActive": "Web ticket active · keep this page open",
+  "saveLink": "Save link",
+  "yourTokenNumber": "Your token number",
+  "estWaitShort": "Est. wait",
+  "serviceShort": "Service",
+  "anyAvailable": "Any available",
+  "webWalkInPass": "Web walk-in pass",
+  "joinNoApp": "Join the queue — no app needed",
+  "getWebTicket": "Get live web ticket",
+  "noPasswordNote": "No password or app needed · bookmark this page",
+  "privacyNote": "Names are never shown on this screen.",
+  "nextLabel": "Next",
+  "liveWaiting": "Live · {count} waiting",
+  "@liveWaiting": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

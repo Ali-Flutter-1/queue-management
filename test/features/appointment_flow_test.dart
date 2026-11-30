@@ -42,10 +42,9 @@ void main() {
 
     await tester.tap(find.byKey(const Key('home.branch.${FakeBackend.demoBranchId}')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('branch.book.svc-haircut')));
+    await tester.tap(find.byKey(const Key('branch.book')));
     await tester.pumpAndSettle();
     expect(find.text('Book an appointment'), findsOneWidget);
-    expect(find.byKey(const Key('branch.book.svc-beard')), findsNothing);
 
     await tester.tap(find.text('Tomorrow'));
     await tester.pumpAndSettle();
@@ -87,7 +86,7 @@ void main() {
     final backend = await _start(tester);
     await tester.tap(find.byKey(const Key('home.branch.${FakeBackend.demoBranchId}')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('branch.book.svc-haircut')));
+    await tester.tap(find.byKey(const Key('branch.book')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Tomorrow'));
     await tester.pumpAndSettle();

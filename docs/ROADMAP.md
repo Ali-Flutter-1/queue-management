@@ -38,7 +38,7 @@ Order of work: **slice A** check-in, no-show, display, language → **slice B** 
 - [x] FR-15 QR check-in — daily rotating code, QR on display, scan (mobile) or type code, staff manual check-in; keeps place in line
 - [x] FR-16 Auto no-show — per-branch minutes, "arrive within" countdown, 3 no-shows/30 days blocks remote join. Real server needs a scheduled job
 - [x] FR-17 Waiting-room display — /display/:branch?t=token, signed out, tokens only, live, token rotation
-- [~] FR-22 Reports — served, avg wait, no-show rate, avg service, peak hours, daily served/no-shows, per service, bed occupancy (hospitals); Today / 7 / 30 days. TODO: CSV export, per-counter/staff stats
+- [~] FR-22 Reports — served, avg wait, no-show rate, avg service, peak hours, daily served/no-shows, per service, bed occupancy (hospitals); Today / 7 / 30 days. TODO: CSV/PDF export
 - [~] FR-23 Language switcher (en/ur), remembered on device, RTL verified by test. TODO: native-speaker review of Urdu strings, Urdu font (e.g. Noto Nastaliq Urdu)
 
 ## Phase 3 — Hospital module
@@ -50,13 +50,45 @@ Order of work: **slice A** triage + wards/beds + admit/transfer/discharge → **
 - [x] FR-21 Bed waitlist — per ward, triage order, auto-hold freed beds for the next patient, manual holds, release/remove
 - [ ] Legal/privacy review for health data in Pakistan
 
+## Validation (business, runs in parallel) — see STRATEGY.md §8
+- [ ] Decide beachhead segment + city (S-1)
+- [ ] Interview 10 barber/salon owners (current process, walk-aways, willingness to pay)
+- [ ] Sign 3 pilot businesses; record baseline: avg wait, walk-away rate, served/day, staff time on queue
+- [ ] Validate pricing (S-4)
+
+## Pilot readiness (next build priority, before Phase 4) — ADR-031
+Order: what a real pilot needs first.
+- [ ] Decide backend (ADR-004) and move off the fake backend (Phase 0 / Phase 1 slice 3: real OTP, push)
+- [x] FR-25 No-install web ticket — `/t/<id>?k=<secret>`: live position, leave, check-in by code; name + optional phone (ADR-032)
+- [x] FR-26 Public business page `/b/<slug>` + shareable link + printable join QR (Setup → Settings)
+- [ ] FR-27 WhatsApp / SMS notifications (Q-12)
+- [x] FR-29 Per-staff queues (customer picks a counter or anyone), manual + automatic assignment per branch (ADR-033)
+- [x] FR-30 Better ETA (line simulation: per-service durations, parallel counters, current customer, counter speed) + estimate accuracy in reports (ADR-034)
+- [x] FR-34 Walk-away rate (+ wait before leaving), staff table (served, avg service, speed, no-shows, revenue), revenue per service (ADR-035)
+- [ ] FR-32 Subscriptions and plans
+- [x] FR-35 Discovery opt-in ("Show in search")
+- [~] FR-28 Search shows each business's estimated wait + "Shortest wait first". TODO: distance (device location)
+- [ ] CI (analyze + test)
+
 ## Phase 4
-- [ ] FR-24 SMS fallback, feedback, payments, multi-branch, subscriptions
+- [ ] FR-24 SMS fallback, feedback, payments, multi-branch, subscriptions (SMS + subscriptions moved to Pilot readiness)
+
+## Phase 5 — Industry expansion
+- [ ] FR-31 Resources with capacity (restaurant tables, party size), workshop bays
+- [ ] FR-33 Customer history, favourites, rebook, ratings, loyalty
+- [ ] Industry configurations: restaurants, workshops, government offices (STRATEGY.md §4)
 
 ## Change log
 | Date | Change |
 |---|---|
 | 2026-11-27 | Initial docs created (AGENTS.md, docs/*) |
+| 2026-12-01 | UI redesign part 2: business header (StaffShell), staff console (timer, complete & call next, waiting list, quick walk-in, today tiles), bed board (status tiles, triage panel), reports (insight banner, outcomes, custom range), settings (two columns, save bar); routes un-nested; 187 tests |
+| 2026-12-01 | UI redesign from Stitch: theme + login (OTP boxes, resend timer), home (active ticket card, wait badges), branch page (service + who serves you inline, fixed join bar); 187 tests. ADR-036 |
+| 2026-12-01 | Pilot readiness slice 4: revenue, left-without-service, staff performance in reports; 187 tests. ADR-035 |
+| 2026-11-30 | Pilot readiness slice 3: wait-time simulation, estimate stored at join + accuracy in reports, search by shortest wait; 184 tests. ADR-034 |
+| 2026-11-30 | Pilot readiness slice 2: per-staff queues, "Who would you like?" picker (app + web), Call to my counter, automatic assignment mode; 169 tests. ADR-033 |
+| 2026-11-30 | Pilot readiness slice 1: public business page, no-install guest ticket, join QR, link name, search opt-in, ticket source (app/web/staff); 158 tests. ADR-032 |
+| 2026-11-30 | Strategy review captured: docs/STRATEGY.md, FR-25–35, ADR-031, S-1–S-4, Q-10–Q-14, Validation + Pilot readiness sections |
 | 2026-11-27 | Phase 3 slice B: bed waitlist (triage order, auto-hold), manual holds, occupancy in reports; 143 tests. ADR-030 |
 | 2026-11-27 | Phase 3 slice A: demo hospital, triage UI + urgent flag, wards/beds, bed board with admit/transfer/discharge/cleaning/maintenance, bed permission; 132 tests. ADR-029 |
 | 2026-11-27 | Phase 2 slice C: reports (KPIs, arrivals by hour, daily stacked chart + table, by service); demo history; 116 tests. ADR-028 |

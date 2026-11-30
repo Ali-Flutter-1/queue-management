@@ -83,6 +83,17 @@ abstract interface class BusinessSetupRepository {
     String branchId, {
     required bool requireCheckIn,
     required int noShowMinutes,
+    bool? customerChoosesStaff,
+    AssignmentMode? assignmentMode,
+    required String idempotencyKey,
+  });
+
+  /// FR-26 / FR-35: public link name and whether the business is listed in
+  /// search. Throws INVALID_INPUT (bad format) or SLUG_TAKEN.
+  Future<Business> savePublicProfile(
+    String businessId, {
+    required String slug,
+    required bool listedInDiscovery,
     required String idempotencyKey,
   });
 

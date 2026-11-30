@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../app/routes.dart';
+import '../../../app/theme.dart';
 import '../../../core/domain/appointments.dart';
 import '../../../core/domain/reports.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
+import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/utils/clock.dart';
 import '../../business_setup/presentation/business_setup_providers.dart';
+import '../../staff_console/presentation/staff_shell.dart';
 import '../data/reports_providers.dart';
 import 'report_charts.dart';
 
-enum ReportRange { today, last7, last30 }
+enum ReportRange { today, last7, last30, custom }
 
 typedef _ReportQuery = ({String branchId, DateTime from, DateTime to});
 
@@ -21,7 +22,7 @@ final _reportProvider = FutureProvider.autoDispose.family<BranchReport, _ReportQ
   (ref, q) => ref.watch(reportsRepositoryProvider).branchReport(q.branchId, from: q.from, to: q.to),
 );
 
-/// FR-22: branch reports for the business admin.
+/// FR-22 / FR-34 reports (business admin), Stitch "Reports & Analytics" design.
 class ReportsScreen extends ConsumerStatefulWidget {
   const ReportsScreen({super.key, required this.businessId});
 
@@ -33,55 +34,111 @@ class ReportsScreen extends ConsumerStatefulWidget {
 
 class _ReportsScreenState extends ConsumerState<ReportsScreen> {
   ReportRange _range = ReportRange.last7;
+  DateTimeRange? _custom;
 
   @override
   Widget build(BuildContext context) {
+    return StaffShell(
+      tab: StaffSection.reports,
+      businessId: widget.businessId,
+      builder: (context, sb) => _body(context),
+    );
+  }
+
+  Widget _body(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
     final now = ref.read(clockProvider)();
     final today = dateOnly(now);
-    final from = switch (_range) {
-      ReportRange.today => today,
-      ReportRange.last7 => DateTime(today.year, today.month, today.day - 6),
-      ReportRange.last30 => DateTime(today.year, today.month, today.day - 29),
+    final (from, to) = switch (_range) {
+      ReportRange.today => (today, today),
+      ReportRange.last7 => (DateTime(today.year, today.month, today.day - 6), today),
+      ReportRange.last30 => (DateTime(today.year, today.month, today.day - 29), today),
+      ReportRange.custom => (dateOnly(_custom!.start), dateOnly(_custom!.end)),
     };
     final branch = ref.watch(setupBranchProvider(widget.businessId));
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: BackButton(onPressed: () => context.go(Routes.staff)),
-        title: Text(l10n.reportsTitle),
-      ),
-      body: branch.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
-        data: (br) {
-          final report = ref.watch(_reportProvider((branchId: br.id, from: from, to: today)));
-          return ListView(
-            padding: const EdgeInsets.all(16),
-            children: [
-              Text(br.name, style: Theme.of(context).textTheme.titleLarge),
-              const SizedBox(height: 8),
-              // Filters: one row above the charts.
-              SegmentedButton<ReportRange>(
-                key: const Key('reports.range'),
-                segments: [
-                  ButtonSegment(value: ReportRange.today, label: Text(l10n.rangeToday)),
-                  ButtonSegment(value: ReportRange.last7, label: Text(l10n.range7Days)),
-                  ButtonSegment(value: ReportRange.last30, label: Text(l10n.range30Days)),
-                ],
-                selected: {_range},
-                onSelectionChanged: (s) => setState(() => _range = s.single),
-              ),
-              const SizedBox(height: 16),
-              ...report.when(
-                loading: () => [const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))],
-                error: (e, _) => [Text(failureMessage(l10n, e))],
-                data: (r) => _content(context, r, now),
-              ),
-            ],
-          );
-        },
-      ),
+    return branch.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+      data: (br) {
+        final report = ref.watch(_reportProvider((branchId: br.id, from: from, to: to)));
+        return ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.reportsTitle.toUpperCase(),
+                        style: theme.textTheme.labelSmall
+                            ?.copyWith(color: theme.colorScheme.primary, fontWeight: FontWeight.w700, letterSpacing: 1)),
+                    Text('${l10n.performanceOverview} · ${br.name}', style: theme.textTheme.headlineSmall),
+                  ],
+                ),
+                // Filters: one row above the charts.
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SegmentedButton<ReportRange>(
+                      key: const Key('reports.range'),
+                      showSelectedIcon: false,
+                      emptySelectionAllowed: true,
+                      style: SegmentedButton.styleFrom(
+                        selectedBackgroundColor: theme.colorScheme.primary,
+                        selectedForegroundColor: Colors.white,
+                      ),
+                      segments: [
+                        ButtonSegment(value: ReportRange.today, label: Text(l10n.rangeToday)),
+                        ButtonSegment(value: ReportRange.last7, label: Text(l10n.range7Days)),
+                        ButtonSegment(value: ReportRange.last30, label: Text(l10n.range30Days)),
+                      ],
+                      selected: _range == ReportRange.custom ? {} : {_range},
+                      onSelectionChanged: (s) {
+                        if (s.isNotEmpty) setState(() => _range = s.single);
+                      },
+                    ),
+                    OutlinedButton.icon(
+                      key: const Key('reports.customRange'),
+                      icon: const Icon(Icons.date_range, size: 18),
+                      label: Text(_range == ReportRange.custom
+                          ? '${DateFormat.MMMd(l10n.localeName).format(from)} – ${DateFormat.MMMd(l10n.localeName).format(to)}'
+                          : l10n.customRange),
+                      onPressed: () async {
+                        final picked = await showDateRangePicker(
+                          context: context,
+                          firstDate: today.subtract(const Duration(days: 365)),
+                          lastDate: today,
+                          initialDateRange: DateTimeRange(start: from, end: to),
+                        );
+                        if (picked != null) {
+                          setState(() {
+                            _custom = picked;
+                            _range = ReportRange.custom;
+                          });
+                        }
+                      },
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            ...report.when(
+              loading: () => [const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))],
+              error: (e, _) => [Text(failureMessage(l10n, e))],
+              data: (r) => _content(context, r, now),
+            ),
+          ],
+        );
+      },
     );
   }
 
@@ -90,23 +147,179 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final theme = Theme.of(context);
     String mins(Duration? d) => d == null ? l10n.noValue : l10n.minutesValue((d.inSeconds / 60).round());
     final pct = NumberFormat.percentPattern(l10n.localeName);
+    final whole = NumberFormat.decimalPattern(l10n.localeName);
+    String money(num v) => l10n.priceLabel(whole.format(v.round()));
+    String speed(double? s) {
+      if (s == null) return l10n.noValue;
+      final diff = ((1 - s) * 100).round();
+      if (diff.abs() < 3) return l10n.speedAverage;
+      return diff > 0 ? l10n.speedFaster('$diff%') : l10n.speedSlower('${-diff}%');
+    }
+
+    final kpis = [
+      ('served', l10n.kpiServed, '${r.served}', Icons.how_to_reg_outlined),
+      ('wait', l10n.kpiAvgWait, mins(r.avgWait), Icons.hourglass_bottom),
+      ('service', l10n.kpiAvgService, mins(r.avgService), Icons.content_cut),
+      ('revenue', l10n.kpiRevenue, money(r.revenue), Icons.payments_outlined),
+      (
+        'left',
+        l10n.kpiLeftWithoutService,
+        r.walkAwayRate == null ? l10n.noValue : '${pct.format(r.walkAwayRate)} (${r.leftWithoutService})',
+        Icons.directions_walk,
+      ),
+      ('noShow', l10n.kpiNoShowRate, r.noShowRate == null ? l10n.noValue : pct.format(r.noShowRate), Icons.person_off_outlined),
+    ];
+
+    final serviceTable = _TableCard(
+      title: l10n.byServiceTitle,
+      icon: Icons.category_outlined,
+      table: DataTable(
+        key: const Key('reports.byService'),
+        headingRowColor: WidgetStatePropertyAll(AppColors.infoSoft.withValues(alpha: 0.6)),
+        columns: [
+          DataColumn(label: Text(l10n.colService)),
+          DataColumn(label: Text(l10n.colServed), numeric: true),
+          DataColumn(label: Text(l10n.colNoShows), numeric: true),
+          DataColumn(label: Text(l10n.colAvgWait), numeric: true),
+          DataColumn(label: Text(l10n.colAvgService), numeric: true),
+          DataColumn(label: Text(l10n.colRevenue), numeric: true),
+        ],
+        rows: [
+          for (final s in r.byService)
+            DataRow(cells: [
+              DataCell(Text(s.serviceName, style: const TextStyle(fontWeight: FontWeight.w600))),
+              DataCell(Text('${s.served}')),
+              DataCell(Text('${s.noShows}')),
+              DataCell(Text(mins(s.avgWait))),
+              DataCell(Text(mins(s.avgService))),
+              DataCell(Text(money(s.revenue), style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700))),
+            ]),
+        ],
+      ),
+    );
+
+    final staffTable = r.byCounter.isEmpty
+        ? null
+        : _TableCard(
+            title: l10n.staffSection,
+            icon: Icons.badge_outlined,
+            table: DataTable(
+              key: const Key('reports.byCounter'),
+              headingRowColor: WidgetStatePropertyAll(AppColors.infoSoft.withValues(alpha: 0.6)),
+              columns: [
+                DataColumn(label: Text(l10n.colStaff)),
+                DataColumn(label: Text(l10n.colServed), numeric: true),
+                DataColumn(label: Text(l10n.colAvgService), numeric: true),
+                DataColumn(label: Text(l10n.colSpeed)),
+                DataColumn(label: Text(l10n.colNoShows), numeric: true),
+                DataColumn(label: Text(l10n.colRevenue), numeric: true),
+              ],
+              rows: [
+                for (final c in r.byCounter)
+                  DataRow(cells: [
+                    DataCell(Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        CircleAvatar(
+                          radius: 13,
+                          backgroundColor: AppColors.tealSoft,
+                          child: Text(c.counterName.characters.first,
+                              style: TextStyle(fontSize: 12, color: theme.colorScheme.primary)),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(c.counterName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ],
+                    )),
+                    DataCell(Text('${c.served}')),
+                    DataCell(Text(mins(c.avgService))),
+                    DataCell(Text(speed(c.speed))),
+                    DataCell(Text('${c.noShows}')),
+                    DataCell(Text(money(c.revenue))),
+                  ]),
+              ],
+            ),
+          );
+
+    final outcomes = _OutcomeCard(report: r);
+    final precision = r.etaSamples == 0
+        ? null
+        : Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(l10n.etaSection, style: theme.textTheme.titleMedium),
+                  Text(l10n.etaSamples(r.etaSamples), style: theme.textTheme.bodySmall),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: StatTile(
+                          key: const Key('reports.kpi.etaOnTarget'),
+                          label: l10n.kpiEtaOnTarget,
+                          value: pct.format(r.etaWithinRange),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: StatTile(key: const Key('reports.kpi.etaError'), label: l10n.kpiEtaError, value: mins(r.etaMeanAbsError)),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+
+    final arrivals = Card(
+      child: Padding(padding: const EdgeInsets.all(16), child: ArrivalsByHourChart(report: r)),
+    );
 
     return [
+      if (r.avgWaitBeforeLeaving != null && r.walkOutPeakHour != null) ...[
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.amberSoft,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.amber.withValues(alpha: 0.5)),
+          ),
+          child: Row(
+            children: [
+              const CircleAvatar(backgroundColor: AppColors.amber, child: Icon(Icons.lightbulb_outline, color: Colors.black87)),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l10n.walkOutInsightTitle.toUpperCase(),
+                        style: theme.textTheme.labelSmall
+                            ?.copyWith(color: AppColors.amberInk, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                    Text(
+                      l10n.walkOutInsight(
+                          (r.avgWaitBeforeLeaving!.inSeconds / 60).round(), formatMinutes(r.walkOutPeakHour! * 60)),
+                      key: const Key('reports.leftAfterWaiting'),
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+      ],
       LayoutBuilder(
         builder: (context, c) {
-          final perRow = c.maxWidth > 700 ? 4 : 2;
+          final perRow = c.maxWidth > 1000 ? 6 : (c.maxWidth > 600 ? 3 : 2);
           final w = (c.maxWidth - 8 * (perRow - 1)) / perRow;
           return Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final (key, label, value) in [
-                ('served', l10n.kpiServed, '${r.served}'),
-                ('wait', l10n.kpiAvgWait, mins(r.avgWait)),
-                ('noShow', l10n.kpiNoShowRate, r.noShowRate == null ? l10n.noValue : pct.format(r.noShowRate)),
-                ('service', l10n.kpiAvgService, mins(r.avgService)),
-              ])
-                SizedBox(width: w, child: StatTile(key: Key('reports.kpi.$key'), label: label, value: value)),
+              for (final (key, label, value, icon) in kpis)
+                SizedBox(width: w, child: StatTile(key: Key('reports.kpi.$key'), label: label, value: value, icon: icon)),
             ],
           );
         },
@@ -116,70 +329,185 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         l10n.ticketMix(r.walkIns, r.remoteJoins, r.appointments, r.cancelled),
         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
       ),
-      if (r.beds != null) ...[
-        const SizedBox(height: 24),
-        Text(l10n.bedsSection, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
+      const SizedBox(height: 14),
+      if (r.isEmpty)
+        Padding(padding: const EdgeInsets.symmetric(vertical: 32), child: Center(child: Text(l10n.noDataForRange)))
+      else
         LayoutBuilder(
           builder: (context, c) {
-            final perRow = c.maxWidth > 700 ? 4 : 2;
-            final w = (c.maxWidth - 8 * (perRow - 1)) / perRow;
-            final b = r.beds!;
-            String hours(Duration? d) => d == null ? l10n.noValue : l10n.hoursValue((d.inMinutes / 60).toStringAsFixed(1));
-            return Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final (key, label, value) in [
-                  ('occupancy', l10n.kpiOccupancy, b.occupancyRate == null ? l10n.noValue : pct.format(b.occupancyRate)),
-                  ('occupiedNow', l10n.kpiOccupiedNow, l10n.occupiedNowValue(b.occupiedNow, b.bedCount)),
-                  ('admissions', l10n.kpiAdmissions, '${b.admissions}'),
-                  ('avgStay', l10n.kpiAvgStay, hours(b.avgStay)),
-                ])
-                  SizedBox(width: w, child: StatTile(key: Key('reports.kpi.$key'), label: label, value: value)),
-              ],
+            final wide = c.maxWidth >= 1000;
+            final side = [outcomes, ?precision];
+            final daily = r.byDay.length > 1
+                ? Card(child: Padding(padding: const EdgeInsets.all(16), child: DailyChart(report: r, now: now)))
+                : null;
+            if (wide) {
+              return Column(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 3, child: arrivals),
+                      const SizedBox(width: 12),
+                      Expanded(flex: 2, child: Column(children: side)),
+                    ],
+                  ),
+                  ?daily,
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: serviceTable),
+                      if (staffTable != null) ...[const SizedBox(width: 12), Expanded(child: staffTable)],
+                    ],
+                  ),
+                  if (r.beds != null) _BedsSection(report: r),
+                ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [arrivals, ...side, ?daily, serviceTable, ?staffTable, if (r.beds != null) _BedsSection(report: r)],
             );
           },
         ),
-      ],
-      const SizedBox(height: 24),
-      if (r.isEmpty)
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 32),
-          child: Center(child: Text(l10n.noDataForRange)),
-        )
-      else ...[
-        ArrivalsByHourChart(report: r),
-        const SizedBox(height: 32),
-        if (r.byDay.length > 1) ...[
-          DailyChart(report: r, now: now),
-          const SizedBox(height: 32),
-        ],
-        Text(l10n.byServiceTitle, style: theme.textTheme.titleMedium),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: DataTable(
-            key: const Key('reports.byService'),
-            columns: [
-              DataColumn(label: Text(l10n.colService)),
-              DataColumn(label: Text(l10n.colServed), numeric: true),
-              DataColumn(label: Text(l10n.colNoShows), numeric: true),
-              DataColumn(label: Text(l10n.colAvgWait), numeric: true),
-              DataColumn(label: Text(l10n.colAvgService), numeric: true),
-            ],
-            rows: [
-              for (final s in r.byService)
-                DataRow(cells: [
-                  DataCell(Text(s.serviceName)),
-                  DataCell(Text('${s.served}')),
-                  DataCell(Text('${s.noShows}')),
-                  DataCell(Text(mins(s.avgWait))),
-                  DataCell(Text(mins(s.avgService))),
-                ]),
+    ];
+  }
+}
+
+class _TableCard extends StatelessWidget {
+  const _TableCard({required this.title, required this.icon, required this.table});
+
+  final String title;
+  final IconData icon;
+  final Widget table;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  CircleAvatar(radius: 16, backgroundColor: AppColors.infoSoft, child: Icon(icon, size: 18, color: AppColors.info)),
+                  const SizedBox(width: 10),
+                  Text(title, style: theme.textTheme.titleMedium),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            SingleChildScrollView(scrollDirection: Axis.horizontal, child: table),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Served / left / no-show shares as labelled bars (no colour-only meaning).
+class _OutcomeCard extends StatelessWidget {
+  const _OutcomeCard({required this.report});
+
+  final BranchReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final r = report;
+    final left = r.leftWithoutService - r.noShows;
+    final total = r.served + r.leftWithoutService;
+    final pct = NumberFormat.percentPattern(l10n.localeName);
+    Widget bar(String label, int n, Color color) {
+      final share = total == 0 ? 0.0 : n / total;
+      return Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.circle, size: 10, color: color),
+                const SizedBox(width: 6),
+                Expanded(child: Text(label, style: theme.textTheme.bodySmall)),
+                Text('$n (${pct.format(share)})', style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w700)),
+              ],
+            ),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: share,
+                minHeight: 8,
+                color: color,
+                backgroundColor: theme.colorScheme.surfaceContainerHighest,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Card(
+      key: const Key('reports.outcomes'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(child: Text(l10n.outcomeTitle, style: theme.textTheme.titleMedium)),
+                Text(l10n.outcomeTotal(total), style: theme.textTheme.bodySmall),
+              ],
+            ),
+            bar(l10n.outcomeServed, r.served, ChartColors.series1(context)),
+            bar(l10n.outcomeLeft, left, ChartColors.series2(context)),
+            bar(l10n.outcomeNoShow, r.noShows, theme.colorScheme.outline),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BedsSection extends StatelessWidget {
+  const _BedsSection({required this.report});
+
+  final BranchReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final b = report.beds!;
+    final pct = NumberFormat.percentPattern(l10n.localeName);
+    String hours(Duration? d) => d == null ? l10n.noValue : l10n.hoursValue((d.inMinutes / 60).toStringAsFixed(1));
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.bedsSection, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (key, label, value) in [
+                ('occupancy', l10n.kpiOccupancy, b.occupancyRate == null ? l10n.noValue : pct.format(b.occupancyRate)),
+                ('occupiedNow', l10n.kpiOccupiedNow, l10n.occupiedNowValue(b.occupiedNow, b.bedCount)),
+                ('admissions', l10n.kpiAdmissions, '${b.admissions}'),
+                ('avgStay', l10n.kpiAvgStay, hours(b.avgStay)),
+              ])
+                SizedBox(width: 180, child: StatTile(key: Key('reports.kpi.$key'), label: label, value: value)),
             ],
           ),
-        ),
-      ],
-    ];
+        ],
+      ),
+    );
   }
 }

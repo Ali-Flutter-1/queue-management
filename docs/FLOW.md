@@ -57,18 +57,25 @@ Sort key, in order:
 
 Ties broken by `token_no`.
 
-## 4. Estimated wait
+## 4. Estimated wait (ADR-034)
+
+Simulate the line (`lib/core/domain/eta.dart`):
 
 ```
-people_ahead  = count of candidate tickets sorting before this ticket
-avg_minutes   = rolling average of the last 20 completed services of this service at this branch
-                (fallback: service.avg_minutes if fewer than 5 samples)
-open_counters = counters currently OPEN that serve this service (min 1)
-
-estimate      = people_ahead × avg_minutes ÷ open_counters
+for each OPEN counter c:
+  free_at[c] = remaining time of its current customer
+               (service avg × c.speed − time since start; 0 if idle)
+for each callable WAITING ticket ahead, in call order (§3):
+  c = earliest-free counter that offers its service (and is its preferred counter, if any)
+  free_at[c] += service avg of that ticket × c.speed
+wait = free_at of the earliest-free counter that can serve the target
 ```
 
-Show it as a **range**: `floor(estimate × 0.8)` to `ceil(estimate × 1.2)` minutes (e.g. "24–36 min"), not an exact time. Reference implementation: `lib/core/domain/queue_rules.dart`. Recompute on every queue change. In hospitals show "urgent cases may be seen first".
+- *service avg* = rolling average of the last 20 completed of that service (fallback: configured `avg_minutes` until 5 samples).
+- *speed* = mean of the counter's last 20 (actual ÷ expected), needs 5 samples, clamped 0.5–2.0.
+- Shown as a range: `floor(wait × 0.8)` – `ceil(wait × 1.2)` minutes; "No wait" under a minute.
+- No open counter can serve it → fall back to `people_ahead × avg ÷ max(1, open_counters)`.
+- In hospitals show "urgent cases may be seen first". The estimate at join is stored and scored in reports.
 
 ## 5. Critical operations (must be atomic on the server)
 
@@ -254,7 +261,7 @@ sequenceDiagram
 
 ## 16. Reports (FR-22, ADR-028)
 
-Staff console (admin) → Reports. Range: Today / last 7 / last 30 days (branch-local dates). Shows: served, average wait, no-show rate, average service time; ticket mix (walk-ins / online / appointments / cancelled); arrivals by hour (busiest hour labelled); served + no-shows per day (chart or table); per-service table.
+Staff console (admin) → Reports. Range: Today / last 7 / last 30 days (branch-local dates). Shows: served, average wait, no-show rate, average service time, **revenue**, **left without service** (rate, count, how long they had waited) (ADR-035); a **Staff** table (served, avg service, speed, no-shows, revenue); ticket mix (walk-ins / online / appointments / cancelled); arrivals by hour (busiest hour labelled); served + no-shows per day (chart or table); per-service table.
 
 ## 17. Hospital: triage and beds (FR-18–20, ADR-029)
 
@@ -281,4 +288,31 @@ sequenceDiagram
 ```
 
 Bed board shows each ward's waitlist (position, name, T-level, "Bed G-5 held" or "added 10:42") and "Held for <name>" on reserved beds. Reserved-bed actions: *Admit <name>*, *Release hold*. Available-bed actions add *Hold for a patient*.
+
+## 19. No-install join: public page and guest ticket (FR-25, FR-26, ADR-032)
+
+```mermaid
+sequenceDiagram
+  participant V as Visitor (phone browser, no app)
+  participant S as Server
+  participant St as Staff console
+  V->>S: GET /b/<slug> (scanned shop QR or shared link)
+  S-->>V: business, services, live wait, open/closed
+  V->>S: joinAsGuest(service, name, phone?)
+  S-->>V: ticket + secret → redirect /t/<id>?k=<secret>
+  St->>S: callNext / start / complete
+  S-->>V: branch events → page refetches position (live)
+  V->>S: guestCheckIn(code) / guestCancel()
+```
+
+- Staff see guests like any customer, with a 🌐 "Web" marker.
+- Admin: Setup → Settings → *Public page*: link name, "Show in search", open/copy link, printable **join QR**.
+
+## 20. Per-staff queues and assignment (FR-29, ADR-033)
+
+- Branch settings: **Customers can choose who serves them** (off by default) and **Assign the next customer: Manually / Automatically**.
+- Join (app or web): if choosing is on, a sheet asks *Who would you like?* → "Anyone available" or a counter, each with its own wait. The ticket shows "With Chair 2"; staff see "for Chair 2".
+- A preferred ticket is a call candidate only for that counter (FLOW §3 order otherwise).
+- Manual: *Call next* or ⋮ → *Call to my counter* on a specific customer.
+- Automatic: whenever something changes (join, complete, no-show, counter opened…), each open idle counter is given its next candidate; staff just Start / Complete. Skip sends the ticket to the back of the line.
 

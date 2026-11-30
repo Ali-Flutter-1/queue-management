@@ -54,6 +54,10 @@ void main() {
     expect(find.text('Arrivals by hour'), findsOneWidget);
     expect(find.text('Served and no-shows per day'), findsOneWidget);
     expect(find.byKey(const Key('reports.byService')), findsOneWidget);
+    expect(find.byKey(const Key('reports.byCounter')), findsOneWidget);
+    expect(_kpi(tester, 'revenue'), startsWith('Rs '));
+    expect(_kpi(tester, 'left'), contains('%'));
+    expect(find.byKey(const Key('reports.leftAfterWaiting')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('reports.dailyToggle')));
     await tester.pumpAndSettle();

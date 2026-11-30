@@ -18,6 +18,8 @@ enum AppErrorCode {
   invalidCheckInCode('INVALID_CHECK_IN_CODE'),
   slotUnavailable('SLOT_UNAVAILABLE'),
   tooEarly('TOO_EARLY'),
+  slugTaken('SLUG_TAKEN'),
+  wrongCounter('WRONG_COUNTER'),
   notFound('NOT_FOUND'),
   network('NETWORK'),
   unknown('UNKNOWN');

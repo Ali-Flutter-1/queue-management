@@ -15,6 +15,8 @@ import '../features/discovery/presentation/branch_screen.dart';
 import '../features/discovery/presentation/discovery_screen.dart';
 import '../features/display/presentation/display_screen.dart';
 import '../features/platform_admin/presentation/platform_admin_screen.dart';
+import '../features/public_web/presentation/guest_ticket_screen.dart';
+import '../features/public_web/presentation/public_business_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
 import '../features/staff_console/presentation/staff_console_screen.dart';
 import 'routes.dart';
@@ -31,8 +33,13 @@ String homeFor(Session s) => s.isPlatformAdmin
 /// Role guard. Returns a redirect path or `null` to allow.
 @visibleForTesting
 String? redirectFor({required AsyncValue<Session?> session, required String location}) {
-  // Waiting-room screens run signed out (FR-17).
-  if (location.startsWith(Routes.displayPrefix)) return null;
+  // Waiting-room screens (FR-17), public business pages (FR-26) and guest
+  // tickets (FR-25) work signed out; signed-in users may open them too.
+  if (location.startsWith(Routes.displayPrefix) ||
+      location.startsWith('${Routes.publicPrefix}/') ||
+      location.startsWith('${Routes.guestTicketPrefix}/')) {
+    return null;
+  }
   if (session.isLoading && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
   final s = session.value;
   if (s == null) return location == Routes.login ? null : Routes.login;
@@ -99,25 +106,33 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
+      GoRoute(path: Routes.staff, builder: (_, _) => const StaffConsoleScreen()),
+      // Same URLs as before, but top-level: a nested route would keep a hidden
+      // (and paused, so stale) console underneath these pages.
       GoRoute(
-        path: Routes.staff,
-        builder: (_, _) => const StaffConsoleScreen(),
-        routes: [
-          GoRoute(
-            path: 'setup/:businessId',
-            builder: (_, state) => BusinessSetupScreen(businessId: state.pathParameters['businessId']!),
-          ),
-          GoRoute(
-            path: 'beds/:businessId',
-            builder: (_, state) => BedBoardScreen(businessId: state.pathParameters['businessId']!),
-          ),
-          GoRoute(
-            path: 'reports/:businessId',
-            builder: (_, state) => ReportsScreen(businessId: state.pathParameters['businessId']!),
-          ),
-        ],
+        path: '${Routes.staff}/setup/:businessId',
+        builder: (_, state) => BusinessSetupScreen(businessId: state.pathParameters['businessId']!),
+      ),
+      GoRoute(
+        path: '${Routes.staff}/beds/:businessId',
+        builder: (_, state) => BedBoardScreen(businessId: state.pathParameters['businessId']!),
+      ),
+      GoRoute(
+        path: '${Routes.staff}/reports/:businessId',
+        builder: (_, state) => ReportsScreen(businessId: state.pathParameters['businessId']!),
       ),
       GoRoute(path: Routes.admin, builder: (_, _) => const PlatformAdminScreen()),
+      GoRoute(
+        path: '${Routes.publicPrefix}/:slug',
+        builder: (_, state) => PublicBusinessScreen(slug: state.pathParameters['slug']!),
+      ),
+      GoRoute(
+        path: '${Routes.guestTicketPrefix}/:ticketId',
+        builder: (_, state) => GuestTicketScreen(
+          ticketId: state.pathParameters['ticketId']!,
+          token: state.uri.queryParameters['k'] ?? '',
+        ),
+      ),
       GoRoute(
         path: '${Routes.displayPrefix}/:branchId',
         builder: (_, state) => DisplayScreen(

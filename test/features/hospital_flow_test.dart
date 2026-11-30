@@ -28,6 +28,11 @@ Future<FakeBackend> _start(WidgetTester tester, String phone) async {
   return backend;
 }
 
+String _tile(WidgetTester tester, String key) => tester
+    .widgetList<Text>(find.descendant(of: find.byKey(Key('beds.tile.$key')), matching: find.byType(Text)))
+    .last
+    .data!;
+
 void main() {
   testWidgets('staff set a triage level from the console', (tester) async {
     final backend = await _start(tester, fakeHospitalStaffPhone);
@@ -49,7 +54,9 @@ void main() {
     final backend = await _start(tester, fakeHospitalStaffPhone);
     await tester.tap(find.byKey(const Key('staff.beds')));
     await tester.pumpAndSettle();
-    expect(find.text('6 available · 1 occupied · 1 cleaning'), findsOneWidget);
+    expect(_tile(tester, 'available'), '6');
+    expect(_tile(tester, 'occupied'), '1');
+    expect(_tile(tester, 'cleaning'), '1');
     expect(find.text('Nadia S.'), findsOneWidget);
 
     // Admit Imran to G-1.
@@ -60,8 +67,9 @@ void main() {
     final imran = backend.tickets.values.firstWhere((t) => t.walkInName == 'Imran K.');
     await tester.tap(find.byKey(Key('bed.candidate.${imran.id}')));
     await tester.pumpAndSettle();
-    expect(find.text('Imran K.'), findsOneWidget);
-    expect(find.text('5 available · 2 occupied · 1 cleaning'), findsOneWidget);
+    expect(find.text('Imran K.'), findsWidgets, reason: 'bed tile + triage panel');
+    expect(_tile(tester, 'available'), '5');
+    expect(_tile(tester, 'occupied'), '2');
 
     // Discharge Nadia from G-2 → cleaning → cleaned.
     await tester.tap(find.byKey(const Key('bed.bed-g2')));
@@ -102,7 +110,9 @@ void main() {
     await tester.tap(find.byKey(const Key('home.branch.${FakeBackend.hospitalBranchId}')));
     await tester.pumpAndSettle();
     expect(find.textContaining('not an emergency service'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('branch.join.svc-er')));
+    await tester.tap(find.byKey(const Key('branch.service.svc-er')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('branch.join')));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('ticket.flagUrgent')));

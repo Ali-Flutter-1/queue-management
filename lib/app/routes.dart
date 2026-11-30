@@ -18,5 +18,11 @@ abstract final class Routes {
 
   /// Waiting-room screen (FR-17). No sign-in; authorised by the display token.
   static const displayPrefix = '/display';
+
+  /// FR-26 public business page and FR-25 guest ticket. No sign-in.
+  static const publicPrefix = '/b';
+  static const guestTicketPrefix = '/t';
+  static String publicPage(String slug) => '$publicPrefix/$slug';
+  static String guestTicket(String ticketId, String token) => '$guestTicketPrefix/$ticketId?k=$token';
   static String display(String branchId, String token) => '$displayPrefix/$branchId?t=$token';
 }

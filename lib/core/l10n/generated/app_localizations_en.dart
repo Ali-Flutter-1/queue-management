@@ -1085,4 +1085,565 @@ class AppLocalizationsEn extends AppLocalizations {
   String hoursValue(String hours) {
     return '$hours h';
   }
+
+  @override
+  String get guestJoinTitle => 'Join the queue';
+
+  @override
+  String get guestJoinIntro =>
+      'No app needed. You\'ll get a live ticket page you can keep open.';
+
+  @override
+  String get yourNameLabel => 'Your name';
+
+  @override
+  String get phoneForUpdatesLabel => 'Phone (optional, for updates)';
+
+  @override
+  String get guestTicketHint =>
+      'Keep this page open or save the link. It shows your live place in line.';
+
+  @override
+  String get copyTicketLink => 'Copy ticket link';
+
+  @override
+  String get signInToBook => 'Sign in to book';
+
+  @override
+  String get signInForHistory => 'Have an account? Sign in';
+
+  @override
+  String get pageNotFound => 'This page doesn\'t exist or isn\'t open yet.';
+
+  @override
+  String get ticketLinkInvalid => 'This ticket link is not valid.';
+
+  @override
+  String get publicPageTitle => 'Public page';
+
+  @override
+  String get publicPageHelp =>
+      'Share this link or print the QR. Customers can join from any phone browser, no app needed.';
+
+  @override
+  String get slugLabel => 'Link name';
+
+  @override
+  String get slugHelp => 'Lowercase letters, numbers and dashes.';
+
+  @override
+  String get listedInSearchLabel => 'Show in search';
+
+  @override
+  String get listedInSearchHelp =>
+      'When off, only people with your link or QR can find you.';
+
+  @override
+  String get scanToJoin => 'Scan to join the queue';
+
+  @override
+  String get openPublicPage => 'Open page';
+
+  @override
+  String get webBadge => 'Web';
+
+  @override
+  String get errorSlugTaken => 'That link name is already taken.';
+
+  @override
+  String get chooseStaffTitle => 'Who would you like?';
+
+  @override
+  String get anyoneAvailable => 'Anyone available';
+
+  @override
+  String get anyoneAvailableHelp => 'Usually the shortest wait';
+
+  @override
+  String withStaff(String name) {
+    return 'With $name';
+  }
+
+  @override
+  String forStaff(String name) {
+    return 'for $name';
+  }
+
+  @override
+  String get callToMyCounter => 'Call to my counter';
+
+  @override
+  String get customerChoosesStaffLabel =>
+      'Customers can choose who serves them';
+
+  @override
+  String get customerChoosesStaffHelp =>
+      'They see each person\'s wait and can ask for someone specific.';
+
+  @override
+  String get assignmentLabel => 'Assign the next customer';
+
+  @override
+  String get assignmentManual => 'Manually';
+
+  @override
+  String get assignmentAuto => 'Automatically';
+
+  @override
+  String get assignmentHelp =>
+      'Automatically: as soon as a counter is free, the next customer is called to it.';
+
+  @override
+  String get autoAssignOn =>
+      'Automatic assignment is on: the next customer is called as soon as you\'re free.';
+
+  @override
+  String get staffClosed => 'Not working now';
+
+  @override
+  String get anyoneOption => 'Anyone';
+
+  @override
+  String get errorWrongCounter => 'This customer is waiting for someone else.';
+
+  @override
+  String get errorNotCheckedIn => 'This customer hasn\'t checked in yet.';
+
+  @override
+  String get staffMemberLabel => 'Staff member';
+
+  @override
+  String get etaSection => 'Wait estimates';
+
+  @override
+  String get kpiEtaOnTarget => 'Within the range we showed';
+
+  @override
+  String get kpiEtaError => 'Average estimate error';
+
+  @override
+  String etaSamples(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Based on $count customers',
+      one: 'Based on 1 customer',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sortShortestWait => 'Shortest wait first';
+
+  @override
+  String get closedShort => 'Closed';
+
+  @override
+  String get kpiRevenue => 'Revenue';
+
+  @override
+  String get kpiLeftWithoutService => 'Left without service';
+
+  @override
+  String leftAfterWaiting(int minutes) {
+    return 'People who left had waited $minutes min on average';
+  }
+
+  @override
+  String get staffSection => 'Staff';
+
+  @override
+  String get colStaff => 'Staff';
+
+  @override
+  String get colRevenue => 'Revenue';
+
+  @override
+  String get colSpeed => 'Speed';
+
+  @override
+  String speedFaster(String pct) {
+    return '$pct faster';
+  }
+
+  @override
+  String speedSlower(String pct) {
+    return '$pct slower';
+  }
+
+  @override
+  String get speedAverage => 'Average';
+
+  @override
+  String get skipTheLine => 'Skip the line.';
+
+  @override
+  String get loginTagline => 'Join queues and book from your phone.';
+
+  @override
+  String get liveQueuing => 'Live virtual queuing';
+
+  @override
+  String get mobileNumberLabel => 'Mobile number';
+
+  @override
+  String stepOf(int step, int total) {
+    return 'Step $step of $total';
+  }
+
+  @override
+  String get authenticationLabel => 'Authentication';
+
+  @override
+  String get enterCodeTitle => 'Enter 6-digit code';
+
+  @override
+  String sentTo(String phone) {
+    return 'Sent to $phone';
+  }
+
+  @override
+  String get edit => 'Edit';
+
+  @override
+  String get verifyContinue => 'Verify & continue';
+
+  @override
+  String resendIn(String time) {
+    return 'Resend in $time';
+  }
+
+  @override
+  String get resendCode => 'Resend code';
+
+  @override
+  String get otpSecureNote => 'Secured with a one-time SMS code';
+
+  @override
+  String get otpSecureDetail => 'We never share your number with businesses.';
+
+  @override
+  String hiName(String name) {
+    return 'Hi $name';
+  }
+
+  @override
+  String get hiThere => 'Hi there';
+
+  @override
+  String get searchPlacesHint => 'Search barbers, clinics, banks…';
+
+  @override
+  String placesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count places',
+      one: '1 place',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get activeInQueue => 'Active in queue';
+
+  @override
+  String estShort(String estimate) {
+    return 'Est. $estimate';
+  }
+
+  @override
+  String get yourTokenLabel => 'Your token';
+
+  @override
+  String get stepJoined => 'Joined';
+
+  @override
+  String get stepWaiting => 'Waiting';
+
+  @override
+  String get stepTurn => 'Turn';
+
+  @override
+  String get stepInService => 'In service';
+
+  @override
+  String get viewLiveTicket => 'View live ticket';
+
+  @override
+  String get exploreTitle => 'Explore & join queues';
+
+  @override
+  String get statusOpen => 'Open';
+
+  @override
+  String get availableNow => 'Available now';
+
+  @override
+  String waitInline(String estimate) {
+    return '$estimate wait';
+  }
+
+  @override
+  String get selectedService => 'Selected service';
+
+  @override
+  String get chooseServiceTitle => 'Choose a service';
+
+  @override
+  String get selectWhoTitle => 'Choose who serves you';
+
+  @override
+  String get liveStatus => 'Live status';
+
+  @override
+  String get recommended => 'Recommended';
+
+  @override
+  String get faster => 'Faster';
+
+  @override
+  String get away => 'Away';
+
+  @override
+  String get shortestWaitTime => 'Shortest wait time';
+
+  @override
+  String get joinFree => 'Join queue · Free';
+
+  @override
+  String get freeCancelNote =>
+      'Instant digital token · Free cancellation anytime';
+
+  @override
+  String aheadCount(int count) {
+    return '$count ahead';
+  }
+
+  @override
+  String get qrCheckInAvailable => 'Digital QR check-in';
+
+  @override
+  String get businessTag => 'Business';
+
+  @override
+  String get locationBranch => 'Location & branch';
+
+  @override
+  String get tabConsole => 'Console';
+
+  @override
+  String get tabTriageBeds => 'Triage / Beds';
+
+  @override
+  String get tabReports => 'Reports';
+
+  @override
+  String get tabSetup => 'Setup';
+
+  @override
+  String get activeWorkstation => 'Active workstation';
+
+  @override
+  String staffName(String name) {
+    return 'Staff: $name';
+  }
+
+  @override
+  String nowServingAt(String counter) {
+    return 'Now serving · $counter';
+  }
+
+  @override
+  String get elapsedLabel => 'Elapsed';
+
+  @override
+  String estDurationProgress(int minutes, int pct) {
+    return 'Est. duration $minutes min · $pct% done';
+  }
+
+  @override
+  String calledAgo(String time) {
+    return 'Called $time ago';
+  }
+
+  @override
+  String get startService => 'Start service';
+
+  @override
+  String get completeAndNext => 'Complete & call next';
+
+  @override
+  String get readyForNext => 'Ready for the next customer';
+
+  @override
+  String get servedToday => 'Served today';
+
+  @override
+  String get revenueToday => 'Revenue today';
+
+  @override
+  String get waitingListHeader => 'Waiting list';
+
+  @override
+  String get addShort => 'Add';
+
+  @override
+  String get onlineJoin => 'Online';
+
+  @override
+  String waitedMinutes(int minutes) {
+    return 'Waited ${minutes}m';
+  }
+
+  @override
+  String get quickWalkIn => 'Quick walk-in';
+
+  @override
+  String get customerNameHint => 'Customer name';
+
+  @override
+  String get performanceOverview => 'Performance overview';
+
+  @override
+  String get customRange => 'Custom range';
+
+  @override
+  String walkOutInsight(int minutes, String hour) {
+    return 'People who left had waited $minutes min on average. Most walk-outs happen around $hour.';
+  }
+
+  @override
+  String get walkOutInsightTitle => 'Queue drop-off';
+
+  @override
+  String get outcomeTitle => 'Outcomes';
+
+  @override
+  String get outcomeServed => 'Completed & served';
+
+  @override
+  String get outcomeLeft => 'Left without service';
+
+  @override
+  String get outcomeNoShow => 'No-shows';
+
+  @override
+  String outcomeTotal(int count) {
+    return 'Total: $count';
+  }
+
+  @override
+  String peakAt(String hour, int count) {
+    return 'Peak: $hour ($count)';
+  }
+
+  @override
+  String get queueFlowRules => 'Queue flow rules';
+
+  @override
+  String get queueFlowRulesHelp => 'Check-in, who serves whom, and no-shows.';
+
+  @override
+  String get publicBookingPage => 'Public booking page';
+
+  @override
+  String get publicBookingPageHelp =>
+      'Customers join or book from any phone, no app needed.';
+
+  @override
+  String get tvDisplayHelp =>
+      'Live token board for a TV or tablet in the waiting area.';
+
+  @override
+  String get unsavedChanges => 'Unsaved changes';
+
+  @override
+  String get discardChanges => 'Discard';
+
+  @override
+  String get saveApply => 'Save & apply';
+
+  @override
+  String get bedsReady => 'Ready';
+
+  @override
+  String get bedsInUse => 'In use';
+
+  @override
+  String get bedsCleaningShort => 'Cleaning';
+
+  @override
+  String get bedsHeld => 'Held';
+
+  @override
+  String get bedsOutOfService => 'Out of service';
+
+  @override
+  String get triageQueueTitle => 'Triage queue';
+
+  @override
+  String get selectedPatient => 'Selected patient';
+
+  @override
+  String get assignBed => 'Assign bed';
+
+  @override
+  String get reTriage => 'Re-triage';
+
+  @override
+  String get tapToAssign => 'Tap to assign';
+
+  @override
+  String position(int n) {
+    return 'Pos #$n';
+  }
+
+  @override
+  String get noPatientsWaiting => 'No patients waiting.';
+
+  @override
+  String get selectPatientHint =>
+      'Select a patient to assign a bed or re-triage.';
+
+  @override
+  String get webTicketActive => 'Web ticket active · keep this page open';
+
+  @override
+  String get saveLink => 'Save link';
+
+  @override
+  String get yourTokenNumber => 'Your token number';
+
+  @override
+  String get estWaitShort => 'Est. wait';
+
+  @override
+  String get serviceShort => 'Service';
+
+  @override
+  String get anyAvailable => 'Any available';
+
+  @override
+  String get webWalkInPass => 'Web walk-in pass';
+
+  @override
+  String get joinNoApp => 'Join the queue — no app needed';
+
+  @override
+  String get getWebTicket => 'Get live web ticket';
+
+  @override
+  String get noPasswordNote => 'No password or app needed · bookmark this page';
+
+  @override
+  String get privacyNote => 'Names are never shown on this screen.';
+
+  @override
+  String get nextLabel => 'Next';
+
+  @override
+  String liveWaiting(int count) {
+    return 'Live · $count waiting';
+  }
 }
