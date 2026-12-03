@@ -110,7 +110,10 @@ bed_waitlist     (id, business_id, ward_id, ticket_id, added_at, status /* WAITI
 beds.reserved_for_ticket_id NULL   -- set while RESERVED (ADR-030)
 
 -- messaging & audit
-notifications    (id, business_id, user_id, ticket_id NULL, channel /* PUSH|SMS */, type, status, sent_at)
+notifications    (id, business_id, branch_id, user_id NULL, ticket_id NULL, channel /* PUSH|WHATSAPP|SMS */, type /* CONFIRMED|NEAR_TURN|YOUR_TURN */,
+                  to_phone NULL, params jsonb /* token, people_ahead, counter */, status /* QUEUED|SENT|FAILED */, created_at, sent_at NULL)
+  UNIQUE (ticket_id, type)                                     -- each message once per ticket (ADR-037)
+branches.notify_channel /* OFF|WHATSAPP|SMS */, branches.near_turn_at int DEFAULT 3
 audit_log        (id, business_id NULL, actor_id, action, entity, entity_id, at, meta jsonb)
 idempotency_keys (key UUID PRIMARY KEY, user_id, operation, response jsonb, created_at)  -- expire after 24h
 ```

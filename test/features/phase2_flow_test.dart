@@ -59,6 +59,9 @@ void main() {
   });
 
   testWidgets('customer checks in by typing the code from the screen', (tester) async {
+    tester.view.physicalSize = const Size(900, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final backend = FakeBackend();
     addTearDown(backend.dispose);
     await backend.actAs(fakeStaffPhone, () => backend.saveBranchSettings(FakeBackend.demoBranchId,

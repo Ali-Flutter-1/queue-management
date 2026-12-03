@@ -468,5 +468,20 @@
   "noPasswordNote": "پاس ورڈ یا ایپ کی ضرورت نہیں · یہ پیج محفوظ کر لیں",
   "privacyNote": "اس اسکرین پر نام کبھی نہیں دکھائے جاتے۔",
   "nextLabel": "اگلا",
-  "liveWaiting": "لائیو · {count} انتظار میں"
+  "liveWaiting": "لائیو · {count} انتظار میں",
+  "customerMessagesTitle": "کسٹمر پیغامات",
+  "customerMessagesHelp": "ایپ والے صارفین کو مفت اطلاعات ملتی ہیں۔ واک اِن اور ویب مہمان جو فون نمبر دیں انہیں واٹس ایپ یا ایس ایم ایس ملتا ہے (فی پیغام چارج)۔",
+  "notifyChannelLabel": "ایپ کے بغیر صارفین کو پیغام بھیجیں بذریعہ",
+  "notifyOff": "بند",
+  "notifyWhatsapp": "واٹس ایپ",
+  "notifySms": "ایس ایم ایس",
+  "notifyPush": "ایپ",
+  "nearTurnLabel": "جب اتنے لوگ آگے ہوں تو “باری قریب ہے” بھیجیں",
+  "messagesTodayTitle": "آج کے پیغامات",
+  "messagesTodayEmpty": "آج کوئی پیغام نہیں بھیجا گیا۔",
+  "messagesSentCount": "{count} بھیجے گئے",
+  "msgConfirmed": "تصدیق",
+  "msgNearTurn": "باری قریب ہے",
+  "msgYourTurn": "آپ کی باری",
+  "msgAhead": "{count} آگے"
 }

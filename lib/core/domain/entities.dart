@@ -2,7 +2,10 @@
 /// backend imports. Field names follow the schema in docs/ARCHITECTURE.md §2.
 library;
 
+import 'notifications.dart';
 import 'ticket_status.dart';
+
+export 'notifications.dart' show NotifyChannel;
 
 enum BusinessType { barber, salon, clinic, hospital, bank, lab, other }
 
@@ -89,6 +92,8 @@ class Branch {
     this.noShowMinutes = 10,
     this.customerChoosesStaff = false,
     this.assignmentMode = AssignmentMode.manual,
+    this.notifyChannel = NotifyChannel.off,
+    this.nearTurnAt = defaultNearTurnAt,
   });
 
   final String id;
@@ -112,11 +117,19 @@ class Branch {
   /// open counter is given the next customer automatically (ADR-033).
   final AssignmentMode assignmentMode;
 
+  /// FR-27: WhatsApp / SMS for customers without the app (ADR-037).
+  final NotifyChannel notifyChannel;
+
+  /// FR-27: send "N ahead" when this many people or fewer are ahead.
+  final int nearTurnAt;
+
   Branch copyWith({
     bool? requireCheckIn,
     int? noShowMinutes,
     bool? customerChoosesStaff,
     AssignmentMode? assignmentMode,
+    NotifyChannel? notifyChannel,
+    int? nearTurnAt,
   }) =>
       Branch(
         id: id,
@@ -130,6 +143,8 @@ class Branch {
         noShowMinutes: noShowMinutes ?? this.noShowMinutes,
         customerChoosesStaff: customerChoosesStaff ?? this.customerChoosesStaff,
         assignmentMode: assignmentMode ?? this.assignmentMode,
+        notifyChannel: notifyChannel ?? this.notifyChannel,
+        nearTurnAt: nearTurnAt ?? this.nearTurnAt,
       );
 }
 

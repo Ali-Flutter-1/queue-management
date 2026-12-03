@@ -129,7 +129,7 @@ class _CounterStatusControl extends ConsumerWidget {
               children: [
                 Icon(Icons.circle, size: 8, color: counter.status == s ? Colors.white : dot(s)),
                 const SizedBox(width: 6),
-                Text(l10n.counterStatus(s)),
+                Flexible(child: Text(l10n.counterStatus(s), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ],
             ),
           ),
@@ -372,10 +372,13 @@ class _WorkstationCard extends ConsumerWidget {
                       style: theme.textTheme.labelSmall?.copyWith(letterSpacing: 1, color: theme.colorScheme.onSurfaceVariant)),
                   Text('${staffBranch.business.name} · ${counter.name} (${staffBranch.branch.name})',
                       style: theme.textTheme.titleMedium),
+                  if (name != null) ...[
+                    const SizedBox(height: 6),
+                    Pill(icon: Icons.badge_outlined, label: l10n.staffName(name)),
+                  ],
                 ],
               ),
             ),
-            if (name != null) Pill(icon: Icons.badge_outlined, label: l10n.staffName(name)),
           ],
         ),
       ),
@@ -979,17 +982,23 @@ class _QuickWalkInState extends ConsumerState<_QuickWalkIn> {
                     onSubmitted: (_) => _add(services),
                   ),
                 ),
-                DropdownButton<String>(
-                  value: _serviceId ?? services.first.id,
-                  underline: const SizedBox(),
+                // Fixed width: long "name (Rs price)" labels shorten instead of
+                // overflowing on phones.
+                SizedBox(
+                  width: 260,
+                  child: DropdownButton<String>(
+                    value: _serviceId ?? services.first.id,
+                    isExpanded: true,
+                    underline: const SizedBox(),
                   items: [
                     for (final s in services)
                       DropdownMenuItem(
                         value: s.id,
-                        child: Text(s.price == null ? s.name : '${s.name} (${l10n.priceLabel(s.price.toString())})'),
+                        child: Text(s.price == null ? s.name : '${s.name} (${l10n.priceLabel(s.price.toString())})', overflow: TextOverflow.ellipsis),
                       ),
                   ],
-                  onChanged: (v) => setState(() => _serviceId = v),
+                    onChanged: (v) => setState(() => _serviceId = v),
+                  ),
                 ),
                 FilledButton.icon(
                   key: const Key('quickWalkIn.submit'),

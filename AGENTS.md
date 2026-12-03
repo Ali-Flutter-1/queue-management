@@ -24,11 +24,12 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
   - Pilot readiness slice 2: per-staff queues — Setup → Settings: "Customers can choose who serves them" + "Assign the next customer: Manually / Automatically"; console ⋮ → "Call to my counter".
   - Pilot readiness slice 3: wait estimates simulate the line (`lib/core/domain/eta.dart`); reports show estimate accuracy; search sorts by shortest wait.
   - Pilot readiness slice 4: reports add revenue, "left without service", and a Staff table.
+  - Pilot readiness slice 5: customer messages (FR-27, ADR-037) decided + logged in the fake backend (`backend.outbox`), Setup → Settings → "Customer messages"; nothing is really sent until a provider is chosen. CI runs analyze + test on GitHub.
   - Next: **Pilot readiness** in ROADMAP.md (backend decision, no-install web ticket, public business page, WhatsApp/SMS, per-staff queues, better ETA, subscriptions). Legal review before hospitals go live. Phase 1 slice 3 (real OTP + push) still waits on ADR-004. See ROADMAP.md.
 - Demo data: the app's fake backend also seeds 14 past days of finished tickets for reports (`seedHistory: true`; tests usually leave it off).
 - Demo data: "Fade Barbers" (2 walk-ins waiting, Chair 1 open, Chair 2 closed) and "City Clinic" (shows the not-an-emergency notice).
 - **Backend is not chosen yet** (Supabase vs custom, e.g. ASP.NET Core). See [ADR-004 in docs/DECISIONS.md](docs/DECISIONS.md). Until it is decided, the Flutter app must stay backend-agnostic (see rules below).
-- Git: `main` on https://github.com/Ali-Flutter-1/queue-management. Commit/push only when asked. No CI yet.
+- Git: `main` on https://github.com/Ali-Flutter-1/queue-management. Commit/push only when asked. CI: `.github/workflows/ci.yml` (analyze + test).
 - Progress is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Documents (read in this order)

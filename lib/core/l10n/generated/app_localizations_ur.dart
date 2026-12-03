@@ -1647,4 +1647,54 @@ class AppLocalizationsUr extends AppLocalizations {
   String liveWaiting(int count) {
     return 'لائیو · $count انتظار میں';
   }
+
+  @override
+  String get customerMessagesTitle => 'کسٹمر پیغامات';
+
+  @override
+  String get customerMessagesHelp =>
+      'ایپ والے صارفین کو مفت اطلاعات ملتی ہیں۔ واک اِن اور ویب مہمان جو فون نمبر دیں انہیں واٹس ایپ یا ایس ایم ایس ملتا ہے (فی پیغام چارج)۔';
+
+  @override
+  String get notifyChannelLabel => 'ایپ کے بغیر صارفین کو پیغام بھیجیں بذریعہ';
+
+  @override
+  String get notifyOff => 'بند';
+
+  @override
+  String get notifyWhatsapp => 'واٹس ایپ';
+
+  @override
+  String get notifySms => 'ایس ایم ایس';
+
+  @override
+  String get notifyPush => 'ایپ';
+
+  @override
+  String get nearTurnLabel => 'جب اتنے لوگ آگے ہوں تو “باری قریب ہے” بھیجیں';
+
+  @override
+  String get messagesTodayTitle => 'آج کے پیغامات';
+
+  @override
+  String get messagesTodayEmpty => 'آج کوئی پیغام نہیں بھیجا گیا۔';
+
+  @override
+  String messagesSentCount(int count) {
+    return '$count بھیجے گئے';
+  }
+
+  @override
+  String get msgConfirmed => 'تصدیق';
+
+  @override
+  String get msgNearTurn => 'باری قریب ہے';
+
+  @override
+  String get msgYourTurn => 'آپ کی باری';
+
+  @override
+  String msgAhead(int count) {
+    return '$count آگے';
+  }
 }

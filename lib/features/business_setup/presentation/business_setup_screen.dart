@@ -120,7 +120,22 @@ class _SetupBody extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Expanded(child: TabBarView(children: [for (final t in tabs) t.$2])),
+          Expanded(
+            child: ListTileTheme(
+              data: ListTileThemeData(
+                tileColor: theme.colorScheme.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: theme.colorScheme.outlineVariant),
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TabBarView(children: [for (final t in tabs) t.$2]),
+              ),
+            ),
+          ),
         ],
       ),
     );

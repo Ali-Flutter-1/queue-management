@@ -37,6 +37,7 @@ import '../domain/bed_status.dart';
 import '../domain/entities.dart';
 import '../domain/eta.dart';
 import '../domain/hospital.dart';
+import '../domain/notifications.dart';
 import '../domain/queue_rules.dart';
 import '../domain/reports.dart';
 import '../domain/roles.dart';
@@ -173,6 +174,8 @@ class FakeBackend
       address: 'Main Boulevard, Gulberg, Lahore',
       lat: 31.5204,
       lng: 74.3587,
+      // Demo: walk-ins and web guests with a phone get WhatsApp (FR-27).
+      notifyChannel: NotifyChannel.whatsapp,
     );
     serviceRows['svc-haircut'] = const Service(
       id: 'svc-haircut',
@@ -481,6 +484,61 @@ class FakeBackend
     final v = _branchVersion[branchId] = (_branchVersion[branchId] ?? 0) + 1;
     _emit(QueueUpdated(branchId, v, serviceId: serviceId));
     _autoAssign(branchId);
+    _notifySweep(branchId);
+  }
+
+  // ------------------------------------------------------ FR-27 messages
+
+  /// The `notifications` outbox. A real sender (WhatsApp / SMS provider, FCM)
+  /// drains it; here messages are marked sent at once.
+  @visibleForTesting
+  final List<OutboundMessage> outbox = [];
+  final Map<String, Set<MessageType>> _sentTypes = {};
+  final Map<String, int> _aheadWhenConfirmed = {};
+
+  /// Runs after every queue change: like a server trigger, it looks at each
+  /// active ticket of the branch and queues what [messagesDue] says.
+  void _notifySweep(String branchId) {
+    final branch = branches[branchId];
+    if (branch == null) return;
+    for (final t in tickets.values.toList()) {
+      if (t.branchId != branchId || !t.status.isActive) continue;
+      final sent = _sentTypes[t.id] ?? const <MessageType>{};
+      final ahead = t.status == TicketStatus.waiting ? _positionOf(t).peopleAhead : 0;
+      final due = messagesDue(status: t.status, peopleAhead: ahead, nearTurnAt: branch.nearTurnAt, alreadySent: sent,
+          aheadWhenConfirmed: _aheadWhenConfirmed[t.id]);
+      if (due.isEmpty) continue;
+      final phone = t.customerId != null ? _phoneOfUser(t.customerId!) : t.walkInPhone;
+      final channel = channelFor(hasApp: t.customerId != null, phone: phone, branchChannel: branch.notifyChannel);
+      // Remember even when not sent, so turning WhatsApp on later doesn't
+      // send stale "confirmed" messages to people already in line.
+      _sentTypes[t.id] = {...sent, ...due};
+      if (due.contains(MessageType.confirmed) && t.status == TicketStatus.waiting) _aheadWhenConfirmed[t.id] = ahead;
+      if (channel == null) continue;
+      for (final type in due) {
+        outbox.add(OutboundMessage(
+          id: _uuid.v4(),
+          businessId: t.businessId,
+          branchId: branchId,
+          ticketId: t.id,
+          tokenLabel: t.tokenLabel,
+          channel: channel,
+          type: type,
+          createdAt: _now(),
+          to: channel == MessageChannel.push ? null : phone,
+          peopleAhead: t.status == TicketStatus.waiting ? ahead : null,
+          counterName: t.counterId == null ? null : counterRows[t.counterId]?.name,
+          status: MessageStatus.sent,
+        ));
+      }
+    }
+  }
+
+  String? _phoneOfUser(String userId) {
+    for (final s in _users.values) {
+      if (s.userId == userId) return s.phone;
+    }
+    return null;
   }
 
   /// A time that sorts after everyone currently waiting for [t]'s service.
@@ -1658,22 +1716,40 @@ class FakeBackend
     required int noShowMinutes,
     bool? customerChoosesStaff,
     AssignmentMode? assignmentMode,
+    NotifyChannel? notifyChannel,
+    int? nearTurnAt,
     required String idempotencyKey,
   }) async {
     final branch = _branch(branchId);
     _requireAdminAt(branch.businessId);
     return _once(idempotencyKey, () {
       if (noShowMinutes < 1 || noShowMinutes > 120) throw const AppFailure(AppErrorCode.invalidInput);
+      if (nearTurnAt != null && !nearTurnOptions.contains(nearTurnAt)) {
+        throw const AppFailure(AppErrorCode.invalidInput);
+      }
       final updated = branch.copyWith(
         requireCheckIn: requireCheckIn,
         noShowMinutes: noShowMinutes,
         customerChoosesStaff: customerChoosesStaff,
         assignmentMode: assignmentMode,
+        notifyChannel: notifyChannel,
+        nearTurnAt: nearTurnAt,
       );
       branches[branchId] = updated;
       _emitQueueUpdated(branchId, '');
       return updated;
     });
+  }
+
+  @override
+  Future<List<OutboundMessage>> messageLog(String branchId, {required DateTime from, required DateTime to}) async {
+    final branch = _branch(branchId);
+    _requireAdminAt(branch.businessId);
+    return outbox
+        .where((m) => m.branchId == branchId && !m.createdAt.isBefore(from) && m.createdAt.isBefore(to))
+        .toList()
+        .reversed
+        .toList();
   }
 
   @override

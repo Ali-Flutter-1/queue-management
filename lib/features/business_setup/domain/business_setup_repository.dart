@@ -1,4 +1,5 @@
 import '../../../core/domain/entities.dart';
+import '../../../core/domain/notifications.dart';
 import '../../../core/domain/roles.dart';
 import '../../../core/domain/schedule.dart';
 
@@ -78,15 +79,22 @@ abstract interface class BusinessSetupRepository {
   Future<BranchSchedule> saveSchedule(String branchId, BranchSchedule schedule,
       {required String idempotencyKey});
 
-  /// FR-15 / FR-16 settings.
+  /// FR-15 / FR-16 / FR-29 / FR-27 settings. [nearTurnAt] must be one of
+  /// [nearTurnOptions], else INVALID_INPUT.
   Future<Branch> saveBranchSettings(
     String branchId, {
     required bool requireCheckIn,
     required int noShowMinutes,
     bool? customerChoosesStaff,
     AssignmentMode? assignmentMode,
+    NotifyChannel? notifyChannel,
+    int? nearTurnAt,
     required String idempotencyKey,
   });
+
+  /// FR-27: messages sent for this branch in [from, to), newest first.
+  /// Business admins only.
+  Future<List<OutboundMessage>> messageLog(String branchId, {required DateTime from, required DateTime to});
 
   /// FR-26 / FR-35: public link name and whether the business is listed in
   /// search. Throws INVALID_INPUT (bad format) or SLUG_TAKEN.

@@ -972,5 +972,34 @@
         "type": "int"
       }
     }
+  },
+  "customerMessagesTitle": "Customer messages",
+  "customerMessagesHelp": "App users get free notifications. Walk-ins and web guests who give a phone number get WhatsApp or SMS (charged per message).",
+  "notifyChannelLabel": "Message customers without the app by",
+  "notifyOff": "Off",
+  "notifyWhatsapp": "WhatsApp",
+  "notifySms": "SMS",
+  "notifyPush": "App",
+  "nearTurnLabel": "Send “almost your turn” when this many people are ahead",
+  "messagesTodayTitle": "Messages today",
+  "messagesTodayEmpty": "No messages sent today.",
+  "messagesSentCount": "{count} sent",
+  "@messagesSentCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "msgConfirmed": "Confirmed",
+  "msgNearTurn": "Almost your turn",
+  "msgYourTurn": "Your turn",
+  "msgAhead": "{count} ahead",
+  "@msgAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

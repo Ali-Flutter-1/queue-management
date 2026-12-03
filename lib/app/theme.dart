@@ -114,6 +114,42 @@ abstract final class AppTheme {
         ),
       ),
       dividerTheme: DividerThemeData(color: dark ? scheme.outlineVariant : AppColors.line),
+      // One look for every add/edit/confirm dialog and picker sheet.
+      dialogTheme: DialogThemeData(
+        backgroundColor: dark ? scheme.surfaceContainerHigh : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: dark ? scheme.outlineVariant : AppColors.line),
+        ),
+        titleTextStyle: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: scheme.onSurface),
+        insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        actionsPadding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: dark ? scheme.surfaceContainerHigh : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        showDragHandle: true,
+        shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: dark ? scheme.surfaceContainerHigh : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: dark ? scheme.outlineVariant : AppColors.line),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: AppColors.tealDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? Colors.white : null),
+        trackColor: WidgetStateProperty.resolveWith((s) => s.contains(WidgetState.selected) ? scheme.primary : null),
+      ),
       textTheme: const TextTheme(
         displayLarge: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -1),
         displayMedium: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -1),

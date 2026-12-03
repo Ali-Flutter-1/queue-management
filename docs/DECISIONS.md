@@ -253,7 +253,21 @@ Layout rules learned: on phones every row of pills/actions must wrap or flex (Ur
 Business screens share `StaffShell` (`lib/features/staff_console/presentation/staff_shell.dart`): brand, branch, counter controls (console), Console / Triage·Beds / Reports / Setup tabs, language, sign-out. Hospital screens never show diagnoses, vitals, age or sex even when a design does (AGENTS.md "Must not").
 Charts use the validated aqua `#00B894`/`#00A888` + amber `#F2A600`/`#D28E05` (the brand teal is too grey for data marks).
 Setup, Beds and Reports are **top-level routes** (same URLs under `/staff/...`): nested under `/staff` they kept a hidden, paused console underneath whose data went stale.
-**Consequences:** Redesign the remaining screens the same way as the user sends Stitch screenshots.
+Dialogs, bottom sheets, menus, snackbars and switches are styled once in the theme (white, radius 20 / 24, no tint), not per screen. StaffShell section tabs scroll sideways on phones. Every screen is checked at 390×844 for RenderFlex overflow before a UI change is done. New screens follow the same system; refine as more Stitch screenshots arrive.
+
+---
+
+## ADR-037 — Customer messages: rules, channels, outbox (FR-27)
+**Status:** Accepted (provider still open: Q-12)
+**Decision:**
+- Three messages: **confirmed** (joined or booked), **N ahead** (line shrank to `branches.near_turn_at`, default 3, options 1/2/3/5), **your turn** (called, with counter name). Each at most once per ticket: unique `(ticket_id, type)`; recall never resends.
+- "N ahead" only if the line was longer than N at confirmation (the confirmation already says how many are ahead). Bookings confirmed before entering the line may still get it.
+- Channel: app users get **push** (free). Walk-ins and web guests get the branch's `notify_channel` (**OFF** / WHATSAPP / SMS) only if they gave a phone. Default OFF (costs money); demo Fade Barbers uses WhatsApp.
+- Decided on the server after every queue change (a trigger / job over the branch's active tickets), written to the `notifications` outbox with template type + values (token, people ahead, counter), never free text: WhatsApp needs pre-approved templates and the sender renders the customer's language. A sender drains the outbox.
+- Tickets already in line when messaging is turned on get no stale "confirmed".
+- Staff see today's log in Setup → Settings: token, type, channel, time, masked phone. No names.
+- Spec: `lib/core/domain/notifications.dart` + `test/core/domain/notifications_test.dart`.
+**Not yet:** the "delayed" message (needs a rule for when an estimate slips), message credits/billing (FR-32), real sending (ADR-004, Q-12), customer language on the ticket.
 
 ---
 

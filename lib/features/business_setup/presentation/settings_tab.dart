@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:uuid/uuid.dart';
 
@@ -9,7 +10,11 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/domain/entities.dart';
+import '../../../core/domain/notifications.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
+import '../../../core/l10n/l10n_labels.dart';
+import '../../../core/realtime/live_query.dart';
+import '../../../core/utils/clock.dart';
 import '../../../core/utils/run_action.dart';
 import '../../staff_console/presentation/staff_console_providers.dart';
 import '../data/business_setup_providers.dart';
@@ -18,6 +23,14 @@ import 'business_setup_providers.dart';
 final _displayTokenProvider = FutureProvider.autoDispose.family<String, String>(
   (ref, branchId) => ref.watch(businessSetupRepositoryProvider).displayToken(branchId),
 );
+
+/// FR-27: today's messages for the branch, live (a call or a join adds one).
+final _messagesTodayProvider = StreamProvider.autoDispose.family<List<OutboundMessage>, String>((ref, branchId) {
+  final now = ref.watch(clockProvider)();
+  final from = DateTime(now.year, now.month, now.day);
+  return liveQuery(ref, branchId,
+      () => ref.read(businessSetupRepositoryProvider).messageLog(branchId, from: from, to: from.add(const Duration(days: 1))));
+});
 
 /// Settings (Stitch design): queue flow rules (FR-15, FR-16, FR-29), public
 /// page (FR-26, FR-35) and waiting-room screen (FR-17). Edits are collected
@@ -55,6 +68,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late int _noShowMinutes;
   late bool _chooseStaff;
   late AssignmentMode _assignment;
+  late NotifyChannel _notify;
+  late int _nearTurnAt;
   late bool _listed;
   late final TextEditingController _slug;
   bool _busy = false;
@@ -73,6 +88,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     _noShowMinutes = widget.branch.noShowMinutes;
     _chooseStaff = widget.branch.customerChoosesStaff;
     _assignment = widget.branch.assignmentMode;
+    _notify = widget.branch.notifyChannel;
+    _nearTurnAt = widget.branch.nearTurnAt;
     _listed = widget.business.listedInDiscovery;
     _slug.text = widget.business.slug;
   }
@@ -87,7 +104,9 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       _requireCheckIn != widget.branch.requireCheckIn ||
       _noShowMinutes != widget.branch.noShowMinutes ||
       _chooseStaff != widget.branch.customerChoosesStaff ||
-      _assignment != widget.branch.assignmentMode;
+      _assignment != widget.branch.assignmentMode ||
+      _notify != widget.branch.notifyChannel ||
+      _nearTurnAt != widget.branch.nearTurnAt;
 
   bool get _publicDirty => _listed != widget.business.listedInDiscovery || _slug.text.trim() != widget.business.slug;
 
@@ -107,6 +126,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
             noShowMinutes: _noShowMinutes,
             customerChoosesStaff: _chooseStaff,
             assignmentMode: _assignment,
+            notifyChannel: _notify,
+            nearTurnAt: _nearTurnAt,
             idempotencyKey: const Uuid().v4(),
           );
         }
@@ -203,6 +224,13 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       onListed: (v) => setState(() => _listed = v),
     );
     final display = _DisplayCard(branchId: widget.branch.id);
+    final messages = _MessagesCard(
+      branchId: widget.branch.id,
+      channel: _notify,
+      nearTurnAt: _nearTurnAt,
+      onChannel: (c) => setState(() => _notify = c),
+      onNearTurnAt: (v) => setState(() => _nearTurnAt = v),
+    );
 
     return Column(
       children: [
@@ -214,7 +242,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: rules),
+                        Expanded(child: Column(children: [rules, const SizedBox(height: 16), messages])),
                         const SizedBox(width: 16),
                         Expanded(child: Column(children: [public, const SizedBox(height: 16), display])),
                       ],
@@ -222,7 +250,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                   )
                 : ListView(
                     padding: const EdgeInsets.all(16),
-                    children: [rules, const SizedBox(height: 16), public, const SizedBox(height: 16), display],
+                    children: [rules, const SizedBox(height: 16), messages, const SizedBox(height: 16), public, const SizedBox(height: 16), display],
                   ),
           ),
         ),
@@ -234,23 +262,31 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
               color: theme.colorScheme.surface,
               border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant)),
             ),
-            child: Row(
+            // Wraps on phones: the text above, the buttons below.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              runSpacing: 6,
               children: [
-                const Icon(Icons.circle, size: 10, color: AppColors.amber),
-                const SizedBox(width: 8),
-                Expanded(child: Text(l10n.unsavedChanges, style: theme.textTheme.titleSmall)),
-                TextButton(
-                  key: const Key('settings.discard'),
-                  onPressed: _busy ? null : () => setState(_reset),
-                  child: Text(l10n.discardChanges),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.icon(
-                  key: const Key('settings.save'),
-                  icon: const Icon(Icons.save_outlined, size: 18),
-                  label: Text(l10n.saveApply),
-                  onPressed: _busy ? null : _save,
-                ),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Icon(Icons.circle, size: 10, color: AppColors.amber),
+                  const SizedBox(width: 8),
+                  Text(l10n.unsavedChanges, style: theme.textTheme.titleSmall),
+                ]),
+                Row(mainAxisSize: MainAxisSize.min, children: [
+                  TextButton(
+                    key: const Key('settings.discard'),
+                    onPressed: _busy ? null : () => setState(_reset),
+                    child: Text(l10n.discardChanges),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    key: const Key('settings.save'),
+                    icon: const Icon(Icons.save_outlined, size: 18),
+                    label: Text(l10n.saveApply),
+                    onPressed: _busy ? null : _save,
+                  ),
+                ]),
               ],
             ),
           ),
@@ -485,6 +521,139 @@ class _DisplayCard extends ConsumerWidget {
         ),
         const SizedBox(height: 6),
         Text(l10n.waitingRoomScreenHelp, style: theme.textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+/// FR-27: channel for customers without the app, the "N ahead" point, and
+/// today's log. The log shows token numbers and masked phones only.
+class _MessagesCard extends ConsumerWidget {
+  const _MessagesCard({
+    required this.branchId,
+    required this.channel,
+    required this.nearTurnAt,
+    required this.onChannel,
+    required this.onNearTurnAt,
+  });
+
+  final String branchId;
+  final NotifyChannel channel;
+  final int nearTurnAt;
+  final ValueChanged<NotifyChannel> onChannel;
+  final ValueChanged<int> onNearTurnAt;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final log = ref.watch(_messagesTodayProvider(branchId)).value ?? const <OutboundMessage>[];
+    final byChannel = <MessageChannel, int>{};
+    for (final m in log) {
+      byChannel[m.channel] = (byChannel[m.channel] ?? 0) + 1;
+    }
+    final time = DateFormat.Hm(l10n.localeName);
+
+    return _Section(
+      icon: Icons.chat_outlined,
+      title: l10n.customerMessagesTitle,
+      subtitle: l10n.customerMessagesHelp,
+      children: [
+        _SettingTile(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l10n.notifyChannelLabel, style: theme.textTheme.titleSmall),
+              const SizedBox(height: 10),
+              SegmentedButton<NotifyChannel>(
+                key: const Key('settings.notifyChannel'),
+                showSelectedIcon: false,
+                style: SegmentedButton.styleFrom(
+                  selectedBackgroundColor: theme.colorScheme.primary,
+                  selectedForegroundColor: Colors.white,
+                ),
+                segments: [
+                  for (final c in NotifyChannel.values)
+                    ButtonSegment(
+                      value: c,
+                      label: Text(l10n.notifyChannel(c), key: Key('settings.notify.${c.name}')),
+                    ),
+                ],
+                selected: {channel},
+                onSelectionChanged: (s) => onChannel(s.single),
+              ),
+            ],
+          ),
+        ),
+        _SettingTile(
+          child: DropdownButtonFormField<int>(
+            key: const Key('settings.nearTurnAt'),
+            initialValue: nearTurnAt,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: l10n.nearTurnLabel),
+            items: [
+              for (final n in {...nearTurnOptions, nearTurnAt}.toList()..sort())
+                DropdownMenuItem(value: n, child: Text('$n')),
+            ],
+            onChanged: (v) => onNearTurnAt(v!),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Wrap(
+          spacing: 8,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(l10n.messagesTodayTitle, style: theme.textTheme.titleSmall),
+            for (final e in byChannel.entries)
+              Pill(label: '${l10n.messageChannel(e.key)} · ${l10n.messagesSentCount(e.value)}'),
+          ],
+        ),
+        const SizedBox(height: 8),
+        if (log.isEmpty)
+          Text(l10n.messagesTodayEmpty, key: const Key('settings.messagesEmpty'), style: theme.textTheme.bodySmall)
+        else
+          for (final m in log.take(8))
+            Container(
+              key: Key('settings.message.${m.id}'),
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                border: Border.all(color: AppColors.line),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Row(
+                children: [
+                  Text(m.tokenLabel, style: theme.textTheme.titleSmall?.copyWith(color: AppColors.tealDark)),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          [
+                            l10n.messageType(m.type),
+                            if (m.type != MessageType.yourTurn && m.peopleAhead != null) l10n.msgAhead(m.peopleAhead!),
+                            if (m.type == MessageType.yourTurn && m.counterName != null) m.counterName!,
+                          ].join(' · '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        Text(
+                          [time.format(m.createdAt), if (m.to != null) maskPhone(m.to!)].join(' · '),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Pill(
+                    label: l10n.messageChannel(m.channel),
+                    background: m.channel == MessageChannel.push ? null : AppColors.successSoft,
+                    foreground: m.channel == MessageChannel.push ? null : AppColors.success,
+                  ),
+                ],
+              ),
+            ),
       ],
     );
   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/routes.dart';
@@ -130,6 +131,14 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             ),
           ),
           const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(children: [
+              Icon(Icons.schedule, size: 18, color: Theme.of(context).colorScheme.primary),
+              const SizedBox(width: 6),
+              Expanded(child: Text(DateFormat.yMMMMEEEEd(l10n.localeName).format(_day), style: Theme.of(context).textTheme.titleMedium, overflow: TextOverflow.ellipsis)),
+            ]),
+          ),
           Expanded(
             child: slots.when(
               loading: () => const Center(child: CircularProgressIndicator()),

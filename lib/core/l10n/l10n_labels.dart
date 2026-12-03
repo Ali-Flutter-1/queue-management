@@ -1,6 +1,7 @@
 import '../domain/bed_status.dart';
 import '../domain/entities.dart';
 import '../domain/hospital.dart';
+import '../domain/notifications.dart';
 import '../domain/queue_rules.dart';
 import '../domain/roles.dart';
 import '../domain/schedule.dart';
@@ -41,6 +42,24 @@ extension L10nLabels on AppLocalizations {
         TicketAction.complete => actionComplete,
         TicketAction.transfer => actionTransfer,
         TicketAction.cancel => actionCancel,
+      };
+
+  String notifyChannel(NotifyChannel c) => switch (c) {
+        NotifyChannel.off => notifyOff,
+        NotifyChannel.whatsapp => notifyWhatsapp,
+        NotifyChannel.sms => notifySms,
+      };
+
+  String messageChannel(MessageChannel c) => switch (c) {
+        MessageChannel.push => notifyPush,
+        MessageChannel.whatsapp => notifyWhatsapp,
+        MessageChannel.sms => notifySms,
+      };
+
+  String messageType(MessageType t) => switch (t) {
+        MessageType.confirmed => msgConfirmed,
+        MessageType.nearTurn => msgNearTurn,
+        MessageType.yourTurn => msgYourTurn,
       };
 
   String counterStatus(CounterStatus s) => switch (s) {

@@ -1646,4 +1646,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String liveWaiting(int count) {
     return 'Live · $count waiting';
   }
+
+  @override
+  String get customerMessagesTitle => 'Customer messages';
+
+  @override
+  String get customerMessagesHelp =>
+      'App users get free notifications. Walk-ins and web guests who give a phone number get WhatsApp or SMS (charged per message).';
+
+  @override
+  String get notifyChannelLabel => 'Message customers without the app by';
+
+  @override
+  String get notifyOff => 'Off';
+
+  @override
+  String get notifyWhatsapp => 'WhatsApp';
+
+  @override
+  String get notifySms => 'SMS';
+
+  @override
+  String get notifyPush => 'App';
+
+  @override
+  String get nearTurnLabel =>
+      'Send “almost your turn” when this many people are ahead';
+
+  @override
+  String get messagesTodayTitle => 'Messages today';
+
+  @override
+  String get messagesTodayEmpty => 'No messages sent today.';
+
+  @override
+  String messagesSentCount(int count) {
+    return '$count sent';
+  }
+
+  @override
+  String get msgConfirmed => 'Confirmed';
+
+  @override
+  String get msgNearTurn => 'Almost your turn';
+
+  @override
+  String get msgYourTurn => 'Your turn';
+
+  @override
+  String msgAhead(int count) {
+    return '$count ahead';
+  }
 }

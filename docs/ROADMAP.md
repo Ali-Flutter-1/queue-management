@@ -61,14 +61,14 @@ Order: what a real pilot needs first.
 - [ ] Decide backend (ADR-004) and move off the fake backend (Phase 0 / Phase 1 slice 3: real OTP, push)
 - [x] FR-25 No-install web ticket — `/t/<id>?k=<secret>`: live position, leave, check-in by code; name + optional phone (ADR-032)
 - [x] FR-26 Public business page `/b/<slug>` + shareable link + printable join QR (Setup → Settings)
-- [ ] FR-27 WhatsApp / SMS notifications (Q-12)
+- [~] FR-27 WhatsApp / SMS notifications — rules, outbox, per-branch channel + "N ahead" setting, live log in Settings done (ADR-037). TODO: real sender (Q-12, ADR-004), "delayed" message, credits
 - [x] FR-29 Per-staff queues (customer picks a counter or anyone), manual + automatic assignment per branch (ADR-033)
 - [x] FR-30 Better ETA (line simulation: per-service durations, parallel counters, current customer, counter speed) + estimate accuracy in reports (ADR-034)
 - [x] FR-34 Walk-away rate (+ wait before leaving), staff table (served, avg service, speed, no-shows, revenue), revenue per service (ADR-035)
 - [ ] FR-32 Subscriptions and plans
 - [x] FR-35 Discovery opt-in ("Show in search")
 - [~] FR-28 Search shows each business's estimated wait + "Shortest wait first". TODO: distance (device location)
-- [ ] CI (analyze + test)
+- [x] CI (analyze + test) — `.github/workflows/ci.yml`
 
 ## Phase 4
 - [ ] FR-24 SMS fallback, feedback, payments, multi-branch, subscriptions (SMS + subscriptions moved to Pilot readiness)
@@ -82,6 +82,8 @@ Order: what a real pilot needs first.
 | Date | Change |
 |---|---|
 | 2026-11-27 | Initial docs created (AGENTS.md, docs/*) |
+| 2026-12-03 | FR-27 customer messages (ADR-037): confirmed / N ahead / your turn, push for app users, WhatsApp/SMS per branch for guests, outbox + live log in Settings; CI workflow; settings save bar + quick walk-in fixed at phone width; 200 tests |
+| 2026-12-03 | UI redesign part 3: ticket, booking, register business, platform admin, setup lists; dialogs/sheets/menus/snackbars themed; phone-width (390px) sweep fixed overflows in StaffShell tabs, admin title, workstation card, counter status, booking date; 187 tests. ADR-036 |
 | 2026-12-01 | UI redesign part 2: business header (StaffShell), staff console (timer, complete & call next, waiting list, quick walk-in, today tiles), bed board (status tiles, triage panel), reports (insight banner, outcomes, custom range), settings (two columns, save bar); routes un-nested; 187 tests |
 | 2026-12-01 | UI redesign from Stitch: theme + login (OTP boxes, resend timer), home (active ticket card, wait badges), branch page (service + who serves you inline, fixed join bar); 187 tests. ADR-036 |
 | 2026-12-01 | Pilot readiness slice 4: revenue, left-without-service, staff performance in reports; 187 tests. ADR-035 |

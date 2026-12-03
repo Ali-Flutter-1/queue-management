@@ -18,13 +18,7 @@ enum StaffSection { console, beds, reports, setup }
 /// optional counter controls, Console / Triage·Beds / Reports / Setup tabs,
 /// language and sign-out. Wraps on narrow screens.
 class StaffShell extends ConsumerWidget {
-  const StaffShell({
-    super.key,
-    required this.tab,
-    required this.builder,
-    this.businessId,
-    this.headerExtras,
-  });
+  const StaffShell({super.key, required this.tab, required this.builder, this.businessId, this.headerExtras});
 
   final StaffSection tab;
 
@@ -67,9 +61,11 @@ class StaffShell extends ConsumerWidget {
                   MaterialBanner(
                     key: const Key('staff.pendingBanner'),
                     backgroundColor: AppColors.amberSoft,
-                    content: Text(current.business.status == BusinessStatus.pending
-                        ? l10n.businessPendingNotice
-                        : l10n.businessSuspendedNotice),
+                    content: Text(
+                      current.business.status == BusinessStatus.pending
+                          ? l10n.businessPendingNotice
+                          : l10n.businessSuspendedNotice,
+                    ),
                     actions: const [SizedBox.shrink()],
                   ),
                 Expanded(child: builder(context, current)),
@@ -105,7 +101,7 @@ class _Header extends ConsumerWidget {
           style: TextButton.styleFrom(
             backgroundColor: active ? theme.colorScheme.primary : Colors.transparent,
             foregroundColor: active ? Colors.white : theme.colorScheme.onSurface,
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width < 600 ? 10 : 14, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
           onPressed: active ? null : () => context.go(route),
@@ -135,9 +131,15 @@ class _Header extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(l10n.appTitle, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                  Text(l10n.businessTag.toUpperCase(),
-                      style: TextStyle(
-                          fontSize: 10, letterSpacing: 1, fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
+                  Text(
+                    l10n.businessTag.toUpperCase(),
+                    style: TextStyle(
+                      fontSize: 10,
+                      letterSpacing: 1,
+                      fontWeight: FontWeight.w700,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
                 ],
               ),
             ],
@@ -168,17 +170,21 @@ class _Header extends ConsumerWidget {
               color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                navTab(StaffSection.console, l10n.tabConsole, Routes.staff, const Key('staff.console')),
-                if (b.has(BusinessModule.beds))
-                  navTab(StaffSection.beds, l10n.tabTriageBeds, Routes.beds(b.id), const Key('staff.beds')),
-                if (current.isAdmin)
-                  navTab(StaffSection.reports, l10n.tabReports, Routes.reports(b.id), const Key('staff.reports')),
-                if (current.isAdmin)
-                  navTab(StaffSection.setup, l10n.tabSetup, Routes.setup(b.id), const Key('staff.setup')),
-              ],
+            child: SingleChildScrollView(
+              // Phones: all four sections don't fit in one line.
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  navTab(StaffSection.console, l10n.tabConsole, Routes.staff, const Key('staff.console')),
+                  if (b.has(BusinessModule.beds))
+                    navTab(StaffSection.beds, l10n.tabTriageBeds, Routes.beds(b.id), const Key('staff.beds')),
+                  if (current.isAdmin)
+                    navTab(StaffSection.reports, l10n.tabReports, Routes.reports(b.id), const Key('staff.reports')),
+                  if (current.isAdmin)
+                    navTab(StaffSection.setup, l10n.tabSetup, Routes.setup(b.id), const Key('staff.setup')),
+                ],
+              ),
             ),
           ),
           Row(
@@ -221,7 +227,10 @@ class _BoxedSelect extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(label, style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-          DefaultTextStyle.merge(style: const TextStyle(fontWeight: FontWeight.w700), child: child),
+          DefaultTextStyle.merge(
+            style: const TextStyle(fontWeight: FontWeight.w700),
+            child: child,
+          ),
         ],
       ),
     );

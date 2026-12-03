@@ -183,7 +183,7 @@ Realtime channel per branch. Events carry **no personal data**, only ids/tokens/
 
 Clients treat events as "something changed, refetch" (using `version` to skip stale ones). This keeps the protocol simple and the server authoritative.
 
-Push (FCM) is for when the app is in background: confirmed, 3 ahead, your turn, delayed, cancelled. Stored in `notifications` with delivery status.
+Customer messages (ADR-037): after each queue change the server checks the branch's active tickets with `messagesDue` (`lib/core/domain/notifications.dart`) and writes **confirmed**, **N ahead** and **your turn** to the `notifications` outbox, each once per ticket. App users get push (FCM); walk-ins and web guests with a phone get WhatsApp or SMS if the branch turned it on. A sender drains the outbox and records delivery status.
 
 ## 10. Offline and retries
 

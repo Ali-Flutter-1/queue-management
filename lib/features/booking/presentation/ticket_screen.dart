@@ -6,7 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
+import '../../discovery/presentation/discovery_screen.dart' show TicketSteps;
 import '../../../core/domain/ticket_status.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
@@ -202,50 +204,93 @@ class TicketBody extends StatelessWidget {
     final canLeave =
         t.status == TicketStatus.waiting || t.status == TicketStatus.booked;
 
+    final step = switch (t.status) {
+      TicketStatus.booked => 1,
+      TicketStatus.waiting => 2,
+      TicketStatus.called => 3,
+      _ => 4,
+    };
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: const EdgeInsets.all(16),
       children: [
         Card(
-          color: called ? theme.colorScheme.primaryContainer : null,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 32, horizontal: 16),
-            child: Column(
-              children: [
-                Text(l10n.tokenLabel, style: theme.textTheme.labelLarge),
-                Text(
-                  t.tokenLabel,
-                  key: const Key('ticket.token'),
-                  style: theme.textTheme.displayLarge,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.ticketStatus(t.status),
-                  key: const Key('ticket.status'),
-                  style: theme.textTheme.titleLarge,
-                ),
-                if (called && position.counterName != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.goToCounter(position.counterName!),
-                    style: theme.textTheme.titleMedium,
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(height: 5, color: called ? AppColors.amber : theme.colorScheme.primary),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: called ? AppColors.amberSoft : AppColors.infoSoft.withValues(alpha: 0.6),
+                    borderRadius: BorderRadius.circular(14),
                   ),
-                ],
-                if (called && position.noShowDeadline != null) ...[
-                  const SizedBox(height: 8),
-                  _ArriveWithin(
-                    deadline: position.noShowDeadline!,
-                    now: position.fetchedAt,
+                  child: Column(
+                    children: [
+                      Text(l10n.yourTokenNumber.toUpperCase(), style: theme.textTheme.labelMedium),
+                      Text(t.tokenLabel,
+                          key: const Key('ticket.token'),
+                          style: theme.textTheme.displayLarge?.copyWith(color: AppColors.tealDark)),
+                      const SizedBox(height: 6),
+                      Pill(
+                        key: const Key('ticket.status'),
+                        dot: true,
+                        label: l10n.ticketStatus(t.status),
+                        background: called ? AppColors.amber : AppColors.amberSoft,
+                        foreground: called ? Colors.black87 : AppColors.amberInk,
+                      ),
+                      if (called && position.counterName != null) ...[
+                        const SizedBox(height: 10),
+                        Text(l10n.goToCounter(position.counterName!), style: theme.textTheme.titleLarge),
+                      ],
+                      if (called && position.noShowDeadline != null) ...[
+                        const SizedBox(height: 6),
+                        _ArriveWithin(deadline: position.noShowDeadline!, now: position.fetchedAt),
+                      ],
+                    ],
                   ),
-                ],
-              ],
-            ),
+                ),
+              ),
+              if (t.status == TicketStatus.waiting)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: _Tile(
+                          icon: Icons.groups_outlined,
+                          child: Text(l10n.peopleAhead(position.peopleAhead),
+                              key: const Key('ticket.ahead'), style: theme.textTheme.titleSmall),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: _Tile(
+                          icon: Icons.schedule,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(l10n.estimatedWait, style: theme.textTheme.bodySmall),
+                              Text(l10n.estimate(position.estimate), style: theme.textTheme.titleMedium),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
         ),
+        if (t.status.isActive)
+          Card(child: Padding(padding: const EdgeInsets.all(16), child: TicketSteps(current: step))),
         if (position.requiresCheckIn) ...[
           const SizedBox(height: 16),
           Card(
             key: const Key('ticket.checkInCard'),
-            color: theme.colorScheme.tertiaryContainer,
+            color: AppColors.amberSoft,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -279,7 +324,7 @@ class TicketBody extends StatelessWidget {
         if (t.status == TicketStatus.booked && t.slotTime != null) ...[
           const SizedBox(height: 16),
           ListTile(
-            leading: const Icon(Icons.event_available_outlined),
+            leading: const CircleAvatar(backgroundColor: AppColors.tealSoft, child: Icon(Icons.event_available_outlined)),
             title: Text(
               l10n.appointmentOn(
                 l10n.dayLabel(t.slotTime!, position.fetchedAt),
@@ -303,29 +348,13 @@ class TicketBody extends StatelessWidget {
             ),
         ],
         if (position.preferredCounterName != null && t.status.isActive && t.status != TicketStatus.called)
-          ListTile(
-            key: const Key('ticket.withStaff'),
-            leading: const Icon(Icons.person_outline),
-            title: Text(l10n.withStaff(position.preferredCounterName!)),
-          ),
-        if (t.status == TicketStatus.waiting) ...[
-          const SizedBox(height: 16),
-          ListTile(
-            leading: const Icon(Icons.people_outline),
-            title: Text(
-              l10n.peopleAhead(position.peopleAhead),
-              key: const Key('ticket.ahead'),
+          Card(
+            child: ListTile(
+              key: const Key('ticket.withStaff'),
+              leading: const CircleAvatar(backgroundColor: AppColors.tealSoft, child: Icon(Icons.chair_alt_outlined)),
+              title: Text(l10n.withStaff(position.preferredCounterName!)),
             ),
           ),
-          ListTile(
-            leading: const Icon(Icons.schedule),
-            title: Text(l10n.estimatedWait),
-            trailing: Text(
-              l10n.estimate(position.estimate),
-              style: theme.textTheme.titleMedium,
-            ),
-          ),
-        ],
         if (position.triageEnabled &&
             t.status.isActive &&
             onFlagUrgent != null) ...[
@@ -358,6 +387,7 @@ class TicketBody extends StatelessWidget {
         if (canLeave)
           OutlinedButton(
             key: const Key('ticket.leave'),
+            style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error, minimumSize: const Size.fromHeight(48)),
             onPressed: cancelling
                 ? null
                 : () => onLeave(isAppointment: t.status == TicketStatus.booked),
@@ -476,3 +506,25 @@ class CheckInCodeDialogState extends State<CheckInCodeDialog> {
     );
   }
 }
+
+class _Tile extends StatelessWidget {
+  const _Tile({required this.icon, required this.child});
+
+  final IconData icon;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(children: [
+          Icon(icon, color: Theme.of(context).colorScheme.primary),
+          const SizedBox(width: 8),
+          Expanded(child: child),
+        ]),
+      );
+}
+

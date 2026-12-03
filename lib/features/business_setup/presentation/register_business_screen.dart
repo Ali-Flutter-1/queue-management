@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/routes.dart';
+import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
@@ -76,7 +77,18 @@ class _RegisterBusinessScreenState extends ConsumerState<RegisterBusinessScreen>
             child: ListView(
               padding: const EdgeInsets.all(24),
               children: [
-                Text(l10n.registerBusinessIntro),
+                Row(children: [
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(14)),
+                    child: Icon(Icons.add_business_outlined, color: Theme.of(context).colorScheme.primary),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(l10n.registerBusinessTitle, style: Theme.of(context).textTheme.headlineSmall)),
+                ]),
+                const SizedBox(height: 8),
+                Pill(label: l10n.registerBusinessIntro, background: AppColors.tealSoft, foreground: AppColors.tealDark),
                 const SizedBox(height: 16),
                 TextFormField(
                   key: const Key('register.name'),

@@ -2911,6 +2911,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Live · {count} waiting'**
   String liveWaiting(int count);
+
+  /// No description provided for @customerMessagesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Customer messages'**
+  String get customerMessagesTitle;
+
+  /// No description provided for @customerMessagesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'App users get free notifications. Walk-ins and web guests who give a phone number get WhatsApp or SMS (charged per message).'**
+  String get customerMessagesHelp;
+
+  /// No description provided for @notifyChannelLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Message customers without the app by'**
+  String get notifyChannelLabel;
+
+  /// No description provided for @notifyOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get notifyOff;
+
+  /// No description provided for @notifyWhatsapp.
+  ///
+  /// In en, this message translates to:
+  /// **'WhatsApp'**
+  String get notifyWhatsapp;
+
+  /// No description provided for @notifySms.
+  ///
+  /// In en, this message translates to:
+  /// **'SMS'**
+  String get notifySms;
+
+  /// No description provided for @notifyPush.
+  ///
+  /// In en, this message translates to:
+  /// **'App'**
+  String get notifyPush;
+
+  /// No description provided for @nearTurnLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Send “almost your turn” when this many people are ahead'**
+  String get nearTurnLabel;
+
+  /// No description provided for @messagesTodayTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages today'**
+  String get messagesTodayTitle;
+
+  /// No description provided for @messagesTodayEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No messages sent today.'**
+  String get messagesTodayEmpty;
+
+  /// No description provided for @messagesSentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} sent'**
+  String messagesSentCount(int count);
+
+  /// No description provided for @msgConfirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get msgConfirmed;
+
+  /// No description provided for @msgNearTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Almost your turn'**
+  String get msgNearTurn;
+
+  /// No description provided for @msgYourTurn.
+  ///
+  /// In en, this message translates to:
+  /// **'Your turn'**
+  String get msgYourTurn;
+
+  /// No description provided for @msgAhead.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} ahead'**
+  String msgAhead(int count);
 }
 
 class _AppLocalizationsDelegate

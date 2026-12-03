@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/language_button.dart';
+import '../../../app/theme.dart';
 import '../../../app/sign_out_button.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/errors/failure_message.dart';
@@ -36,7 +37,14 @@ class PlatformAdminScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.adminTitle), actions: const [LanguageButton(), SignOutButton()]),
+      appBar: AppBar(
+        title: Row(children: [
+          const AppLogo(showName: false),
+          const SizedBox(width: 10),
+          Flexible(child: Text(l10n.adminTitle, overflow: TextOverflow.ellipsis)),
+        ]),
+        actions: const [LanguageToggle(), SizedBox(width: 4), SignOutButton()],
+      ),
       body: listings.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
@@ -80,10 +88,17 @@ class PlatformAdminScreen extends ConsumerWidget {
               const SizedBox(height: 24),
               Text(l10n.allBusinessesTitle, style: Theme.of(context).textTheme.titleMedium),
               for (final l in others)
-                ListTile(
+                Card(child: ListTile(
                   key: Key('admin.business.${l.business.id}'),
                   title: Text(l.business.name),
-                  subtitle: Text('${l10n.businessType(l.business.type)} · ${l10n.businessStatus(l.business.status)}'),
+                  subtitle: Wrap(spacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
+                    Text(l10n.businessType(l.business.type)),
+                    Pill(
+                      label: l10n.businessStatus(l.business.status),
+                      background: l.business.status == BusinessStatus.approved ? AppColors.successSoft : AppColors.amberSoft,
+                      foreground: l.business.status == BusinessStatus.approved ? AppColors.success : AppColors.amberInk,
+                    ),
+                  ]),
                   trailing: l.business.status == BusinessStatus.approved
                       ? TextButton(
                           onPressed: () => setStatus(l, BusinessStatus.suspended),
@@ -93,7 +108,7 @@ class PlatformAdminScreen extends ConsumerWidget {
                           onPressed: () => setStatus(l, BusinessStatus.approved),
                           child: Text(l10n.reapprove),
                         ),
-                ),
+                )),
             ],
           );
         },
