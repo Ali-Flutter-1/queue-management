@@ -36,6 +36,7 @@ import '../domain/appointments.dart';
 import '../domain/bed_status.dart';
 import '../domain/entities.dart';
 import '../domain/eta.dart';
+import '../domain/geo.dart';
 import '../domain/hospital.dart';
 import '../domain/notifications.dart';
 import '../domain/queue_rules.dart';
@@ -225,6 +226,8 @@ class FakeBackend
       businessId: clinicBusinessId,
       name: 'Model Town',
       address: 'Link Road, Model Town, Lahore',
+      lat: 31.4835,
+      lng: 74.3240,
     );
     serviceRows['svc-opd'] = const Service(
       id: 'svc-opd',
@@ -292,6 +295,8 @@ class FakeBackend
       businessId: biz,
       name: 'Main Campus',
       address: 'Canal Road, Lahore',
+      lat: 31.4697,
+      lng: 74.2728,
       noShowMinutes: 15,
     );
     _schedules[br] = BranchSchedule.alwaysOpen();
@@ -504,9 +509,15 @@ class FakeBackend
     for (final t in tickets.values.toList()) {
       if (t.branchId != branchId || !t.status.isActive) continue;
       final sent = _sentTypes[t.id] ?? const <MessageType>{};
-      final ahead = t.status == TicketStatus.waiting ? _positionOf(t).peopleAhead : 0;
+      final pos = t.status == TicketStatus.waiting ? _positionOf(t) : null;
+      final ahead = pos?.peopleAhead ?? 0;
+      final joinedAt = t.queueEnteredAt, promised = t.etaMaxAtJoin;
+      final delayed = pos != null &&
+          joinedAt != null &&
+          promised != null &&
+          isDelayed(joinedAt: joinedAt, promisedMaxMinutes: promised, now: _now(), current: pos.estimate);
       final due = messagesDue(status: t.status, peopleAhead: ahead, nearTurnAt: branch.nearTurnAt, alreadySent: sent,
-          aheadWhenConfirmed: _aheadWhenConfirmed[t.id]);
+          aheadWhenConfirmed: _aheadWhenConfirmed[t.id], delayed: delayed);
       if (due.isEmpty) continue;
       final phone = t.customerId != null ? _phoneOfUser(t.customerId!) : t.walkInPhone;
       final channel = channelFor(hasApp: t.customerId != null, phone: phone, branchChannel: branch.notifyChannel);
@@ -528,6 +539,7 @@ class FakeBackend
           to: channel == MessageChannel.push ? null : phone,
           peopleAhead: t.status == TicketStatus.waiting ? ahead : null,
           counterName: t.counterId == null ? null : counterRows[t.counterId]?.name,
+          estimate: type == MessageType.delayed ? pos?.estimate : null,
           status: MessageStatus.sent,
         ));
       }
@@ -949,6 +961,11 @@ class FakeBackend
         _transition(t, TicketAction.noShow);
       }
     }
+    // FR-27 "delayed" depends on the clock, not only on queue changes; the
+    // real server runs this from the same minutely job (ADR-037).
+    for (final id in {for (final t in tickets.values) if (t.status == TicketStatus.waiting) t.branchId}) {
+      _notifySweep(id);
+    }
   }
 
   static const _codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O/1/I
@@ -1016,6 +1033,10 @@ class FakeBackend
               branch: br,
               waitingCount: _todayAt(br.id).where((t) => t.status == TicketStatus.waiting).length,
               shortestWait: _shortestWait(br.id),
+              // FR-28: only when the caller sent a location; never stored.
+              distanceKm: lat == null || lng == null || br.lat == null || br.lng == null
+                  ? null
+                  : distanceKm(GeoPoint(lat, lng), GeoPoint(br.lat!, br.lng!)),
             ),
     ];
   }

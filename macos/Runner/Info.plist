@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used only to sort places by distance when you tap Nearest. It is not saved.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>The camera is used to scan the check-in QR code at the counter.</string>
 	<key>CFBundleDevelopmentRegion</key>

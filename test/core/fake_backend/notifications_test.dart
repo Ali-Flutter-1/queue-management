@@ -10,8 +10,12 @@ void main() {
   late FakeBackend backend;
   var n = 0;
   String key() => 'k${n++}';
+  var now = DateTime(2026, 11, 25, 12);
 
-  setUp(() => backend = FakeBackend(clock: () => DateTime(2026, 11, 25, 12)));
+  setUp(() {
+    now = DateTime(2026, 11, 25, 12);
+    backend = FakeBackend(clock: () => now);
+  });
   tearDown(() => backend.dispose());
 
   List<OutboundMessage> to(String ticketId) => backend.outbox.where((m) => m.ticketId == ticketId).toList();
@@ -94,5 +98,21 @@ void main() {
     expect(backend.messageLog(_branch, from: from, to: until),
         throwsA(isA<AppFailure>().having((f) => f.code, 'code', AppErrorCode.forbidden)));
     expect(settings(nearTurnAt: 4), throwsA(isA<AppFailure>().having((f) => f.code, 'code', AppErrorCode.invalidInput)));
+  });
+
+  test('"delayed" when nobody is served long past the promise, once, with the new estimate', () async {
+    final g = await backend.joinAsGuest(
+        branchId: _branch, serviceId: 'svc-haircut', name: 'A', phone: '03116666666', idempotencyKey: key());
+    now = now.add(const Duration(minutes: 5));
+    backend.sweepNoShows();
+    expect(to(g.ticket.id).map((m) => m.type), [MessageType.confirmed], reason: 'late, but within the margin');
+
+    now = now.add(const Duration(minutes: 90));
+    backend.sweepNoShows();
+    backend.sweepNoShows();
+    final msgs = to(g.ticket.id);
+    expect(msgs.map((m) => m.type), [MessageType.confirmed, MessageType.delayed]);
+    expect(msgs.last.estimate, isNotNull);
+    expect(msgs.last.channel, MessageChannel.whatsapp);
   });
 }

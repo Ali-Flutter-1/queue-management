@@ -60,6 +60,7 @@ extension L10nLabels on AppLocalizations {
         MessageType.confirmed => msgConfirmed,
         MessageType.nearTurn => msgNearTurn,
         MessageType.yourTurn => msgYourTurn,
+        MessageType.delayed => msgDelayed,
       };
 
   String counterStatus(CounterStatus s) => switch (s) {

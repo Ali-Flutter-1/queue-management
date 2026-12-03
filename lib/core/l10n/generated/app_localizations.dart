@@ -3001,6 +3001,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} ahead'**
   String msgAhead(int count);
+
+  /// No description provided for @msgDelayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Running late'**
+  String get msgDelayed;
+
+  /// No description provided for @sortNearest.
+  ///
+  /// In en, this message translates to:
+  /// **'Nearest'**
+  String get sortNearest;
+
+  /// No description provided for @locationUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on location to sort by distance.'**
+  String get locationUnavailable;
+
+  /// No description provided for @distanceKm.
+  ///
+  /// In en, this message translates to:
+  /// **'{km} km'**
+  String distanceKm(String km);
 }
 
 class _AppLocalizationsDelegate

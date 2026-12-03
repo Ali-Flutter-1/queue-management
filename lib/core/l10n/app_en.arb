@@ -1001,5 +1001,16 @@
         "type": "int"
       }
     }
+  },
+  "msgDelayed": "Running late",
+  "sortNearest": "Nearest",
+  "locationUnavailable": "Turn on location to sort by distance.",
+  "distanceKm": "{km} km",
+  "@distanceKm": {
+    "placeholders": {
+      "km": {
+        "type": "String"
+      }
+    }
   }
 }

@@ -1697,4 +1697,19 @@ class AppLocalizationsUr extends AppLocalizations {
   String msgAhead(int count) {
     return '$count آگے';
   }
+
+  @override
+  String get msgDelayed => 'تاخیر ہو رہی ہے';
+
+  @override
+  String get sortNearest => 'قریب ترین';
+
+  @override
+  String get locationUnavailable =>
+      'فاصلے کے لحاظ سے ترتیب کے لیے لوکیشن آن کریں۔';
+
+  @override
+  String distanceKm(String km) {
+    return '$km کلومیٹر';
+  }
 }

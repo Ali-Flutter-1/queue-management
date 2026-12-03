@@ -633,8 +633,9 @@ class _MessagesCard extends ConsumerWidget {
                         Text(
                           [
                             l10n.messageType(m.type),
-                            if (m.type != MessageType.yourTurn && m.peopleAhead != null) l10n.msgAhead(m.peopleAhead!),
+                            if (m.type != MessageType.yourTurn && m.type != MessageType.delayed && m.peopleAhead != null) l10n.msgAhead(m.peopleAhead!),
                             if (m.type == MessageType.yourTurn && m.counterName != null) m.counterName!,
+                            if (m.estimate != null) l10n.estimate(m.estimate!),
                           ].join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,

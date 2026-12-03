@@ -483,5 +483,9 @@
   "msgConfirmed": "تصدیق",
   "msgNearTurn": "باری قریب ہے",
   "msgYourTurn": "آپ کی باری",
-  "msgAhead": "{count} آگے"
+  "msgAhead": "{count} آگے",
+  "msgDelayed": "تاخیر ہو رہی ہے",
+  "sortNearest": "قریب ترین",
+  "locationUnavailable": "فاصلے کے لحاظ سے ترتیب کے لیے لوکیشن آن کریں۔",
+  "distanceKm": "{km} کلومیٹر"
 }

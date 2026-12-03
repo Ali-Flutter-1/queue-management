@@ -11,6 +11,7 @@ import '../../../core/domain/ticket_status.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
+import '../../../core/location/location_service.dart';
 import '../../../core/utils/clock.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../booking/presentation/booking_providers.dart';
@@ -120,6 +121,17 @@ class DiscoveryScreen extends ConsumerWidget {
                         checkmarkColor: theme.colorScheme.primary,
                         labelStyle: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700),
                         onSelected: (_) => ref.read(searchFilterProvider.notifier).toggleSortByWait(),
+                      ),
+                      FilterChip(
+                        key: const Key('home.sortByDistance'),
+                        avatar: Icon(Icons.near_me_outlined, size: 16, color: theme.colorScheme.primary),
+                        label: Text(l10n.sortNearest),
+                        selected: filter.sortByDistance,
+                        backgroundColor: AppColors.tealSoft,
+                        selectedColor: AppColors.tealSoft,
+                        checkmarkColor: theme.colorScheme.primary,
+                        labelStyle: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700),
+                        onSelected: (_) => _toggleNearest(context, ref, filter),
                       ),
                       if (results.value != null)
                         Text(l10n.placesCount(results.value!.length),
@@ -332,6 +344,20 @@ class TicketSteps extends StatelessWidget {
   }
 }
 
+/// FR-28: ask for location only when the customer wants "nearest first".
+Future<void> _toggleNearest(BuildContext context, WidgetRef ref, SearchFilter filter) async {
+  final notifier = ref.read(searchFilterProvider.notifier);
+  if (filter.sortByDistance) return notifier.sortByDistance(null);
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
+  final here = await ref.read(locationServiceProvider).current();
+  if (here == null) {
+    messenger.showSnackBar(SnackBar(content: Text(l10n.locationUnavailable)));
+    return;
+  }
+  notifier.sortByDistance(here);
+}
+
 class _PlaceCard extends StatelessWidget {
   const _PlaceCard({required this.summary});
 
@@ -410,6 +436,14 @@ class _PlaceCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  if (r.distanceKm != null) ...[
+                    const SizedBox(width: 8),
+                    Pill(
+                      key: Key('home.distance.${r.branch.id}'),
+                      icon: Icons.near_me_outlined,
+                      label: l10n.distanceKm(formatKm(r.distanceKm!)),
+                    ),
+                  ],
                   const SizedBox(width: 8),
                   FilledButton(
                     key: Key('home.join.${r.branch.id}'),
@@ -427,3 +461,6 @@ class _PlaceCard extends StatelessWidget {
     );
   }
 }
+
+/// "0.8" below 10 km, whole kilometres above.
+String formatKm(double km) => km < 10 ? km.toStringAsFixed(1) : km.round().toString();

@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:queue/core/domain/notifications.dart';
+import 'package:queue/core/domain/queue_rules.dart';
 import 'package:queue/core/domain/ticket_status.dart';
 
 void main() {
@@ -41,6 +42,36 @@ void main() {
       for (final s in [TicketStatus.inService, TicketStatus.completed, TicketStatus.cancelled, TicketStatus.noShow]) {
         expect(due(s, 0, {}), isEmpty, reason: s.name);
       }
+    });
+  });
+
+  group('delayed', () {
+    final joined = DateTime(2026, 12, 3, 12);
+
+    test('isDelayed compares clock times, with a 15 min margin', () {
+      // Promised: called by 12:30. Now 12:20 and still 20–30 min to go: 12:40 is within 12:45.
+      expect(isDelayed(joinedAt: joined, promisedMaxMinutes: 30, now: joined.add(const Duration(minutes: 20)),
+          current: const WaitEstimate(20, 30)), isFalse);
+      // Now 12:30 and still 20 min at least: 12:50 is past 12:45.
+      expect(isDelayed(joinedAt: joined, promisedMaxMinutes: 30, now: joined.add(const Duration(minutes: 30)),
+          current: const WaitEstimate(20, 30)), isTrue);
+      // A long wait that is on time is not a delay.
+      expect(isDelayed(joinedAt: joined, promisedMaxMinutes: 120, now: joined.add(const Duration(minutes: 60)),
+          current: const WaitEstimate(50, 60)), isFalse);
+    });
+
+    test('"delayed" once, only after "confirmed" and never after "N ahead"', () {
+      Set<MessageType> d(Set<MessageType> sent, {int ahead = 6}) => messagesDue(
+          status: TicketStatus.waiting, peopleAhead: ahead, nearTurnAt: 3, alreadySent: sent,
+          aheadWhenConfirmed: 8, delayed: true);
+      expect(d({c}), {MessageType.delayed});
+      expect(d({c, MessageType.delayed}), isEmpty);
+      expect(d({c, near}), isEmpty);
+      expect(d({c}, ahead: 2), {near}, reason: 'N ahead wins in the same pass');
+      expect(messagesDue(status: TicketStatus.waiting, peopleAhead: 6, nearTurnAt: 3, alreadySent: {}, delayed: true),
+          {c});
+      expect(messagesDue(status: TicketStatus.called, peopleAhead: 0, nearTurnAt: 3, alreadySent: {c}, delayed: true),
+          {turn});
     });
   });
 

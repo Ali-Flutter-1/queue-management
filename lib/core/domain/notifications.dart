@@ -5,6 +5,7 @@
 /// that any server implementation must match.
 library;
 
+import 'queue_rules.dart' show WaitEstimate;
 import 'ticket_status.dart';
 
 /// What a branch uses for customers who don't have the app.
@@ -28,7 +29,10 @@ enum MessageType {
   nearTurn('NEAR_TURN'),
 
   /// Called to a counter.
-  yourTurn('YOUR_TURN');
+  yourTurn('YOUR_TURN'),
+
+  /// The line is running well behind what we promised at join.
+  delayed('DELAYED');
 
   const MessageType(this.wire);
   final String wire;
@@ -40,6 +44,23 @@ enum MessageStatus { queued, sent, failed }
 const nearTurnOptions = [1, 2, 3, 5];
 const defaultNearTurnAt = 3;
 
+/// How far past the promise counts as "noticeably" late.
+const delayThreshold = Duration(minutes: 15);
+
+/// True when even the earliest call time we now expect is more than
+/// [delayThreshold] after the latest one promised at join. Compares clock
+/// times, not minutes left, because time passes while people wait.
+/// [joinedAt] + [promisedMaxMinutes] is what the confirmation said.
+bool isDelayed({
+  required DateTime joinedAt,
+  required int promisedMaxMinutes,
+  required DateTime now,
+  required WaitEstimate current,
+}) =>
+    now
+        .add(Duration(minutes: current.minMinutes))
+        .isAfter(joinedAt.add(Duration(minutes: promisedMaxMinutes)).add(delayThreshold));
+
 /// Messages [ticket] should get now that it has not had yet. Each type goes
 /// at most once per ticket (the server keeps a unique (ticket, type) key), so
 /// a recall or a re-sort never sends a second "your turn" or "N ahead".
@@ -49,12 +70,16 @@ const defaultNearTurnAt = 3;
 /// confirmed before it entered the line). Someone who joins a short line
 /// already read "2 ahead" in the confirmation and gets nothing more until
 /// "your turn".
+///
+/// "Delayed" ([delayed], from [isDelayed]) goes at most once, and not after
+/// "N ahead": by then the customer is already on their way back.
 Set<MessageType> messagesDue({
   required TicketStatus status,
   required int peopleAhead,
   required int nearTurnAt,
   required Set<MessageType> alreadySent,
   int? aheadWhenConfirmed,
+  bool delayed = false,
 }) {
   final due = <MessageType>{};
   if ((status == TicketStatus.waiting || status == TicketStatus.booked) &&
@@ -67,6 +92,14 @@ Set<MessageType> messagesDue({
       peopleAhead <= nearTurnAt &&
       (aheadWhenConfirmed == null || aheadWhenConfirmed > nearTurnAt)) {
     due.add(MessageType.nearTurn);
+  }
+  if (status == TicketStatus.waiting &&
+      delayed &&
+      alreadySent.contains(MessageType.confirmed) &&
+      !alreadySent.contains(MessageType.delayed) &&
+      !alreadySent.contains(MessageType.nearTurn) &&
+      !due.contains(MessageType.nearTurn)) {
+    due.add(MessageType.delayed);
   }
   if (status == TicketStatus.called && !alreadySent.contains(MessageType.yourTurn)) {
     due.add(MessageType.yourTurn);
@@ -102,6 +135,7 @@ class OutboundMessage {
     this.to,
     this.peopleAhead,
     this.counterName,
+    this.estimate,
     this.status = MessageStatus.queued,
   });
 
@@ -118,6 +152,9 @@ class OutboundMessage {
   final String? to;
   final int? peopleAhead;
   final String? counterName;
+
+  /// New wait estimate, for "delayed".
+  final WaitEstimate? estimate;
   final MessageStatus status;
 }
 

@@ -10,6 +10,7 @@ import '../../../core/domain/entities.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../domain/staff_queue_repository.dart';
+import '../../auth/presentation/session_controller.dart';
 import 'staff_console_providers.dart';
 
 enum StaffSection { console, beds, reports, setup }
@@ -110,6 +111,121 @@ class _Header extends ConsumerWidget {
       );
     }
 
+    Widget branchPicker({required bool expand}) => branches.length > 1
+        ? DropdownButton<String>(
+            value: current.branch.id,
+            isDense: true,
+            isExpanded: expand,
+            underline: const SizedBox(),
+            items: [
+              for (final x in branches)
+                DropdownMenuItem(
+                  value: x.branch.id,
+                  child: Text('${x.business.name} · ${x.branch.name}', overflow: TextOverflow.ellipsis),
+                ),
+            ],
+            onChanged: (id) {
+              ref.read(staffSelectionProvider.notifier).selectBranch(id!);
+              // Other tabs are per business; switching goes back to the console.
+              if (tab != StaffSection.console) context.go(Routes.staff);
+            },
+          )
+        : Text(
+            '${b.name} · ${current.branch.name}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          );
+
+    final sections = Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: SingleChildScrollView(
+        // Phones: all four sections don't fit in one line.
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            navTab(StaffSection.console, l10n.tabConsole, Routes.staff, const Key('staff.console')),
+            if (b.has(BusinessModule.beds))
+              navTab(StaffSection.beds, l10n.tabTriageBeds, Routes.beds(b.id), const Key('staff.beds')),
+            if (current.isAdmin)
+              navTab(StaffSection.reports, l10n.tabReports, Routes.reports(b.id), const Key('staff.reports')),
+            if (current.isAdmin)
+              navTab(StaffSection.setup, l10n.tabSetup, Routes.setup(b.id), const Key('staff.setup')),
+          ],
+        ),
+      ),
+    );
+
+    // Phones (ADR-036): three thin rows instead of a tall wrapped stack, so
+    // the queue starts in the top third of the screen.
+    if (MediaQuery.sizeOf(context).width < 600) {
+      return Container(
+        key: const Key('staff.header.compact'),
+        padding: const EdgeInsets.fromLTRB(12, 6, 4, 8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surface,
+          border: Border(bottom: BorderSide(color: theme.colorScheme.outlineVariant)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const AppLogo(showName: false),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: DefaultTextStyle.merge(
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    child: branchPicker(expand: true),
+                  ),
+                ),
+                const LanguageToggle(),
+                PopupMenuButton<String>(
+                  key: const Key('staff.header.menu'),
+                  icon: const Icon(Icons.more_vert),
+                  onSelected: (v) => v == 'signOut'
+                      ? ref.read(sessionControllerProvider.notifier).signOut()
+                      : context.go(Routes.customer),
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'customer',
+                      child: ListTile(leading: const Icon(Icons.storefront_outlined), title: Text(l10n.findPlaceTitle)),
+                    ),
+                    PopupMenuItem(
+                      key: const Key('staff.header.signOut'),
+                      value: 'signOut',
+                      child: ListTile(leading: const Icon(Icons.logout), title: Text(l10n.signOut)),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: Align(alignment: AlignmentDirectional.centerStart, child: sections),
+            ),
+            if (extras.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final e in extras) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: e),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
       decoration: BoxDecoration(
@@ -144,49 +260,9 @@ class _Header extends ConsumerWidget {
               ),
             ],
           ),
-          _BoxedSelect(
-            label: l10n.locationBranch,
-            child: branches.length > 1
-                ? DropdownButton<String>(
-                    value: current.branch.id,
-                    isDense: true,
-                    underline: const SizedBox(),
-                    items: [
-                      for (final x in branches)
-                        DropdownMenuItem(value: x.branch.id, child: Text('${x.business.name} · ${x.branch.name}')),
-                    ],
-                    onChanged: (id) {
-                      ref.read(staffSelectionProvider.notifier).selectBranch(id!);
-                      // Other tabs are per business; switching goes back to the console.
-                      if (tab != StaffSection.console) context.go(Routes.staff);
-                    },
-                  )
-                : Text('${b.name} · ${current.branch.name}', style: const TextStyle(fontWeight: FontWeight.w700)),
-          ),
+          _BoxedSelect(label: l10n.locationBranch, child: branchPicker(expand: false)),
           ...extras,
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: SingleChildScrollView(
-              // Phones: all four sections don't fit in one line.
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  navTab(StaffSection.console, l10n.tabConsole, Routes.staff, const Key('staff.console')),
-                  if (b.has(BusinessModule.beds))
-                    navTab(StaffSection.beds, l10n.tabTriageBeds, Routes.beds(b.id), const Key('staff.beds')),
-                  if (current.isAdmin)
-                    navTab(StaffSection.reports, l10n.tabReports, Routes.reports(b.id), const Key('staff.reports')),
-                  if (current.isAdmin)
-                    navTab(StaffSection.setup, l10n.tabSetup, Routes.setup(b.id), const Key('staff.setup')),
-                ],
-              ),
-            ),
-          ),
+          sections,
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [

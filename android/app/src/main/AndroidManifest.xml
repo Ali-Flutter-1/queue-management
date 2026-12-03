@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- FR-28: "Nearest" sort only; low accuracy is enough (ADR-038). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <application
         android:label="queue"
         android:name="${applicationName}"

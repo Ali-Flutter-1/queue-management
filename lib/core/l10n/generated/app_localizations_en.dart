@@ -1697,4 +1697,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String msgAhead(int count) {
     return '$count ahead';
   }
+
+  @override
+  String get msgDelayed => 'Running late';
+
+  @override
+  String get sortNearest => 'Nearest';
+
+  @override
+  String get locationUnavailable => 'Turn on location to sort by distance.';
+
+  @override
+  String distanceKm(String km) {
+    return '$km km';
+  }
 }

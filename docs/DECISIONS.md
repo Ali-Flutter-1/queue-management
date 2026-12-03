@@ -253,7 +253,7 @@ Layout rules learned: on phones every row of pills/actions must wrap or flex (Ur
 Business screens share `StaffShell` (`lib/features/staff_console/presentation/staff_shell.dart`): brand, branch, counter controls (console), Console / Triage·Beds / Reports / Setup tabs, language, sign-out. Hospital screens never show diagnoses, vitals, age or sex even when a design does (AGENTS.md "Must not").
 Charts use the validated aqua `#00B894`/`#00A888` + amber `#F2A600`/`#D28E05` (the brand teal is too grey for data marks).
 Setup, Beds and Reports are **top-level routes** (same URLs under `/staff/...`): nested under `/staff` they kept a hidden, paused console underneath whose data went stale.
-Dialogs, bottom sheets, menus, snackbars and switches are styled once in the theme (white, radius 20 / 24, no tint), not per screen. StaffShell section tabs scroll sideways on phones. Every screen is checked at 390×844 for RenderFlex overflow before a UI change is done. New screens follow the same system; refine as more Stitch screenshots arrive.
+Dialogs, bottom sheets, menus, snackbars and switches are styled once in the theme (white, radius 20 / 24, no tint), not per screen. On phones (< 600 px) StaffShell is three thin rows (logo + branch + language + ⋮ menu; section tabs; console controls), under a quarter of the screen. Every screen is checked at 390×844 for RenderFlex overflow before a UI change is done. New screens follow the same system; refine as more Stitch screenshots arrive.
 
 ---
 
@@ -267,7 +267,15 @@ Dialogs, bottom sheets, menus, snackbars and switches are styled once in the the
 - Tickets already in line when messaging is turned on get no stale "confirmed".
 - Staff see today's log in Setup → Settings: token, type, channel, time, masked phone. No names.
 - Spec: `lib/core/domain/notifications.dart` + `test/core/domain/notifications_test.dart`.
-**Not yet:** the "delayed" message (needs a rule for when an estimate slips), message credits/billing (FR-32), real sending (ADR-004, Q-12), customer language on the ticket.
+- **Delayed** (added 2026-12-03): sent once when even the earliest call time now expected is more than 15 min after the latest one promised at join (`queue_entered_at + eta_max_at_join`). Compares clock times, not minutes left. Never after "N ahead". Checked on queue changes **and** by the minutely job, since a stalled line changes nothing but the clock. Carries the new estimate.
+**Not yet:** message credits/billing (FR-32), real sending (ADR-004, Q-12), customer language on the ticket.
+
+---
+
+## ADR-038 — Device location for "nearest first" (FR-28)
+**Status:** Accepted
+**Decision:** Package `geolocator`, behind `LocationService` (`lib/core/location/location_service.dart`) so tests and other platforms can swap it. Location is requested **only when the customer taps "Nearest"**, at low accuracy (city block), sent with that search request and **never stored** on the server or device. Denied/off → a message and results stay unsorted. The server returns `distanceKm` per branch (haversine in `lib/core/domain/geo.dart`, tested; PostGIS or the same formula on the real backend); ordering results for display stays in the app like "shortest wait". Permissions: iOS/macOS `NSLocationWhenInUseUsageDescription`, macOS location entitlement, Android `ACCESS_COARSE_LOCATION` only.
+**Consequences:** Branches need lat/lng (Setup will need a map pin or address geocoding: TODO). Branches without coordinates sort last.
 
 ---
 
