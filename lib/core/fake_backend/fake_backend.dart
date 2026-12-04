@@ -32,6 +32,7 @@ import '../../features/public_web/domain/public_repository.dart';
 import '../../features/reports/domain/reports_repository.dart';
 import '../../features/staff_console/domain/staff_queue_repository.dart';
 import '../auth/session.dart';
+import '../domain/issue_report.dart';
 import '../domain/appointments.dart';
 import '../domain/bed_status.dart';
 import '../domain/entities.dart';
@@ -52,6 +53,10 @@ const fakeStaffPhone = '03000000001';
 const fakeClinicStaffPhone = '03000000002';
 const fakeHospitalStaffPhone = '03000000003';
 const fakeAdminPhone = '03000000009';
+
+/// With seedHistory, this customer has past visits (profile demo).
+const fakeCustomerPhone = '03001234567';
+const _demoCustomerId = 'usr-demo-customer';
 
 class FakeBackend
     implements
@@ -362,6 +367,7 @@ class FakeBackend
   /// Deterministic past tickets for the two demo branches. Does not feed the
   /// live rolling average, so today's estimates are unaffected.
   void _seedHistory() {
+    _users[fakeCustomerPhone] = const Session(userId: _demoCustomerId, phone: fakeCustomerPhone);
     final rnd = Random(7);
     // Relative weights per hour: busier late morning and early evening.
     const weights = [0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 5, 7, 8, 6, 4, 4, 5, 7, 8, 6, 3, 1, 0, 0];
@@ -400,7 +406,8 @@ class FakeBackend
             businessId: branch.businessId,
             branchId: branchId,
             serviceId: serviceId,
-            customerId: isWalkIn ? null : 'usr-demo-$n',
+            // Every ~20th app ticket belongs to the demo customer.
+            customerId: isWalkIn ? null : (n % 20 == 0 ? _demoCustomerId : 'usr-demo-$n'),
             walkInName: isWalkIn ? 'Walk-in' : null,
             kind: kind,
             serviceDate: day,
@@ -593,8 +600,10 @@ class FakeBackend
 
   Ticket? _nextFor(Counter c) {
     final branch = branches[c.branchId]!;
-    final candidates = _todayAt(c.branchId).where((t) => isCallCandidate(t,
-        serviceIds: c.serviceIds, requireCheckIn: branch.requireCheckIn, counterId: c.id));
+    final now = _now();
+    final candidates = _todayAt(c.branchId).where((t) =>
+        !isHeld(t, now) &&
+        isCallCandidate(t, serviceIds: c.serviceIds, requireCheckIn: branch.requireCheckIn, counterId: c.id));
     return candidates.isEmpty ? null : sortForCall(candidates, _now()).first;
   }
 
@@ -711,7 +720,7 @@ class FakeBackend
       target: EtaTicket(serviceId: t.serviceId, preferredCounterId: t.preferredCounterId),
       durationOf: _durationOf,
     );
-    return w == null ? null : estimateFrom(w);
+    return w == null ? null : estimateFrom(w).atLeast(holdMinutesLeft(t, _now()));
   }
 
   /// Simulated wait for someone joining now.
@@ -961,6 +970,13 @@ class FakeBackend
         _transition(t, TicketAction.noShow);
       }
     }
+    // Holds that ran out: the ticket is callable again, so boards, ETAs and
+    // auto-assign must refresh (the real server does this in the same job).
+    for (final t in tickets.values.toList()) {
+      if (t.heldUntil != null && !isHeld(t, now) && t.status == TicketStatus.waiting && _releasedHolds.add(t.id)) {
+        _emitQueueUpdated(t.branchId, t.serviceId);
+      }
+    }
     // FR-27 "delayed" depends on the clock, not only on queue changes; the
     // real server runs this from the same minutely job (ADR-037).
     for (final id in {for (final t in tickets.values) if (t.status == TicketStatus.waiting) t.branchId}) {
@@ -1028,17 +1044,52 @@ class FakeBackend
               biz.listedInDiscovery &&
               (category == null || biz.type == category) &&
               (q.isEmpty || biz.name.toLowerCase().contains(q) || br.name.toLowerCase().contains(q)))
-            BranchSummary(
-              business: biz,
-              branch: br,
-              waitingCount: _todayAt(br.id).where((t) => t.status == TicketStatus.waiting).length,
-              shortestWait: _shortestWait(br.id),
-              // FR-28: only when the caller sent a location; never stored.
-              distanceKm: lat == null || lng == null || br.lat == null || br.lng == null
-                  ? null
-                  : distanceKm(GeoPoint(lat, lng), GeoPoint(br.lat!, br.lng!)),
-            ),
+            _summaryOf(biz, br, lat, lng),
     ];
+  }
+
+  BranchSummary _summaryOf(Business biz, Branch br, double? lat, double? lng) => BranchSummary(
+        business: biz,
+        branch: br,
+        waitingCount: _todayAt(br.id).where((t) => t.status == TicketStatus.waiting).length,
+        shortestWait: _shortestWait(br.id),
+        // FR-28: only when the caller sent a location; never stored.
+        distanceKm: lat == null || lng == null || br.lat == null || br.lng == null
+            ? null
+            : distanceKm(GeoPoint(lat, lng), GeoPoint(br.lat!, br.lng!)),
+        openState: openStateAt(_scheduleOf(br.id), _now()),
+      );
+
+  /// FR-33: userId → saved branch ids, oldest first.
+  final Map<String, List<String>> _saved = {};
+
+  @override
+  Future<List<BranchSummary>> savedPlaces({double? lat, double? lng}) async {
+    final s = _requireSession();
+    return [
+      for (final id in (_saved[s.userId] ?? const <String>[]).reversed)
+        if (branches[id] case final br?)
+          if (businessRows[br.businessId] case final biz? when biz.status == BusinessStatus.approved)
+            _summaryOf(biz, br, lat, lng),
+    ];
+  }
+
+  @override
+  Future<void> setSaved(String branchId, bool saved, {required String idempotencyKey}) async {
+    final s = _requireSession();
+    _once<bool>(idempotencyKey, () {
+      final br = branches[branchId];
+      if (saved && (br == null || businessRows[br.businessId]?.status != BusinessStatus.approved)) {
+        throw const AppFailure(AppErrorCode.notFound);
+      }
+      final list = _saved.putIfAbsent(s.userId, () => []);
+      list.remove(branchId);
+      if (saved) {
+        if (list.length >= maxSavedPlaces) throw const AppFailure(AppErrorCode.invalidInput);
+        list.add(branchId);
+      }
+      return saved;
+    });
   }
 
   WaitEstimate? _shortestWait(String branchId) {
@@ -1148,6 +1199,23 @@ class FakeBackend
     sweepNoShows();
     final s = _requireSession();
     return tickets.values.where((t) => t.customerId == s.userId && t.status.isActive).toList();
+  }
+
+  @override
+  Future<List<VisitRecord>> myHistory({int limit = 50}) async {
+    sweepNoShows();
+    final s = _requireSession();
+    final list = [
+      for (final t in tickets.values)
+        if (t.customerId == s.userId && t.status.isTerminal)
+          VisitRecord(
+            ticket: t,
+            businessName: businessRows[t.businessId]?.name ?? '',
+            branchName: branches[t.branchId]?.name ?? '',
+            serviceName: serviceRows[t.serviceId]?.name ?? '',
+          ),
+    ]..sort((a, b) => b.when.compareTo(a.when));
+    return list.take(limit).toList();
   }
 
   @override
@@ -1574,6 +1642,8 @@ class FakeBackend
     required BusinessType type,
     required String branchName,
     required String address,
+    double? lat,
+    double? lng,
     required String idempotencyKey,
   }) async {
     final s = _requireSession();
@@ -1581,6 +1651,7 @@ class FakeBackend
       for (final v in [name, branchName, address]) {
         _requireText(v);
       }
+      _requirePin(lat, lng);
       final business = Business(
         id: 'biz-${_uuid.v4()}',
         slug: _uniqueSlug(slugify(name.trim())),
@@ -1594,6 +1665,8 @@ class FakeBackend
         businessId: business.id,
         name: branchName.trim(),
         address: address.trim(),
+        lat: lat,
+        lng: lng,
       );
       businessRows[business.id] = business;
       branches[branch.id] = branch;
@@ -1601,6 +1674,47 @@ class FakeBackend
       _ownerPhone[business.id] = s.phone;
       _staffRows.add(_StaffRow(s.phone, business.id, null, StaffRole.businessAdmin));
       return business;
+    });
+  }
+
+  /// Both or neither, and on Earth.
+  void _requirePin(double? lat, double? lng) {
+    if ((lat == null) != (lng == null)) throw const AppFailure(AppErrorCode.invalidInput);
+    if (lat != null && !isValidCoordinate(lat, lng!)) throw const AppFailure(AppErrorCode.invalidInput);
+  }
+
+  @override
+  Future<Branch> saveBranchLocation(
+    String branchId, {
+    required String address,
+    double? lat,
+    double? lng,
+    required String idempotencyKey,
+  }) async {
+    final branch = _branch(branchId);
+    _requireAdminAt(branch.businessId);
+    return _once(idempotencyKey, () {
+      _requireText(address);
+      _requirePin(lat, lng);
+      final updated = Branch(
+        id: branch.id,
+        businessId: branch.businessId,
+        name: branch.name,
+        address: address.trim(),
+        // Saving without a pin clears it.
+        lat: lat,
+        lng: lng,
+        timezone: branch.timezone,
+        requireCheckIn: branch.requireCheckIn,
+        noShowMinutes: branch.noShowMinutes,
+        customerChoosesStaff: branch.customerChoosesStaff,
+        assignmentMode: branch.assignmentMode,
+        notifyChannel: branch.notifyChannel,
+        nearTurnAt: branch.nearTurnAt,
+      );
+      branches[branchId] = updated;
+      _emitQueueUpdated(branchId, '');
+      return updated;
     });
   }
 
@@ -1891,6 +2005,56 @@ class FakeBackend
   }
 
   @override
+  Future<PlatformOverview> overview() async {
+    _requirePlatformAdmin();
+    sweepNoShows();
+    final today = _today();
+    final approved = businessRows.values.where((b) => b.status == BusinessStatus.approved).toList();
+    final byType = <BusinessType, int>{};
+    for (final b in approved) {
+      byType[b.type] = (byType[b.type] ?? 0) + 1;
+    }
+    final venues = <VenueLive>[];
+    var waitingNow = 0, served = 0;
+    for (final b in approved) {
+      for (final br in branches.values.where((x) => x.businessId == b.id)) {
+        final todays = _todayAt(br.id).toList();
+        final waiting = todays.where((t) => t.status == TicketStatus.waiting).length;
+        final waits = [
+          for (final t in todays)
+            if (t.calledAt != null && t.queueEnteredAt != null) t.calledAt!.difference(t.queueEnteredAt!).inMinutes,
+        ];
+        final counters = counterRows.values.where((c) => c.branchId == br.id).toList();
+        waitingNow += waiting;
+        served += todays.where((t) => t.status == TicketStatus.completed).length;
+        venues.add(VenueLive(
+          business: b,
+          branch: br,
+          openCounters: counters.where((c) => c.status == CounterStatus.open).length,
+          totalCounters: counters.length,
+          waiting: waiting,
+          isOpenNow: _scheduleOf(br.id).isOpenAt(_now()),
+          avgWaitMinutesToday: waits.isEmpty ? null : (waits.reduce((a, c) => a + c) / waits.length).round(),
+        ));
+      }
+    }
+    venues.sort((a, b) => b.waiting.compareTo(a.waiting));
+    final messages = <MessageChannel, int>{};
+    for (final m in outbox) {
+      if (dateOnly(m.createdAt) == today) messages[m.channel] = (messages[m.channel] ?? 0) + 1;
+    }
+    return PlatformOverview(
+      approvedBusinesses: approved.length,
+      pendingApprovals: businessRows.values.where((b) => b.status == BusinessStatus.pending).length,
+      waitingNow: waitingNow,
+      servedToday: served,
+      messagesToday: messages,
+      businessesByType: byType,
+      venues: venues,
+    );
+  }
+
+  @override
   Future<Business> setBusinessStatus(String businessId, BusinessStatus status,
       {required String idempotencyKey}) async {
     _requirePlatformAdmin();
@@ -1900,6 +2064,32 @@ class FakeBackend
       final updated = b.copyWith(status: status);
       return businessRows[businessId] = updated;
     });
+  }
+
+  @override
+  Future<Ticket> pushBack(String ticketId, {required String idempotencyKey}) async {
+    final s = _requireSession();
+    final t = _ticket(ticketId);
+    if (t.customerId != s.userId) throw const AppFailure(AppErrorCode.forbidden);
+    return _once(idempotencyKey, () => _pushBack(t.id));
+  }
+
+  @override
+  Future<Ticket> guestPushBack(String ticketId, String accessToken, {required String idempotencyKey}) async {
+    final t = _guestTicket(ticketId, accessToken);
+    return _once(idempotencyKey, () => _pushBack(t.id));
+  }
+
+  /// Ticket ids whose hold ran out and were re-announced to the branch.
+  final _releasedHolds = <String>{};
+
+  Ticket _pushBack(String ticketId) {
+    final t = tickets[ticketId]!;
+    if (!canPushBack(t)) throw const AppFailure(AppErrorCode.invalidTransition);
+    final updated = t.copyWith(heldUntil: () => _now().add(pushbackDuration));
+    tickets[t.id] = updated;
+    _emitQueueUpdated(t.branchId, t.serviceId);
+    return updated;
   }
 
   @override
@@ -1917,6 +2107,60 @@ class FakeBackend
       _emitQueueUpdated(t.branchId, t.serviceId);
       return updated;
     });
+  }
+
+  // --------------------------------------------------------- issue reports
+
+  /// FR-36 reports, oldest first.
+  final issueReports = <IssueReport>[];
+
+  @override
+  Future<void> reportIssue(String ticketId, IssueKind kind, {String? note, required String idempotencyKey}) async {
+    final s = _requireSession();
+    final t = _ticket(ticketId);
+    if (t.customerId != s.userId) throw const AppFailure(AppErrorCode.forbidden);
+    _once<bool>(idempotencyKey, () => _fileIssue(t, kind, note));
+  }
+
+  @override
+  Future<void> guestReportIssue(String ticketId, String accessToken, IssueKind kind,
+      {String? note, required String idempotencyKey}) async {
+    final t = _guestTicket(ticketId, accessToken);
+    _once<bool>(idempotencyKey, () => _fileIssue(tickets[t.id]!, kind, note));
+  }
+
+  bool _fileIssue(Ticket t, IssueKind kind, String? note) {
+    if (!isValidIssueNote(note)) throw const AppFailure(AppErrorCode.invalidInput);
+    final at = t.queueEnteredAt ?? t.slotTime ?? t.serviceDate;
+    if (_now().difference(at) > issueReportWindow) throw const AppFailure(AppErrorCode.invalidInput);
+    if (issueReports.any((r) => r.ticketId == t.id)) throw const AppFailure(AppErrorCode.alreadyReported);
+    issueReports.add(IssueReport(
+      id: 'issue-${issueReports.length + 1}',
+      businessId: t.businessId,
+      branchId: t.branchId,
+      ticketId: t.id,
+      tokenLabel: t.tokenLabel,
+      kind: kind,
+      createdAt: _now(),
+      serviceName: serviceRows[t.serviceId]?.name,
+      note: cleanIssueNote(note),
+    ));
+    return true;
+  }
+
+  @override
+  Future<List<IssueReport>> customerReports(String branchId, {required DateTime from, required DateTime to}) async {
+    final branch = _branch(branchId);
+    _requireAdminAt(branch.businessId);
+    final start = dateOnly(from);
+    final end = dateOnly(to);
+    if (end.isBefore(start) || end.difference(start).inDays + 1 > maxReportDays) {
+      throw const AppFailure(AppErrorCode.invalidInput);
+    }
+    return [
+      for (final r in issueReports.reversed)
+        if (r.branchId == branchId && !dateOnly(r.createdAt).isBefore(start) && !dateOnly(r.createdAt).isAfter(end)) r,
+    ];
   }
 
   // ------------------------------------------------------------------- beds

@@ -49,8 +49,11 @@ stateDiagram-v2
 
 For a counter, the candidates are `WAITING` tickets of the services that counter serves, at that branch, for today (branch timezone). If the branch has `require_check_in = true`, only tickets with `checked_in_at` set are candidates; the others **keep their place** and become callable once they check in (ADR-024).
 
+A ticket with `held_until > now` ("Need 5 more minutes", ADR-041) is **not** a candidate for "call next" or auto-assign, even if nobody else is waiting. It keeps its place and becomes callable again when the hold ends; the minutely job re-announces the branch so boards and estimates refresh. Staff can still call it by hand.
+
 Sort key, in order:
 
+0. Held tickets (`held_until > now`) after all others. This keeps boards, positions and estimates honest during the hold.
 1. `priority` ascending (triage 1 = most urgent). Non-hospital tickets all have the default priority `3`, so this has no effect for them.
 2. Appointment due: tickets with `slot_time <= now` come before walk-ins/remote joins of the same priority, ordered by `slot_time`.
 3. `queue_entered_at` ascending (time the ticket entered `WAITING`). Check-in does not change it.
@@ -70,6 +73,8 @@ for each callable WAITING ticket ahead, in call order (§3):
   free_at[c] += service avg of that ticket × c.speed
 wait = free_at of the earliest-free counter that can serve the target
 ```
+
+A held ticket's own estimate is never shorter than the minutes left on its hold.
 
 - *service avg* = rolling average of the last 20 completed of that service (fallback: configured `avg_minutes` until 5 samples).
 - *speed* = mean of the counter's last 20 (actual ÷ expected), needs 5 samples, clamped 0.5–2.0.

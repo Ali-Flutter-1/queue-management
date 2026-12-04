@@ -1,6 +1,7 @@
 import '../domain/bed_status.dart';
 import '../domain/entities.dart';
 import '../domain/hospital.dart';
+import '../domain/issue_report.dart';
 import '../domain/notifications.dart';
 import '../domain/queue_rules.dart';
 import '../domain/roles.dart';
@@ -12,6 +13,12 @@ import 'generated/app_localizations.dart';
 
 /// Translated labels for domain enums, kept in one place.
 extension L10nLabels on AppLocalizations {
+  String issueKind(IssueKind k) => switch (k) {
+        IssueKind.wrongWait => issueWrongWait,
+        IssueKind.missedTurn => issueMissedTurn,
+        IssueKind.other => issueOther,
+      };
+
   String businessType(BusinessType t) => switch (t) {
         BusinessType.barber => categoryBarber,
         BusinessType.salon => categorySalon,

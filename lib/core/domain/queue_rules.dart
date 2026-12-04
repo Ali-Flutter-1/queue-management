@@ -22,8 +22,22 @@ bool isCallCandidate(
     (!requireCheckIn || t.checkedInAt != null) &&
     (counterId == null || t.preferredCounterId == null || t.preferredCounterId == counterId);
 
+/// How long "Need 5 more minutes" holds a ticket back (once per ticket).
+const pushbackDuration = Duration(minutes: 5);
+
+/// The customer asked for more time and it has not run out: counters skip
+/// this ticket. It keeps its place and is callable again at [Ticket.heldUntil].
+bool isHeld(Ticket t, DateTime now) => t.heldUntil != null && t.heldUntil!.isAfter(now);
+
+/// Whether [t] may use "Need 5 more minutes" now: waiting, not used before.
+bool canPushBack(Ticket t) => t.status == TicketStatus.waiting && t.heldUntil == null;
+
 /// Sort key for "call next". Negative means [a] is called before [b].
 int compareForCall(Ticket a, Ticket b, DateTime now) {
+  // 0. A held ticket waits behind everyone who can be called now.
+  final aHeld = isHeld(a, now), bHeld = isHeld(b, now);
+  if (aHeld != bHeld) return aHeld ? 1 : -1;
+
   // 1. Triage priority (1 = most urgent).
   final byPriority = a.priority.compareTo(b.priority);
   if (byPriority != 0) return byPriority;
@@ -69,7 +83,17 @@ class WaitEstimate {
 
   @override
   String toString() => 'WaitEstimate($minMinutes–$maxMinutes)';
+
+  /// Never sooner than [minutes] (a held ticket waits out its hold).
+  WaitEstimate atLeast(int minutes) => WaitEstimate(
+        minMinutes < minutes ? minutes : minMinutes,
+        maxMinutes < minutes ? minutes : maxMinutes,
+      );
 }
+
+/// Whole minutes left on [t]'s hold, rounded up; 0 when not held.
+int holdMinutesLeft(Ticket t, DateTime now) =>
+    isHeld(t, now) ? (t.heldUntil!.difference(now).inSeconds / 60).ceil() : 0;
 
 /// Minimum completed samples before the rolling average replaces the
 /// configured service average.

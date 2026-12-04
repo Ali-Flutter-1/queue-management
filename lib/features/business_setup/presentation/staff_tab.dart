@@ -9,6 +9,8 @@ import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/utils/run_action.dart';
 import '../data/business_setup_providers.dart';
 import 'business_setup_providers.dart';
+import '../../../app/theme.dart';
+import 'setup_item.dart';
 
 /// FR-3: invite staff by phone and assign roles. An invite becomes a
 /// membership as soon as that phone signs in.
@@ -46,16 +48,18 @@ class StaffTab extends ConsumerWidget {
           padding: const EdgeInsets.only(bottom: 96),
           children: [
             for (final m in list)
-              ListTile(
+              SetupItem(
                 key: Key('setup.staff.${m.phone}'),
-                leading: Icon(m.isPending ? Icons.hourglass_empty : Icons.person_outline),
-                title: Text(m.name ?? m.phone),
-                subtitle: Text([
-                  if (m.name != null) m.phone,
-                  l10n.staffRole(m.role),
-                  if (m.canManageBeds) l10n.canManageBedsLabel,
-                  if (m.isPending) l10n.invitePending,
-                ].join(' · ')),
+                icon: m.isPending ? Icons.hourglass_empty : Icons.person_outline,
+                muted: m.isPending,
+                title: m.name ?? m.phone,
+                pills: [
+                  Pill(label: l10n.staffRole(m.role), background: AppColors.tealSoft, foreground: AppColors.tealDark),
+                  if (m.canManageBeds) Pill(icon: Icons.bed_outlined, label: l10n.canManageBedsLabel),
+                  if (m.isPending)
+                    Pill(label: l10n.invitePending, background: AppColors.amberSoft, foreground: AppColors.amberInk),
+                ],
+                detail: m.name != null ? m.phone : null,
                 trailing: IconButton(
                   tooltip: l10n.remove,
                   icon: const Icon(Icons.person_remove_outlined),

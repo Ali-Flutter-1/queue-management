@@ -26,6 +26,7 @@ String failureMessage(AppLocalizations l10n, Object error) {
     AppErrorCode.slugTaken => l10n.errorSlugTaken,
     AppErrorCode.wrongCounter => l10n.errorWrongCounter,
     AppErrorCode.notCheckedIn => l10n.errorNotCheckedIn,
+    AppErrorCode.alreadyReported => l10n.errorAlreadyReported,
     _ => l10n.errorGeneric,
   };
 }

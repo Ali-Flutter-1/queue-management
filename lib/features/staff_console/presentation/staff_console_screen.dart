@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
+import '../../../core/domain/queue_rules.dart' show isHeld;
 import '../../../core/domain/ticket_status.dart';
 import '../../../core/errors/app_failure.dart';
 import '../../../core/errors/failure_message.dart';
@@ -857,6 +858,14 @@ class _WaitingList extends ConsumerWidget {
                         Pill(label: l10n.notCheckedIn, background: AppColors.amberSoft, foreground: AppColors.amberInk),
                       if (e.preferredCounterName != null && e.counterName == null)
                         Pill(label: l10n.forStaff(e.preferredCounterName!)),
+                      if (isHeld(t, now))
+                        Pill(
+                          key: Key('board.held.${t.id}'),
+                          icon: Icons.more_time,
+                          label: l10n.heldUntilPill(l10n.timeOf(t.heldUntil!)),
+                          background: AppColors.infoSoft,
+                          foreground: AppColors.info,
+                        ),
                       if (triageEnabled) TriageChip(level: t.priority, urgentFlag: t.urgentFlag),
                     ],
                   ),

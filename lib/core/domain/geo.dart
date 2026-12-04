@@ -21,3 +21,7 @@ double distanceKm(GeoPoint a, GeoPoint b) {
   final h = pow(sin(dLat / 2), 2) + cos(rad(a.lat)) * cos(rad(b.lat)) * pow(sin(dLng / 2), 2);
   return 2 * _earthRadiusKm * asin(min(1.0, sqrt(h)));
 }
+
+/// Server-side check for a pin sent by a client.
+bool isValidCoordinate(double lat, double lng) =>
+    lat.isFinite && lng.isFinite && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180 && !(lat == 0 && lng == 0);

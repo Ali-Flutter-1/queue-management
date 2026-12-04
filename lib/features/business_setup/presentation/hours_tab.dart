@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../app/theme.dart';
 import '../../../core/domain/schedule.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
@@ -21,7 +22,9 @@ class HoursTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    return ref.watch(setupScheduleProvider(branchId)).when(
+    return ref
+        .watch(setupScheduleProvider(branchId))
+        .when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
           data: (s) => _HoursEditor(branchId: branchId, initial: s),
@@ -43,19 +46,17 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
   late BranchSchedule _schedule = widget.initial;
   bool _busy = false;
 
-  void _setDay(DayHours d) => setState(() => _schedule = _schedule.copyWith(
-        week: [for (final x in _schedule.week) x.weekday == d.weekday ? d : x],
-      ));
+  void _setDay(DayHours d) => setState(
+    () => _schedule = _schedule.copyWith(week: [for (final x in _schedule.week) x.weekday == d.weekday ? d : x]),
+  );
 
   Future<int?> _pickTime(int initialMinutes) async {
     final m = initialMinutes.clamp(0, 1439);
     final t = await showTimePicker(
       context: context,
       initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
-      builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
-        child: child!,
-      ),
+      builder: (context, child) =>
+          MediaQuery(data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true), child: child!),
     );
     return t == null ? null : t.hour * 60 + t.minute;
   }
@@ -77,24 +78,22 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
       lastDate: DateTime(now.year + 2),
     );
     if (date == null) return;
-    setState(() => _schedule = _schedule.copyWith(
-          holidays: [..._schedule.holidays, Holiday(date: date)]..sort((a, b) => a.date.compareTo(b.date)),
-        ));
+    setState(
+      () => _schedule = _schedule.copyWith(
+        holidays: [..._schedule.holidays, Holiday(date: date)]..sort((a, b) => a.date.compareTo(b.date)),
+      ),
+    );
   }
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
     setState(() => _busy = true);
-    await runAction(
-      context,
-      () async {
-        await ref
-            .read(businessSetupRepositoryProvider)
-            .saveSchedule(widget.branchId, _schedule, idempotencyKey: const Uuid().v4());
-        ref.invalidate(setupScheduleProvider(widget.branchId));
-      },
-      success: l10n.saved,
-    );
+    await runAction(context, () async {
+      await ref
+          .read(businessSetupRepositoryProvider)
+          .saveSchedule(widget.branchId, _schedule, idempotencyKey: const Uuid().v4());
+      ref.invalidate(setupScheduleProvider(widget.branchId));
+    }, success: l10n.saved);
     if (mounted) setState(() => _busy = false);
   }
 
@@ -102,60 +101,63 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final locale = Localizations.localeOf(context).toLanguageTag();
+    final theme = Theme.of(context);
     final problems = _schedule.validate().toSet();
     // 2024-01-01 was a Monday.
     String weekdayName(int weekday) => DateFormat.EEEE(locale).format(DateTime(2024, 1, weekday));
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       children: [
         for (final d in _schedule.week)
           Card(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              padding: const EdgeInsets.fromLTRB(14, 6, 8, 10),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(weekdayName(d.weekday), style: Theme.of(context).textTheme.titleSmall)),
-                      if (d.open != null) ...[
-                        TextButton(
-                          onPressed: () async {
-                            final m = await _pickTime(d.open!.start);
-                            if (m != null) _setDay(d.copyWith(open: () => TimeRange(m, d.open!.end)));
-                          },
-                          child: Text(formatMinutes(d.open!.start)),
-                        ),
-                        const Text('–'),
-                        TextButton(
-                          onPressed: () async {
-                            final m = await _pickTime(d.open!.end);
-                            if (m != null) _setDay(d.copyWith(open: () => TimeRange(d.open!.start, m)));
-                          },
-                          child: Text(formatMinutes(d.open!.end)),
-                        ),
-                      ] else
-                        Text(l10n.dayClosed),
+                      Expanded(child: Text(weekdayName(d.weekday), style: theme.textTheme.titleSmall)),
+                      if (d.open == null)
+                        Pill(label: l10n.dayClosed, background: AppColors.amberSoft, foreground: AppColors.amberInk),
                       Switch(
                         key: Key('hours.day.${d.weekday}'),
                         value: d.open != null,
-                        onChanged: (open) => _setDay(DayHours(
-                          weekday: d.weekday,
-                          open: open ? const TimeRange(540, 1260) : null,
-                        )),
+                        onChanged: (open) =>
+                            _setDay(DayHours(weekday: d.weekday, open: open ? const TimeRange(540, 1260) : null)),
                       ),
                     ],
                   ),
                   if (d.open != null)
                     Wrap(
                       spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
+                        ActionChip(
+                          key: Key('hours.open.${d.weekday}'),
+                          avatar: const Icon(Icons.wb_sunny_outlined, size: 18),
+                          label: Text(formatMinutes(d.open!.start)),
+                          onPressed: () async {
+                            final m = await _pickTime(d.open!.start);
+                            if (m != null) _setDay(d.copyWith(open: () => TimeRange(m, d.open!.end)));
+                          },
+                        ),
+                        const Text('–'),
+                        ActionChip(
+                          key: Key('hours.close.${d.weekday}'),
+                          avatar: const Icon(Icons.nightlight_outlined, size: 18),
+                          label: Text(formatMinutes(d.open!.end)),
+                          onPressed: () async {
+                            final m = await _pickTime(d.open!.end);
+                            if (m != null) _setDay(d.copyWith(open: () => TimeRange(d.open!.start, m)));
+                          },
+                        ),
                         for (final b in d.breaks)
                           InputChip(
                             label: Text(l10n.breakLabel(formatMinutes(b.start), formatMinutes(b.end))),
-                            onDeleted: () =>
-                                _setDay(d.copyWith(breaks: [...d.breaks]..remove(b))),
+                            onDeleted: () => _setDay(d.copyWith(breaks: [...d.breaks]..remove(b))),
                           ),
                         ActionChip(
                           avatar: const Icon(Icons.add, size: 18),
@@ -172,11 +174,7 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
         Row(
           children: [
             Expanded(child: Text(l10n.holidaysTitle, style: Theme.of(context).textTheme.titleMedium)),
-            TextButton.icon(
-              icon: const Icon(Icons.add),
-              label: Text(l10n.addHoliday),
-              onPressed: _addHoliday,
-            ),
+            TextButton.icon(icon: const Icon(Icons.add), label: Text(l10n.addHoliday), onPressed: _addHoliday),
           ],
         ),
         if (_schedule.holidays.isEmpty) Text(l10n.noHolidays),
@@ -188,8 +186,8 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
             subtitle: h.reason == null ? null : Text(h.reason!),
             trailing: IconButton(
               icon: const Icon(Icons.delete_outline),
-              onPressed: () => setState(() => _schedule =
-                  _schedule.copyWith(holidays: [..._schedule.holidays]..remove(h))),
+              onPressed: () =>
+                  setState(() => _schedule = _schedule.copyWith(holidays: [..._schedule.holidays]..remove(h))),
             ),
           ),
         const SizedBox(height: 16),

@@ -10,6 +10,7 @@ import '../../../app/routes.dart';
 import '../../../app/theme.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/domain/entities.dart';
+import '../../../core/domain/geo.dart';
 import '../../../core/domain/notifications.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
@@ -19,6 +20,7 @@ import '../../../core/utils/run_action.dart';
 import '../../staff_console/presentation/staff_console_providers.dart';
 import '../data/business_setup_providers.dart';
 import 'business_setup_providers.dart';
+import 'location_pin.dart';
 
 final _displayTokenProvider = FutureProvider.autoDispose.family<String, String>(
   (ref, branchId) => ref.watch(businessSetupRepositoryProvider).displayToken(branchId),
@@ -72,6 +74,8 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   late int _nearTurnAt;
   late bool _listed;
   late final TextEditingController _slug;
+  late final TextEditingController _address;
+  GeoPoint? _pin;
   bool _busy = false;
 
   static const _minuteOptions = [5, 10, 15, 20, 30, 45, 60];
@@ -80,6 +84,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
   void initState() {
     super.initState();
     _slug = TextEditingController(text: widget.business.slug)..addListener(() => setState(() {}));
+    _address = TextEditingController(text: widget.branch.address)..addListener(() => setState(() {}));
     _reset();
   }
 
@@ -92,11 +97,19 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
     _nearTurnAt = widget.branch.nearTurnAt;
     _listed = widget.business.listedInDiscovery;
     _slug.text = widget.business.slug;
+    _address.text = widget.branch.address;
+    _pin = _savedPin;
+  }
+
+  GeoPoint? get _savedPin {
+    final b = widget.branch;
+    return b.lat == null || b.lng == null ? null : GeoPoint(b.lat!, b.lng!);
   }
 
   @override
   void dispose() {
     _slug.dispose();
+    _address.dispose();
     super.dispose();
   }
 
@@ -110,7 +123,10 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
 
   bool get _publicDirty => _listed != widget.business.listedInDiscovery || _slug.text.trim() != widget.business.slug;
 
-  bool get _dirty => _branchDirty || _publicDirty;
+  bool get _locationDirty =>
+      _address.text.trim() != widget.branch.address || _pin?.lat != _savedPin?.lat || _pin?.lng != _savedPin?.lng;
+
+  bool get _dirty => _branchDirty || _publicDirty || _locationDirty;
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context);
@@ -128,6 +144,15 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
             assignmentMode: _assignment,
             notifyChannel: _notify,
             nearTurnAt: _nearTurnAt,
+            idempotencyKey: const Uuid().v4(),
+          );
+        }
+        if (_locationDirty) {
+          await repo.saveBranchLocation(
+            widget.branch.id,
+            address: _address.text,
+            lat: _pin?.lat,
+            lng: _pin?.lng,
             idempotencyKey: const Uuid().v4(),
           );
         }
@@ -224,6 +249,21 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
       onListed: (v) => setState(() => _listed = v),
     );
     final display = _DisplayCard(branchId: widget.branch.id);
+    final location = _Section(
+      icon: Icons.location_on_outlined,
+      title: l10n.venueLocation,
+      subtitle: l10n.venueLocationHelp,
+      children: [
+        TextField(
+          key: const Key('settings.address'),
+          controller: _address,
+          decoration: InputDecoration(labelText: l10n.addressLabel),
+          maxLines: 2,
+        ),
+        const SizedBox(height: 12),
+        LocationPin(pin: _pin, onChanged: (p) => setState(() => _pin = p)),
+      ],
+    );
     final messages = _MessagesCard(
       branchId: widget.branch.id,
       channel: _notify,
@@ -244,13 +284,13 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                       children: [
                         Expanded(child: Column(children: [rules, const SizedBox(height: 16), messages])),
                         const SizedBox(width: 16),
-                        Expanded(child: Column(children: [public, const SizedBox(height: 16), display])),
+                        Expanded(child: Column(children: [location, const SizedBox(height: 16), public, const SizedBox(height: 16), display])),
                       ],
                     ),
                   )
                 : ListView(
                     padding: const EdgeInsets.all(16),
-                    children: [rules, const SizedBox(height: 16), messages, const SizedBox(height: 16), public, const SizedBox(height: 16), display],
+                    children: [rules, const SizedBox(height: 16), messages, const SizedBox(height: 16), location, const SizedBox(height: 16), public, const SizedBox(height: 16), display],
                   ),
           ),
         ),

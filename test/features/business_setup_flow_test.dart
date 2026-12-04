@@ -4,13 +4,23 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:queue/app/app.dart';
 import 'package:queue/app/retry_policy.dart';
 import 'package:queue/core/domain/entities.dart';
+import 'package:queue/core/domain/geo.dart';
 import 'package:queue/core/fake_backend/fake_backend.dart';
 import 'package:queue/core/fake_backend/fake_backend_provider.dart';
+import 'package:queue/core/location/location_service.dart';
+
+class _AtVenue implements LocationService {
+  @override
+  Future<GeoPoint?> current() async => const GeoPoint(31.4700, 74.4100);
+}
 
 Future<void> _pumpApp(WidgetTester tester, FakeBackend backend) async {
   await tester.pumpWidget(ProviderScope(
     retry: appRetry,
-    overrides: [fakeBackendProvider.overrideWithValue(backend)],
+    overrides: [
+      fakeBackendProvider.overrideWithValue(backend),
+      locationServiceProvider.overrideWithValue(_AtVenue()),
+    ],
     child: const QueueApp(),
   ));
   await tester.pumpAndSettle();
@@ -44,11 +54,29 @@ void main() {
     await _login(tester, '03111111111');
     await tester.tap(find.byKey(const Key('home.registerBusiness')));
     await tester.pumpAndSettle();
+    // Step 1: info. Can't continue without a name.
+    await tester.tap(find.byKey(const Key('register.next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Step 1 of 3 · Business info'), findsOneWidget);
     await tester.enterText(find.byKey(const Key('register.name')), 'Glow Salon');
     await tester.enterText(find.byKey(const Key('register.branch')), 'DHA');
+    await tester.tap(find.byKey(const Key('register.type.salon')));
+    await tester.tap(find.byKey(const Key('register.next')));
+    await tester.pumpAndSettle();
+    // Step 2: address + map pin from the device.
     await tester.enterText(find.byKey(const Key('register.address')), 'Phase 5, Lahore');
+    await tester.tap(find.byKey(const Key('location.useCurrent')));
+    await tester.pumpAndSettle();
+    expect(find.text('31.47000, 74.41000'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('register.next')));
+    await tester.pumpAndSettle();
+    // Step 3: review, then submit.
+    expect(find.text('Glow Salon · DHA'), findsOneWidget);
+    expect(find.text('Pinned on the map'), findsOneWidget);
     await tester.tap(find.byKey(const Key('register.submit')));
     await tester.pumpAndSettle();
+    final glow = backend.branches.values.singleWhere((b) => b.name == 'DHA');
+    expect((glow.lat, glow.lng), (31.47, 74.41));
 
     expect(find.text('Glow Salon · DHA'), findsWidgets);
     expect(find.textContaining('waiting for approval'), findsOneWidget);

@@ -111,3 +111,60 @@ class BranchSchedule {
   BranchSchedule copyWith({List<DayHours>? week, List<Holiday>? holidays}) =>
       BranchSchedule(week: week ?? this.week, holidays: holidays ?? this.holidays);
 }
+
+/// What a customer sees next to a place: open (until when), on a break
+/// (back when), or closed (opens when). Shown in Saved places.
+enum OpenStatus { open, onBreak, closed }
+
+class OpenState {
+  const OpenState(this.status, this.changesAt, {this.breakNext = false});
+
+  final OpenStatus status;
+
+  /// Open now and [changesAt] is the start of a break, not closing time.
+  final bool breakNext;
+
+  /// Open → when it stops; on break / closed → when it reopens. Null when
+  /// nothing changes in the next [_lookAheadDays] days (open 24/7, or no
+  /// hours set).
+  final DateTime? changesAt;
+}
+
+const _lookAheadDays = 8;
+
+/// Branch-local [local]. Holidays, breaks and closed days all count.
+OpenState openStateAt(BranchSchedule s, DateTime local) {
+  final open = s.isOpenAt(local);
+  final OpenStatus status;
+  if (open) {
+    status = OpenStatus.open;
+  } else {
+    final d = s.day(local.weekday);
+    final m = local.hour * 60 + local.minute;
+    final inBreak = !s.isHoliday(local) && d.open != null && d.open!.contains(m) && d.breaks.any((b) => b.contains(m));
+    status = inBreak ? OpenStatus.onBreak : OpenStatus.closed;
+  }
+  // Every instant the state can flip: midnights (holidays), opening, closing
+  // and break edges. The first one that differs from now is the change.
+  final today = DateTime(local.year, local.month, local.day);
+  final candidates = <DateTime>[];
+  for (var i = 0; i <= _lookAheadDays; i++) {
+    final day = DateTime(today.year, today.month, today.day + i);
+    candidates.add(day);
+    final h = s.day(day.weekday);
+    if (h.open == null) continue;
+    for (final minute in [h.open!.start, h.open!.end, for (final b in h.breaks) ...[b.start, b.end]]) {
+      candidates.add(day.add(Duration(minutes: minute)));
+    }
+  }
+  candidates.sort();
+  for (final c in candidates) {
+    if (c.isAfter(local) && s.isOpenAt(c) != open) {
+      final m = c.hour * 60 + c.minute;
+      final h = s.day(c.weekday);
+      final breakNext = open && !s.isHoliday(c) && h.breaks.any((b) => b.start == m);
+      return OpenState(status, c, breakNext: breakNext);
+    }
+  }
+  return OpenState(status, null);
+}

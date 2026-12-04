@@ -36,6 +36,18 @@ abstract interface class BusinessSetupRepository {
     required BusinessType type,
     required String branchName,
     required String address,
+    double? lat,
+    double? lng,
+    required String idempotencyKey,
+  });
+
+  /// FR-28 / ADR-038: the branch's address and map pin (for "Nearest").
+  /// Throws INVALID_INPUT for an empty address or impossible coordinates.
+  Future<Branch> saveBranchLocation(
+    String branchId, {
+    required String address,
+    double? lat,
+    double? lng,
     required String idempotencyKey,
   });
 

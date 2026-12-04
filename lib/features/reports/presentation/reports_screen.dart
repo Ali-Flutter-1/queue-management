@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/domain/issue_report.dart';
 import '../../../app/theme.dart';
 import '../../../core/domain/appointments.dart';
 import '../../../core/domain/reports.dart';
@@ -20,6 +21,10 @@ typedef _ReportQuery = ({String branchId, DateTime from, DateTime to});
 
 final _reportProvider = FutureProvider.autoDispose.family<BranchReport, _ReportQuery>(
   (ref, q) => ref.watch(reportsRepositoryProvider).branchReport(q.branchId, from: q.from, to: q.to),
+);
+
+final _issuesProvider = FutureProvider.autoDispose.family<List<IssueReport>, _ReportQuery>(
+  (ref, q) => ref.watch(reportsRepositoryProvider).customerReports(q.branchId, from: q.from, to: q.to),
 );
 
 /// FR-22 / FR-34 reports (business admin), Stitch "Reports & Analytics" design.
@@ -136,6 +141,10 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
               error: (e, _) => [Text(failureMessage(l10n, e))],
               data: (r) => _content(context, r, now),
             ),
+            if (report.hasValue)
+              _CustomerReportsCard(
+                reports: ref.watch(_issuesProvider((branchId: br.id, from: from, to: to))),
+              ),
           ],
         );
       },
@@ -507,6 +516,71 @@ class _BedsSection extends StatelessWidget {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// FR-36: what customers reported, by token number only.
+class _CustomerReportsCard extends StatelessWidget {
+  const _CustomerReportsCard({required this.reports});
+
+  final AsyncValue<List<IssueReport>> reports;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final fmt = DateFormat.MMMd(l10n.localeName).add_jm();
+    final list = reports.value ?? const <IssueReport>[];
+    return Card(
+      key: const Key('reports.customerReports'),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(children: [
+              const CircleAvatar(
+                radius: 16,
+                backgroundColor: AppColors.amberSoft,
+                child: Icon(Icons.report_outlined, size: 18, color: AppColors.amberInk),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(l10n.customerReportsTitle, style: theme.textTheme.titleMedium)),
+              if (list.isNotEmpty) Pill(label: '${list.length}'),
+            ]),
+            const SizedBox(height: 8),
+            if (reports.hasError)
+              Text(failureMessage(l10n, reports.error!))
+            else if (list.isEmpty)
+              Text(l10n.noCustomerReports, style: theme.textTheme.bodySmall)
+            else
+              for (final (i, r) in list.indexed) ...[
+                if (i > 0) const Divider(height: 16),
+                Row(
+                  key: Key('reports.issue.${r.id}'),
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SizedBox(width: 64, child: Text(r.tokenLabel, style: theme.textTheme.titleSmall)),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l10n.issueKind(r.kind), style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                          if (r.note != null) Text(r.note!, style: theme.textTheme.bodyMedium),
+                          Text(
+                            [?r.serviceName, fmt.format(r.createdAt)].join(' · '),
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+          ],
+        ),
       ),
     );
   }

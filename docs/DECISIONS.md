@@ -252,6 +252,8 @@ Design elements without real data are adapted, not faked: no photos/ratings unti
 Layout rules learned: on phones every row of pills/actions must wrap or flex (Urdu text is longer); keep primary actions reachable without scrolling (login step 2 replaces step 1; branch page has a fixed bottom bar).
 Business screens share `StaffShell` (`lib/features/staff_console/presentation/staff_shell.dart`): brand, branch, counter controls (console), Console / Triage·Beds / Reports / Setup tabs, language, sign-out. Hospital screens never show diagnoses, vitals, age or sex even when a design does (AGENTS.md "Must not").
 Charts use the validated aqua `#00B894`/`#00A888` + amber `#F2A600`/`#D28E05` (the brand teal is too grey for data marks).
+Registration is a 3-step flow (business info → location & hours → review); the design's Capacity step stays in Setup after submitting, and its verification items (NTN, storefront photo, WhatsApp business number) wait on an onboarding-verification decision. Booking follows the "Book Appointment" design without staff choice (bookings aren't per counter yet), ratings, notes (could carry medical details) or a cancellation-policy promise.
+Customer side has a bottom bar (Explore / Live ticket / Profile). The "Profile & History" design is built without the WhatsApp/SMS/reminder toggles (customers already get every message in the app; per-customer channel choice would move cost to businesses — needs a decision), city, "avg wait saved" (no honest baseline) and Help & support (no destination yet). "Saved Places" is built with real open status from branch hours (`openStateAt`) and live waiting counts; the design's "Book Slot" button is one "Join queue" (open) or "View details" (closed) button that opens the branch page, where booking already lives. Saved places are per customer on the server (max 100), unsaving always works, and places of suspended businesses drop out of the list.
 Setup, Beds and Reports are **top-level routes** (same URLs under `/staff/...`): nested under `/staff` they kept a hidden, paused console underneath whose data went stale.
 Dialogs, bottom sheets, menus, snackbars and switches are styled once in the theme (white, radius 20 / 24, no tint), not per screen. On phones (< 600 px) StaffShell is three thin rows (logo + branch + language + ⋮ menu; section tabs; console controls), under a quarter of the screen. Every screen is checked at 390×844 for RenderFlex overflow before a UI change is done. New screens follow the same system; refine as more Stitch screenshots arrive.
 
@@ -275,7 +277,14 @@ Dialogs, bottom sheets, menus, snackbars and switches are styled once in the the
 ## ADR-038 — Device location for "nearest first" (FR-28)
 **Status:** Accepted
 **Decision:** Package `geolocator`, behind `LocationService` (`lib/core/location/location_service.dart`) so tests and other platforms can swap it. Location is requested **only when the customer taps "Nearest"**, at low accuracy (city block), sent with that search request and **never stored** on the server or device. Denied/off → a message and results stay unsorted. The server returns `distanceKm` per branch (haversine in `lib/core/domain/geo.dart`, tested; PostGIS or the same formula on the real backend); ordering results for display stays in the app like "shortest wait". Permissions: iOS/macOS `NSLocationWhenInUseUsageDescription`, macOS location entitlement, Android `ACCESS_COARSE_LOCATION` only.
-**Consequences:** Branches need lat/lng (Setup will need a map pin or address geocoding: TODO). Branches without coordinates sort last.
+**Consequences:** Branches without coordinates sort last. Owners set the pin with "Use my current location" while at the venue (registration step 2, Setup → Settings → Venue location), via `registerBusiness(lat, lng)` / `saveBranchLocation`; the server checks both-or-neither and a valid range (`isValidCoordinate`). No map tiles yet (no map package); geocoding a typed address is a later option.
+
+---
+
+## ADR-039 — Platform admin overview: counts only
+**Status:** Accepted
+**Decision:** The platform admin home (Stitch "Platform Super Admin · Overview") shows cross-tenant **counts**: approved / pending businesses, waiting now, served today, messages today by channel, businesses by type, and one live row per branch (counters open, waiting, today's average join→call wait, Live / Busy / Closed). It never shows customer names, phones or tickets; it is the one place allowed to read across tenants, and only for the platform_admin role. No branch event stream covers the whole platform, so it refreshes on demand (button, after approve/suspend) rather than polling. "Busy" = 8+ waiting per open counter, or people waiting with none open: a support hint, not an SLA.
+Left out of the design until real data exists: FBR NTN / PMC licence / storefront-photo verification, city load (branches have no city field), alert-delivery rate and latency (no sender yet), audit-log export.
 
 ---
 
@@ -301,3 +310,29 @@ Dialogs, bottom sheets, menus, snackbars and switches are styled once in the the
 | Q-7 | Limit how early a customer can join remotely (e.g. only when ≤ N people or ≤ X minutes ahead)? | Default: no limit; revisit after pilot. |
 | Q-6 | Should staff invites need an explicit accept (and an SMS invite)? | Default: no; membership is active on first sign-in with that phone (ADR-023). |
 | Q-5 | Estimated wait when counters serve different service mixes | **Answered by ADR-034** (simulation handles service mixes and preferred counters). |
+
+## ADR-040 — Customer issue reports and Help & support (FR-36)
+
+**Status:** Accepted (2026-12-04)
+
+**Decision:** Customers can report one problem per ticket (wrong wait time, missed turn, something else, plus an optional note of up to 500 characters) for tickets from the last 7 days, from the app (Profile → Help & support) or the web ticket. Reports go only to that business's admins (Reports → "Customer reports"), shown by token number, never by name. The note field asks people not to write medical details. Stored server-side in an `issue_reports` table (tenant-scoped, unique on `ticket_id`).
+
+The Stitch "Help & Support" design is adapted:
+- **No "Chat on WhatsApp" support desk, hours or reply time.** There is no support number or team yet; add it when one exists (open question).
+- Terms, Privacy and the version footer were added later as drafts (ADR-041).
+- **FAQs describe only real features**, including "Need 5 more minutes" (ADR-041). FAQs cover turn alerts, missed calls, cancel/reschedule, how waits are estimated, using it without the app, and "not an emergency service — call 1122".
+
+**Why:** The queue is only as good as its accuracy (STRATEGY.md §2); customer reports give businesses a direct signal about wrong estimates and missed turns, tied to a real ticket so they can't be used for spam about other businesses.
+
+## ADR-041 — "Need 5 more minutes", legal pages, version footer
+
+**Status:** Accepted (2026-12-04)
+
+**"Need 5 more minutes" (pushback).** A waiting customer (app or web ticket) can ask once per ticket, before being called, not to be called for 5 minutes (`pushbackDuration`). The server sets `tickets.held_until = now + 5 min`. While held, the ticket is skipped by "call next" and auto-assign (even if it is the only one waiting), sorts after everyone callable, and keeps its original place: when the hold ends it is next again if nobody passed it in the meantime. Staff see a "Back at …" pill and can still call the ticket by hand. Rules and tests: `isHeld`, `canPushBack`, `compareForCall` step 0 in `queue_rules.dart` (FLOW.md §3).
+- *Why a hold, not "move back N places":* N places means different times at different speeds; a fixed time is what the customer asked for and is easy to explain.
+- *Why once:* repeated holds would let one person block a counter's line indefinitely.
+
+**Terms of Service and Privacy Policy.** Drafts in `assets/legal/{terms,privacy}_{en,ur}.md`, written from what the app actually does (no diagnoses stored, token numbers only on public screens, location not stored, message providers). Bracketed parts (company name, contact, retention, age, governing law, liability) are open for the legal review. While `AppConfig.legalReviewed` is false both pages show a "Draft" banner. The text lives in assets, not ARB files: it is long, reviewed as a whole and versioned as a document. Public routes `/legal/terms` and `/legal/privacy` (work signed out); linked from login and Help & support. The Urdu text needs a professional translation check along with the legal review.
+
+**Version footer.** `AppConfig.version` is shown in Help & support; a test keeps it equal to `version:` in pubspec.yaml (no `package_info_plus` dependency for one string).
+

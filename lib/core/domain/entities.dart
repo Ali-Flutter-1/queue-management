@@ -124,6 +124,9 @@ class Branch {
   final int nearTurnAt;
 
   Branch copyWith({
+    String? address,
+    double? lat,
+    double? lng,
     bool? requireCheckIn,
     int? noShowMinutes,
     bool? customerChoosesStaff,
@@ -135,9 +138,9 @@ class Branch {
         id: id,
         businessId: businessId,
         name: name,
-        address: address,
-        lat: lat,
-        lng: lng,
+        address: address ?? this.address,
+        lat: lat ?? this.lat,
+        lng: lng ?? this.lng,
         timezone: timezone,
         requireCheckIn: requireCheckIn ?? this.requireCheckIn,
         noShowMinutes: noShowMinutes ?? this.noShowMinutes,
@@ -255,6 +258,7 @@ class Ticket {
     this.startedAt,
     this.completedAt,
     this.cancelledAt,
+    this.heldUntil,
   })  : source = source ?? (customerId == null ? TicketSource.staff : TicketSource.app),
         assert(customerId != null || walkInName != null, 'A ticket needs a customer or a walk-in name');
 
@@ -293,6 +297,10 @@ class Ticket {
   final DateTime? completedAt;
   final DateTime? cancelledAt;
 
+  /// "Need 5 more minutes": not called before this time. Set once per
+  /// ticket; non-null also means the pushback was used.
+  final DateTime? heldUntil;
+
   /// Created by staff at the counter.
   bool get isWalkIn => source == TicketSource.staff;
 
@@ -320,6 +328,7 @@ class Ticket {
     DateTime? Function()? startedAt,
     DateTime? Function()? completedAt,
     DateTime? Function()? cancelledAt,
+    DateTime? Function()? heldUntil,
   }) =>
       Ticket(
         id: id,
@@ -347,5 +356,6 @@ class Ticket {
         startedAt: startedAt != null ? startedAt() : this.startedAt,
         completedAt: completedAt != null ? completedAt() : this.completedAt,
         cancelledAt: cancelledAt != null ? cancelledAt() : this.cancelledAt,
+        heldUntil: heldUntil != null ? heldUntil() : this.heldUntil,
       );
 }

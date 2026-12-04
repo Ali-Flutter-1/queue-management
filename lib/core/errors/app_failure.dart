@@ -21,6 +21,7 @@ enum AppErrorCode {
   slugTaken('SLUG_TAKEN'),
   wrongCounter('WRONG_COUNTER'),
   notFound('NOT_FOUND'),
+  alreadyReported('ALREADY_REPORTED'),
   network('NETWORK'),
   unknown('UNKNOWN');
 

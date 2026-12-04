@@ -1,3 +1,4 @@
+import '../../../core/domain/issue_report.dart';
 import '../../../core/domain/entities.dart';
 import '../../booking/domain/ticket_repository.dart';
 import '../../discovery/domain/discovery_repository.dart';
@@ -34,5 +35,12 @@ abstract interface class PublicRepository {
 
   Future<Ticket> guestCancel(String ticketId, String accessToken, {required String idempotencyKey});
 
+  /// FR-36 for web-ticket guests; same rules as [TicketRepository.reportIssue].
+  Future<void> guestReportIssue(String ticketId, String accessToken, IssueKind kind,
+      {String? note, required String idempotencyKey});
+
   Future<Ticket> guestCheckIn(String ticketId, String accessToken, String code, {required String idempotencyKey});
+
+  /// [TicketRepository.pushBack] for web-ticket guests.
+  Future<Ticket> guestPushBack(String ticketId, String accessToken, {required String idempotencyKey});
 }

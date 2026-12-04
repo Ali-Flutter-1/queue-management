@@ -16,7 +16,9 @@ import '../../../core/utils/clock.dart';
 import '../../auth/presentation/session_controller.dart';
 import '../../booking/presentation/booking_providers.dart';
 import '../domain/discovery_repository.dart';
+import '../../profile/presentation/customer_nav.dart';
 import 'discovery_providers.dart';
+import 'save_button.dart';
 
 IconData businessIcon(BusinessType t) => switch (t) {
       BusinessType.barber => Icons.content_cut,
@@ -44,6 +46,7 @@ class DiscoveryScreen extends ConsumerWidget {
     final byBusiness = {for (final r in results.value ?? const <BranchSummary>[]) r.business.id: r};
 
     return Scaffold(
+      bottomNavigationBar: const CustomerNavBar(current: CustomerTab.explore),
       body: SafeArea(
         child: CustomScrollView(
           slivers: [
@@ -402,12 +405,13 @@ class _PlaceCard extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(child: Text(r.business.name, style: theme.textTheme.titleMedium)),
-                            status,
+                            SaveButton(branchId: r.branch.id),
                           ],
                         ),
-                        const SizedBox(height: 2),
                         Text('${r.branch.name} · ${l10n.businessType(r.business.type)}',
                             style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        const SizedBox(height: 6),
+                        status,
                       ],
                     ),
                   ),

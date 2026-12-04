@@ -65,7 +65,7 @@ void main() {
     await tester.tap(find.text('Tomorrow'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.byKey(const Key('booking.slot.14:30')), 200,
-        scrollable: find.descendant(of: find.byType(GridView), matching: find.byType(Scrollable)));
+        scrollable: find.descendant(of: find.byKey(const Key('booking.list')), matching: find.byType(Scrollable)).first);
     await tester.tap(find.byKey(const Key('booking.slot.14:30')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('booking.confirm')));

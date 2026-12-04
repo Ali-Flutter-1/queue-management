@@ -1712,4 +1712,419 @@ class AppLocalizationsUr extends AppLocalizations {
   String distanceKm(String km) {
     return '$km کلومیٹر';
   }
+
+  @override
+  String get changeLabel => 'تبدیل کریں';
+
+  @override
+  String get selectDate => 'تاریخ منتخب کریں';
+
+  @override
+  String get morning => 'صبح';
+
+  @override
+  String get afternoon => 'دوپہر';
+
+  @override
+  String get evening => 'شام';
+
+  @override
+  String get summaryTitle => 'خلاصہ';
+
+  @override
+  String get dateAndTime => 'تاریخ اور وقت';
+
+  @override
+  String get totalLabel => 'کل';
+
+  @override
+  String payAtVenue(String price) {
+    return '$price · ادائیگی موقع پر';
+  }
+
+  @override
+  String get bookingNotifyNote =>
+      'باری قریب آنے پر ہم آپ کو اطلاع دیں گے۔ اپنے ٹکٹ سے کسی بھی وقت منسوخ یا وقت تبدیل کریں۔';
+
+  @override
+  String get noPinYet => 'ابھی نقشے پر پن نہیں';
+
+  @override
+  String get pinnedLabel => 'نقشے پر پن لگا دیا گیا';
+
+  @override
+  String get pinHelp =>
+      'اپنی جگہ پر کھڑے ہو کر لوکیشن استعمال کریں تاکہ صارفین “قریب ترین” سے آپ کو ڈھونڈ سکیں۔';
+
+  @override
+  String get clearPin => 'پن ہٹائیں';
+
+  @override
+  String get useCurrentLocation => 'میری موجودہ لوکیشن استعمال کریں';
+
+  @override
+  String get locationUnavailablePin =>
+      'لوکیشن نہیں مل سکی۔ لوکیشن آن کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String get stepInfo => 'کاروبار کی معلومات';
+
+  @override
+  String get stepLocation => 'لوکیشن اور اوقات';
+
+  @override
+  String get stepReview => 'جائزہ';
+
+  @override
+  String get businessIdentity => 'کاروبار کی شناخت';
+
+  @override
+  String get venueLocation => 'جگہ کی لوکیشن';
+
+  @override
+  String get operatingHours => 'اوقاتِ کار';
+
+  @override
+  String get defaultHoursNote =>
+      'شروع میں پیر تا ہفتہ، صبح 9 سے رات 9 بجے تک۔ اوقات، وقفے (مثلاً جمعہ) اور چھٹیاں سیٹ اپ → اوقات میں تبدیل کریں۔';
+
+  @override
+  String get readyToSubmit => 'جمع کرانے کے لیے تیار';
+
+  @override
+  String get afterSubmitTitle => 'آگے کیا ہوگا';
+
+  @override
+  String get afterSubmitNote =>
+      'جائزے کے دوران سیٹ اپ میں اپنی سروسز، کاؤنٹرز اور عملہ شامل کریں۔ منظوری کے بعد صارفین آپ کو دیکھ سکیں گے۔';
+
+  @override
+  String get businessSetupLabel => 'کاروبار سیٹ اپ';
+
+  @override
+  String continueTo(String name) {
+    return '$name پر جائیں';
+  }
+
+  @override
+  String get submitForApproval => 'منظوری کے لیے جمع کرائیں';
+
+  @override
+  String get venueLocationHelp =>
+      'صارفین اسے راستے اور “قریب ترین” کے لیے استعمال کرتے ہیں۔';
+
+  @override
+  String get overviewTitle => 'جائزہ';
+
+  @override
+  String get overviewHelp =>
+      'تمام کاروباروں کی لائیو گنتی۔ کسی صارف کی تفصیل نہیں۔';
+
+  @override
+  String get pendingHelp =>
+      'صارفین کو دکھانے سے پہلے تصدیق کریں کہ کاروبار اصلی ہے۔';
+
+  @override
+  String get activeBusinesses => 'فعال کاروبار';
+
+  @override
+  String get waitingNowLabel => 'ابھی انتظار میں';
+
+  @override
+  String get servedTodayLabel => 'آج خدمت ہوئی';
+
+  @override
+  String get messagesNotSentYet =>
+      'آؤٹ باکس سے گنتی؛ اصل ترسیل فراہم کنندہ منتخب ہونے کے بعد شروع ہوگی۔';
+
+  @override
+  String get businessTypesTitle => 'کاروبار کی اقسام';
+
+  @override
+  String get liveVenuesTitle => 'لائیو مقامات';
+
+  @override
+  String get liveVenuesHelp =>
+      'ہر برانچ کے کاؤنٹر، انتظار اور آج کا اوسط انتظار، سب سے مصروف پہلے۔';
+
+  @override
+  String get venueColumn => 'مقام اور برانچ';
+
+  @override
+  String get countersOpenColumn => 'کھلے کاؤنٹر';
+
+  @override
+  String get avgWaitTodayColumn => 'آج اوسط انتظار';
+
+  @override
+  String get statusColumn => 'حالت';
+
+  @override
+  String get busyLabel => 'مصروف';
+
+  @override
+  String get liveLabel => 'لائیو';
+
+  @override
+  String get refresh => 'تازہ کریں';
+
+  @override
+  String get navExplore => 'تلاش';
+
+  @override
+  String get navLiveTicket => 'لائیو ٹکٹ';
+
+  @override
+  String get navProfile => 'پروفائل';
+
+  @override
+  String get noActiveTicket => 'آپ ابھی کسی قطار میں نہیں ہیں۔';
+
+  @override
+  String get profileTitle => 'پروفائل اور تاریخچہ';
+
+  @override
+  String get phoneVerified => 'تصدیق شدہ';
+
+  @override
+  String get visitsTotal => 'وزٹس';
+
+  @override
+  String get activeNow => 'ابھی قطار میں';
+
+  @override
+  String get avgWaitLabel => 'اوسط انتظار';
+
+  @override
+  String get notificationsTitle => 'اطلاعات';
+
+  @override
+  String get notificationsHelp =>
+      'ہر وزٹ کے لیے اس ایپ پر بھیجی جاتی ہیں۔ فون کی سیٹنگز سے بند کریں۔';
+
+  @override
+  String get recentVisitsTitle => 'حالیہ وزٹس';
+
+  @override
+  String get filterAll => 'سب';
+
+  @override
+  String get noVisitsYet => 'ابھی کوئی وزٹ نہیں۔';
+
+  @override
+  String get bookAgain => 'دوبارہ بک کریں';
+
+  @override
+  String get savedPlacesTitle => 'محفوظ مقامات';
+
+  @override
+  String savedPlacesRow(int count) {
+    return 'محفوظ مقامات ($count)';
+  }
+
+  @override
+  String get searchSavedHint => 'محفوظ مقامات تلاش کریں…';
+
+  @override
+  String get noSavedPlaces => 'ابھی کوئی محفوظ مقام نہیں۔';
+
+  @override
+  String get savedPlacesHint =>
+      'کسی بھی مقام پر بک مارک دبائیں تاکہ وہ یہاں محفوظ ہو جائے۔';
+
+  @override
+  String get savePlace => 'مقام محفوظ کریں';
+
+  @override
+  String get unsavePlace => 'محفوظ سے ہٹائیں';
+
+  @override
+  String get placeSaved => 'محفوظ ہو گیا';
+
+  @override
+  String get placeRemoved => 'محفوظ سے ہٹا دیا';
+
+  @override
+  String get openAllDay => '24 گھنٹے کھلا';
+
+  @override
+  String openClosesAt(String time) {
+    return 'کھلا · $time بجے بند';
+  }
+
+  @override
+  String get onBreak => 'وقفہ';
+
+  @override
+  String onBreakBackAt(String time) {
+    return 'وقفہ · $time بجے واپس';
+  }
+
+  @override
+  String closedOpensAt(String when) {
+    return 'بند · $when کھلے گا';
+  }
+
+  @override
+  String get viewDetails => 'تفصیل دیکھیں';
+
+  @override
+  String openBreakAt(String time) {
+    return 'کھلا · $time بجے وقفہ';
+  }
+
+  @override
+  String get helpSupport => 'مدد اور سپورٹ';
+
+  @override
+  String get searchHelpHint => 'سوالات تلاش کریں…';
+
+  @override
+  String get reportCardTitle => 'وزٹ میں کوئی مسئلہ؟';
+
+  @override
+  String get reportCardBody =>
+      'اگر انتظار کا وقت غلط تھا یا آپ کی باری چھوٹ گئی تو کاروبار کو بتائیں۔ وہ آپ کا ٹوکن نمبر اور آپ کا لکھا ہوا دیکھیں گے۔';
+
+  @override
+  String get reportIssue => 'قطار کا مسئلہ رپورٹ کریں';
+
+  @override
+  String get reportIssueHint => 'غلط انتظار کے وقت یا چھوٹی ہوئی باری کے لیے';
+
+  @override
+  String get reportProblem => 'مسئلہ رپورٹ کریں';
+
+  @override
+  String get faqTitle => 'اکثر پوچھے جانے والے سوالات';
+
+  @override
+  String get noHelpResults => 'آپ کی تلاش سے کوئی سوال نہیں ملا۔';
+
+  @override
+  String get faqTurnQ => 'مجھے کیسے پتا چلے گا کہ میری باری آ گئی؟';
+
+  @override
+  String get faqTurnA =>
+      'آپ کا ٹکٹ قطار میں آپ کی جگہ اور اندازاً انتظار براہِ راست دکھاتا ہے۔ جب آپ سے آگے چند لوگ رہ جائیں اور جب آپ کو بلایا جائے تو ایپ پیغام بھی بھیجتی ہے۔';
+
+  @override
+  String get faqMissedQ => 'اگر میں اپنی باری پر نہ پہنچوں تو کیا ہوگا؟';
+
+  @override
+  String get faqMissedA =>
+      'عملہ تھوڑی دیر تک آپ کو دوبارہ بلا سکتا ہے۔ اگر پھر بھی آپ نہ آئیں تو ٹکٹ چھوٹا ہوا مان لیا جاتا ہے اور آپ کو دوبارہ شامل ہونا ہوگا۔';
+
+  @override
+  String get faqCancelQ => 'کیا میں اپوائنٹمنٹ منسوخ یا تبدیل کر سکتا ہوں؟';
+
+  @override
+  String get faqCancelA =>
+      'جی ہاں۔ اپنا ٹکٹ کھولیں اور وقت بدلیں یا منسوخ کریں دبائیں۔ واک اِن قطار میں قطار چھوڑیں دبائیں تاکہ پیچھے والے آگے آ سکیں۔';
+
+  @override
+  String get faqWaitQ => 'میرا انتظار کا وقت کیسے نکالا جاتا ہے؟';
+
+  @override
+  String get faqWaitA =>
+      'آپ سے آگے لوگوں، کھلے کاؤنٹرز اور ہر سروس میں عموماً لگنے والے وقت سے۔ قطار چلنے کے ساتھ یہ بدلتا رہتا ہے۔ یہ اندازہ ہے، وعدہ نہیں۔';
+
+  @override
+  String get faqNoAppQ => 'کیا مجھے ایپ کی ضرورت ہے؟';
+
+  @override
+  String get faqNoAppA =>
+      'نہیں۔ کاروبار کا QR کوڈ اسکین کریں یا اس کا لنک کھول کر براؤزر میں شامل ہوں، اور ٹکٹ کا لنک سنبھال کر رکھیں۔ کچھ کاروبار واٹس ایپ یا SMS پر بھی اطلاع دیتے ہیں۔';
+
+  @override
+  String get faqEmergencyQ => 'کیا میں اسے ایمرجنسی میں استعمال کر سکتا ہوں؟';
+
+  @override
+  String get faqEmergencyA =>
+      'نہیں۔ یہ ایپ ایمرجنسی سروس نہیں ہے۔ ایمرجنسی میں 1122 پر کال کریں یا سیدھا ہسپتال کی ایمرجنسی جائیں۔';
+
+  @override
+  String get reportWhichVisit => 'کون سا وزٹ؟';
+
+  @override
+  String get reportWhatWrong => 'کیا غلط ہوا؟';
+
+  @override
+  String get issueWrongWait => 'انتظار کا وقت غلط تھا';
+
+  @override
+  String get issueMissedTurn => 'میری باری چھوٹ گئی';
+
+  @override
+  String get issueOther => 'کچھ اور';
+
+  @override
+  String get issueNoteLabel => 'کیا ہوا؟ (اختیاری)';
+
+  @override
+  String get issueNoteHint => 'براہِ کرم طبی تفصیلات نہ لکھیں۔';
+
+  @override
+  String get sendReport => 'رپورٹ بھیجیں';
+
+  @override
+  String get reportSent => 'رپورٹ کاروبار کو بھیج دی گئی';
+
+  @override
+  String get noRecentVisits =>
+      'پچھلے 7 دنوں میں آپ کا کوئی وزٹ نہیں جسے رپورٹ کیا جا سکے۔';
+
+  @override
+  String get errorAlreadyReported => 'آپ یہ وزٹ پہلے ہی رپورٹ کر چکے ہیں۔';
+
+  @override
+  String get customerReportsTitle => 'صارفین کی رپورٹس';
+
+  @override
+  String get noCustomerReports => 'اس مدت میں کوئی رپورٹ نہیں۔';
+
+  @override
+  String needMoreTime(int minutes) {
+    return 'مزید $minutes منٹ چاہییں';
+  }
+
+  @override
+  String needMoreTimeHelp(int minutes) {
+    return 'دیر ہو رہی ہے؟ آپ کی جگہ برقرار رہے گی اور $minutes منٹ تک آپ کو نہیں بلایا جائے گا۔ یہ ایک بار کیا جا سکتا ہے۔';
+  }
+
+  @override
+  String pushedBackUntil(String time) {
+    return 'ٹھیک ہے۔ آپ کی جگہ برقرار ہے اور $time سے پہلے آپ کو نہیں بلایا جائے گا۔';
+  }
+
+  @override
+  String heldUntilPill(String time) {
+    return '$time پر واپس';
+  }
+
+  @override
+  String get faqPushBackQ => 'کیا میں اپنی باری چند منٹ آگے کر سکتا ہوں؟';
+
+  @override
+  String get faqPushBackA =>
+      'جی ہاں، ہر ٹکٹ پر ایک بار، بلائے جانے سے پہلے۔ اپنے ٹکٹ پر \"مزید 5 منٹ چاہییں\" دبائیں۔ آپ کی جگہ برقرار رہتی ہے اور 5 منٹ پورے ہونے تک کاؤنٹر اگلے شخص کو بلاتا ہے۔';
+
+  @override
+  String get termsOfService => 'شرائطِ استعمال';
+
+  @override
+  String get privacyPolicy => 'رازداری کی پالیسی';
+
+  @override
+  String get legalDraftNotice =>
+      'مسودہ: ابھی وکیل نے جائزہ نہیں لیا۔ بریکٹ والے حصے ابھی طے ہونا باقی ہیں۔';
+
+  @override
+  String appVersion(String name, String version) {
+    return '$name v$version';
+  }
+
+  @override
+  String get agreeToTerms => 'جاری رکھ کر آپ ان سے متفق ہیں:';
 }

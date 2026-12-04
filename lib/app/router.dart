@@ -4,6 +4,10 @@ import 'package:go_router/go_router.dart';
 
 import '../core/auth/session.dart';
 import '../core/domain/roles.dart';
+import '../features/support/presentation/legal_screen.dart';
+import '../features/support/presentation/help_screen.dart';
+import '../features/discovery/presentation/saved_places_screen.dart';
+import '../features/profile/presentation/profile_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/beds/presentation/bed_board_screen.dart';
 import '../features/booking/presentation/booking_screen.dart';
@@ -27,8 +31,8 @@ export 'routes.dart';
 String homeFor(Session s) => s.isPlatformAdmin
     ? Routes.admin
     : s.isStaff
-        ? Routes.staff
-        : Routes.customer;
+    ? Routes.staff
+    : Routes.customer;
 
 /// Role guard. Returns a redirect path or `null` to allow.
 @visibleForTesting
@@ -37,17 +41,16 @@ String? redirectFor({required AsyncValue<Session?> session, required String loca
   // tickets (FR-25) work signed out; signed-in users may open them too.
   if (location.startsWith(Routes.displayPrefix) ||
       location.startsWith('${Routes.publicPrefix}/') ||
-      location.startsWith('${Routes.guestTicketPrefix}/')) {
+      location.startsWith('${Routes.guestTicketPrefix}/') ||
+      location.startsWith('${Routes.legalPrefix}/')) {
     return null;
   }
   if (session.isLoading && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
   final s = session.value;
   if (s == null) return location == Routes.login ? null : Routes.login;
   if (location == Routes.splash || location == Routes.login) return homeFor(s);
-  final adminOnly =
-      location.startsWith('${Routes.staff}/setup') || location.startsWith('${Routes.staff}/reports');
-  if (adminOnly &&
-      !s.memberships.any((m) => m.role == StaffRole.businessAdmin)) {
+  final adminOnly = location.startsWith('${Routes.staff}/setup') || location.startsWith('${Routes.staff}/reports');
+  if (adminOnly && !s.memberships.any((m) => m.role == StaffRole.businessAdmin)) {
     return homeFor(s);
   }
   if (location.startsWith(Routes.staff) && !s.isStaff) return homeFor(s);
@@ -73,6 +76,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(
+        path: Routes.terms,
+        builder: (_, s) => LegalScreen(doc: LegalDoc.terms, from: s.uri.queryParameters['from']),
+      ),
+      GoRoute(
+        path: Routes.privacy,
+        builder: (_, s) => LegalScreen(doc: LegalDoc.privacy, from: s.uri.queryParameters['from']),
+      ),
+      GoRoute(
         path: Routes.customer,
         builder: (_, _) => const DiscoveryScreen(),
         routes: [
@@ -90,6 +101,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           GoRoute(path: 'register', builder: (_, _) => const RegisterBusinessScreen()),
+          GoRoute(path: 'profile', builder: (_, _) => const ProfileScreen()),
+          GoRoute(path: 'saved', builder: (_, _) => const SavedPlacesScreen()),
+          GoRoute(path: 'help', builder: (_, _) => const HelpScreen()),
           GoRoute(
             path: 'ticket/:ticketId',
             builder: (_, state) => TicketScreen(ticketId: state.pathParameters['ticketId']!),
@@ -128,17 +142,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '${Routes.guestTicketPrefix}/:ticketId',
-        builder: (_, state) => GuestTicketScreen(
-          ticketId: state.pathParameters['ticketId']!,
-          token: state.uri.queryParameters['k'] ?? '',
-        ),
+        builder: (_, state) =>
+            GuestTicketScreen(ticketId: state.pathParameters['ticketId']!, token: state.uri.queryParameters['k'] ?? ''),
       ),
       GoRoute(
         path: '${Routes.displayPrefix}/:branchId',
-        builder: (_, state) => DisplayScreen(
-          branchId: state.pathParameters['branchId']!,
-          token: state.uri.queryParameters['t'] ?? '',
-        ),
+        builder: (_, state) =>
+            DisplayScreen(branchId: state.pathParameters['branchId']!, token: state.uri.queryParameters['t'] ?? ''),
       ),
     ],
   );

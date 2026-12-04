@@ -9,6 +9,8 @@ import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/utils/run_action.dart';
 import '../../beds/data/bed_providers.dart';
 import '../../beds/presentation/bed_board_screen.dart';
+import '../../../app/theme.dart';
+import 'setup_item.dart';
 
 /// FR-19: wards and beds (beds module only). Bed status changes happen on
 /// the bed board; here admins add wards and beds.
@@ -37,11 +39,15 @@ class WardsTab extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
                   for (final w in wards)
-                    ListTile(
+                    SetupItem(
                       key: Key('setup.ward.${w.ward.id}'),
-                      title: Text('${w.ward.name} · ${l10n.wardType(w.ward.type)}'),
-                      subtitle: Text(
-                          '${l10n.bedsCount(w.beds.length)}: ${w.beds.map((b) => b.bed.label).join(', ')}'),
+                      icon: Icons.bed_outlined,
+                      title: w.ward.name,
+                      pills: [
+                        Pill(label: l10n.wardType(w.ward.type), background: AppColors.infoSoft, foreground: AppColors.info),
+                        Pill(icon: Icons.bed_outlined, label: l10n.bedsCount(w.beds.length)),
+                      ],
+                      detail: w.beds.map((b) => b.bed.label).join(', '),
                       trailing: TextButton.icon(
                         key: Key('setup.addBed.${w.ward.id}'),
                         icon: const Icon(Icons.add),

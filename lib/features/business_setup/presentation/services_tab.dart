@@ -9,6 +9,8 @@ import '../../../core/utils/run_action.dart';
 import '../../staff_console/presentation/staff_console_providers.dart';
 import '../data/business_setup_providers.dart';
 import 'business_setup_providers.dart';
+import '../../../app/theme.dart';
+import 'setup_item.dart';
 
 /// FR-4: services with average duration, price and queue limit.
 class ServicesTab extends ConsumerWidget {
@@ -37,15 +39,23 @@ class ServicesTab extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
                   for (final s in list)
-                    ListTile(
+                    SetupItem(
                       key: Key('setup.service.${s.id}'),
-                      title: Text(s.name),
-                      subtitle: Text([
-                        l10n.minutesValue(s.avgMinutes),
-                        if (s.price != null) l10n.priceLabel(s.price.toString()),
-                        if (!s.isActive) l10n.inactiveLabel,
-                      ].join(' · ')),
-                      trailing: const Icon(Icons.edit_outlined),
+                      icon: Icons.design_services_outlined,
+                      muted: !s.isActive,
+                      title: s.name,
+                      pills: [
+                        Pill(icon: Icons.timer_outlined, label: l10n.minutesValue(s.avgMinutes)),
+                        if (s.price != null)
+                          Pill(
+                            label: l10n.priceLabel(s.price.toString()),
+                            background: AppColors.successSoft,
+                            foreground: AppColors.success,
+                          ),
+                        if (!s.isActive)
+                          Pill(label: l10n.inactiveLabel, background: AppColors.amberSoft, foreground: AppColors.amberInk),
+                      ],
+                      trailing: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.edit_outlined, size: 20)),
                       onTap: () => _edit(context, ref, s),
                     ),
                 ],

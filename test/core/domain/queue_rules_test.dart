@@ -14,6 +14,7 @@ Ticket _t(
   TicketStatus status = TicketStatus.waiting,
   String serviceId = 'svc',
   DateTime? checkedIn,
+  DateTime? heldUntil,
 }) =>
     Ticket(
       id: 't$token',
@@ -28,12 +29,39 @@ Ticket _t(
       priority: priority,
       slotTime: slot,
       queueEnteredAt: entered ?? DateTime(2026, 11, 27, 9, token),
+      heldUntil: heldUntil,
       checkedInAt: checkedIn,
     );
 
 List<int> _order(List<Ticket> ts) => sortForCall(ts, _now).map((t) => t.tokenNo).toList();
 
 void main() {
+  group('need more time (pushback)', () {
+    test('a held ticket waits behind everyone callable, then gets its place back', () {
+      final held = _t(1, heldUntil: _now.add(const Duration(minutes: 3)));
+      final order = sortForCall([held, _t(2), _t(3)], _now).map((t) => t.tokenNo);
+      expect(order, [2, 3, 1]);
+      final later = _now.add(const Duration(minutes: 4));
+      expect(sortForCall([held, _t(2), _t(3)], later).map((t) => t.tokenNo), [1, 2, 3]);
+    });
+
+    test('held beats nothing: even triage priority waits out the hold', () {
+      final held = _t(1, priority: 1, heldUntil: _now.add(const Duration(minutes: 1)));
+      expect(sortForCall([held, _t(2)], _now).first.tokenNo, 2);
+    });
+
+    test('once per waiting ticket; minutes left round up', () {
+      expect(canPushBack(_t(1)), isTrue);
+      expect(canPushBack(_t(1, heldUntil: _now)), isFalse, reason: 'already used');
+      expect(canPushBack(_t(1, status: TicketStatus.called)), isFalse);
+      final h = _t(1, heldUntil: _now.add(const Duration(minutes: 4, seconds: 10)));
+      expect(holdMinutesLeft(h, _now), 5);
+      expect(holdMinutesLeft(h, _now.add(const Duration(minutes: 5))), 0);
+      expect(const WaitEstimate(2, 4).atLeast(5), const WaitEstimate(5, 5));
+      expect(const WaitEstimate(8, 12).atLeast(5), const WaitEstimate(8, 12));
+    });
+  });
+
   group('call order (FLOW.md §3)', () {
     test('first come first served by default', () {
       expect(_order([_t(3), _t(1), _t(2)]), [1, 2, 3]);

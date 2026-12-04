@@ -18,6 +18,7 @@ import '../data/booking_providers.dart';
 import '../domain/ticket_repository.dart';
 import 'booking_providers.dart';
 import 'check_in_scanner.dart';
+import 'push_back_card.dart';
 
 /// Live ticket screen (FR-9, FR-11).
 class TicketScreen extends ConsumerStatefulWidget {
@@ -34,6 +35,18 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   bool _cancelling = false;
   bool _checkingIn = false;
   String? _urgentKey;
+  String? _pushBackKey;
+  bool _pushingBack = false;
+
+  Future<void> _pushBack() async {
+    _pushBackKey ??= const Uuid().v4();
+    setState(() => _pushingBack = true);
+    await runAction(
+      context,
+      () => ref.read(ticketRepositoryProvider).pushBack(widget.ticketId, idempotencyKey: _pushBackKey!),
+    );
+    if (mounted) setState(() => _pushingBack = false);
+  }
 
   /// FR-18: alerts staff only; never changes the order (ADR-010).
   Future<void> _flagUrgent() async {
@@ -159,6 +172,8 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
           onScan: CheckInScannerPage.isSupported ? _scan : null,
           onEnterCode: _enterCode,
           onFlagUrgent: _flagUrgent,
+          onPushBack: _pushBack,
+          pushingBack: _pushingBack,
         ),
       ),
     );
@@ -174,6 +189,8 @@ class TicketBody extends StatelessWidget {
     required this.checkingIn,
     required this.onEnterCode,
     this.onFlagUrgent,
+    this.onPushBack,
+    this.pushingBack = false,
     this.onScan,
     this.onDone,
     this.showDoneButton = true,
@@ -188,6 +205,10 @@ class TicketBody extends StatelessWidget {
 
   /// `null` hides the urgent button (e.g. guest tickets).
   final VoidCallback? onFlagUrgent;
+
+  /// "Need 5 more minutes"; null hides it.
+  final VoidCallback? onPushBack;
+  final bool pushingBack;
 
   /// "Back" after a finished ticket; defaults to the customer home.
   final VoidCallback? onDone;
@@ -383,6 +404,10 @@ class TicketBody extends StatelessWidget {
         ],
         const SizedBox(height: 8),
         Center(child: _UpdatedAgo(fetchedAt: position.fetchedAt)),
+        if (onPushBack != null && t.status == TicketStatus.waiting) ...[
+          const SizedBox(height: 16),
+          PushBackCard(ticket: t, onPushBack: onPushBack!, busy: pushingBack),
+        ],
         const SizedBox(height: 24),
         if (canLeave)
           OutlinedButton(

@@ -14,6 +14,7 @@ import '../../booking/data/booking_providers.dart';
 import '../../booking/presentation/booking_providers.dart';
 import '../domain/discovery_repository.dart';
 import 'discovery_providers.dart';
+import 'save_button.dart';
 import 'discovery_screen.dart' show businessIcon;
 
 /// Branch page (FR-7, FR-29): pick a service, optionally who serves you, and
@@ -84,6 +85,7 @@ class _BranchScreenState extends ConsumerState<BranchScreen> {
     return Scaffold(
       appBar: AppBar(
         leading: BackButton(onPressed: () => context.go(Routes.customer)),
+        actions: [SaveButton(branchId: widget.branchId), const SizedBox(width: 4)],
         title: details.value == null
             ? null
             : Column(

@@ -9,6 +9,8 @@ import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/utils/run_action.dart';
 import '../data/business_setup_providers.dart';
 import 'business_setup_providers.dart';
+import '../../../app/theme.dart';
+import 'setup_item.dart';
 
 /// FR-4: counters / providers (desk, chair, doctor, room) and the services
 /// each one serves. Opening/closing a counter happens in the staff console.
@@ -40,12 +42,13 @@ class CountersTab extends ConsumerWidget {
                 padding: const EdgeInsets.only(bottom: 96),
                 children: [
                   for (final c in list)
-                    ListTile(
+                    SetupItem(
                       key: Key('setup.counter.${c.id}'),
-                      title: Text(c.name),
-                      subtitle: Text(
-                          '${l10n.counterKind(c.kind)} · ${c.serviceIds.map((id) => names[id] ?? '').join(', ')}'),
-                      trailing: const Icon(Icons.edit_outlined),
+                      icon: Icons.chair_alt_outlined,
+                      title: c.name,
+                      pills: [Pill(label: l10n.counterKind(c.kind), background: AppColors.infoSoft, foreground: AppColors.info)],
+                      detail: c.serviceIds.map((id) => names[id] ?? '').join(', '),
+                      trailing: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.edit_outlined, size: 20)),
                       onTap: () => _edit(context, ref, services, c),
                     ),
                 ],

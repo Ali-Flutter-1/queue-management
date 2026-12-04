@@ -66,6 +66,8 @@ Priority: **M** must, **S** should, **C** could. Phase = roadmap phase (see ROAD
 | FR-33 | Customer history, favourites, rebook, ratings and reviews, loyalty | C | 5 |
 | FR-34 | Analytics: walk-away rate, staff performance, revenue per service | S | P |
 | FR-35 | Business chooses whether it appears in the public discovery marketplace (private link only vs listed) | S | P |
+| FR-37 | Customer can ask once per ticket, before being called, not to be called for 5 minutes, keeping their place (app and web ticket) | C | P |
+| FR-36 | Customer reports a problem with a recent visit (wrong wait, missed turn), from the app or the web ticket; the business sees it in Reports by token number | C, S | P |
 
 \* Must-have only for the hospital module.
 

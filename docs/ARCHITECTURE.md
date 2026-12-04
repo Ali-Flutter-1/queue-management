@@ -90,13 +90,16 @@ tickets          (id, business_id, branch_id, service_id, counter_id NULL,
                   kind /* QUEUE|APPOINTMENT */, service_date date, token_no int,
                   slot_time timestamptz NULL, priority smallint DEFAULT 3, urgent_flag bool DEFAULT false,
                   status, queue_entered_at, checked_in_at, called_at, started_at, completed_at,
-                  cancelled_at, idempotency_key UUID UNIQUE, created_by, created_at,
+                  cancelled_at, held_until (FR-37), idempotency_key UUID UNIQUE, created_by, created_at,
                   CHECK (customer_id IS NOT NULL OR walk_in_name IS NOT NULL))
   UNIQUE (branch_id, service_date, token_no)
   UNIQUE (business_id, customer_id) WHERE status IN ('BOOKED','WAITING','CALLED','IN_SERVICE')   -- FR-12
   INDEX  (branch_id, service_id, status, priority, queue_entered_at)                            -- call next
 ticket_events    (id, business_id, ticket_id, from_status, to_status, action, by_user NULL,
                   reason NULL, idempotency_key NULL, at)
+issue_reports    (id, business_id, branch_id, ticket_id UNIQUE, kind /* WRONG_WAIT|MISSED_TURN|OTHER */,
+                  note varchar(500) NULL, created_at)                                -- FR-36, ADR-040
+saved_places     (user_id, branch_id, created_at, PRIMARY KEY (user_id, branch_id))  -- FR-33, max 100 per user
 
 -- hospital
 wards            (id, business_id, branch_id, name, type /* GENERAL|ICU|EMERGENCY|... */)
@@ -137,12 +140,16 @@ Names are operations; map them to REST routes or RPC functions once ADR-004 is d
 | `setup.scheduleOf(branch)`, `setup.saveSchedule(branch, schedule)` | staff read / admin write | Week + breaks + holidays; validated (FLOW §12) |
 | `setup.staffOf(business)`, `setup.inviteStaff(phone, role)`, `setup.removeStaff(phone)` | business_admin | `LAST_ADMIN` guard |
 | `admin.businesses(status?)`, `admin.setBusinessStatus(id, status)` | platform_admin | Pending first |
+| `admin.overview()` | platform_admin | Cross-tenant **counts only** (ADR-039): approved/pending businesses, waiting now, served today, messages today by channel, businesses by type, per-branch live row |
 | `slots.list(branch, service, date)` | anyone | Start times + remaining capacity (ADR-027) |
 | `ticket.bookAppointment(branch, service, slotStart)` | customer | BOOKED; `SLOT_UNAVAILABLE` |
 | `ticket.reschedule(id, slotStart)` | customer (owner) | BOOKED only |
 | `ticket.create(branch, service, kind, slot?)` | customer / staff (walk-in) | FLOW 5.1 |
 | `ticket.cancel(id)`, `ticket.reschedule(id, slot)` | customer / staff | |
 | `ticket.checkIn(id, qrPayloadOrCode)` | customer | Must match today's branch code → `INVALID_CHECK_IN_CODE`. Staff use `ticket.act(checkIn)` |
+| `discovery.savedPlaces(lat?, lng?)` | customer | Own saved places, newest first, approved businesses only, with live wait and open state |
+| `discovery.setSaved(branchId, saved, idempotencyKey)` | customer | Save / unsave a place (max 100). Saving an unknown or unapproved branch is NOT_FOUND |
+| `ticket.myHistory(limit = 50)` | customer | Own finished tickets (completed / cancelled / no-show), newest first, with business, branch and service names |
 | `ticket.mine()` | customer | Active + recent |
 | `ticket.position(id)` | customer | position + estimate range |
 | `counter.open/pause/close(id)` | staff | |
@@ -153,6 +160,7 @@ Names are operations; map them to REST routes or RPC functions once ADR-004 is d
 | `staff.myBranches()`, `staff.services(branch)`, `staff.counters(branch)` | staff | |
 | `queue.board(branch)` | staff | Active tickets in call order as `BoardEntry` (ticket + display name + service + counter). Names: staff only |
 | `display.board(branch, displayToken)` | display screen (no session) | Token numbers, counters, counts, check-in QR. `FORBIDDEN` on bad token |
+| `setup.saveBranchLocation(branch, address, lat?, lng?)` | business_admin | Pin both-or-neither, valid range (ADR-038); no pin clears it |
 | `setup.saveBranchSettings(branch, requireCheckIn, noShowMinutes)`, `setup.displayToken(branch)`, `setup.rotateDisplayToken(branch)` | business_admin | |
 | _job_ `sweepNoShows()` | server, every minute | CALLED past deadline → NO_SHOW (ADR-025); BOOKED → WAITING 30 min before slot; un-checked-in appointment past slot + no-show min → NO_SHOW (ADR-027) |
 | `beds.bedBoard(branch)` | any staff (beds module) | Wards → beds with current patient (ADR-029) |
@@ -161,11 +169,15 @@ Names are operations; map them to REST routes or RPC functions once ADR-004 is d
 | `beds.saveWard(...)`, `beds.addBed(ward, label)` | business_admin | Unique bed label per branch |
 | `beds.addToWaitlist(ward, ticket)`, `beds.removeFromWaitlist(entry)`, `beds.reserveBed(bed, ticket)`, `beds.cancelReservation(bed)` | admin or `can_manage_beds` | ADR-030; freed beds auto-held for next patient |
 | `ticket.flagUrgent(id)` | customer (owner), triage module | Alerts staff only |
+| `ticket.pushBack(id)` / `public.guestPushBack(id, token)` | customer (owner) / link holder | FR-37. Sets `held_until = now + 5 min` once, WAITING only (`INVALID_TRANSITION` otherwise) |
+| `ticket.reportIssue(id, kind, note?)` | customer (owner) | FR-36. Tickets from the last 7 days, one report per ticket (`ALREADY_REPORTED`), note ≤ 500 chars |
 | `public.businessPage(slug)` | anyone (no session) | Approved businesses only; `NOT_FOUND` |
 | `public.joinAsGuest(branch, service, name, phone?)` | anyone (no session) | Returns ticket + access token (ADR-032) |
+| `public.guestReportIssue(id, token, kind, note?)` | holder of the ticket link | Same rules as `ticket.reportIssue` |
 | `public.guestPosition / guestCancel / guestCheckIn(id, token, …)` | holder of the ticket link | `FORBIDDEN` on bad token |
 | `setup.savePublicProfile(business, slug, listed)` | business_admin | `INVALID_INPUT`, `SLUG_TAKEN` |
 | `waitlist.add/remove(ward, ticket)` | staff | |
+| `reports.customerReports(branch, from, to)` | business_admin | FR-36 reports, newest first; token number, kind, note, service |
 | `reports.branchReport(branch, from, to)` | business_admin | ≤ 92 days, inclusive dates; `BranchReport` (ADR-028) |
 
 Error codes the app must handle: `WRONG_COUNTER`, `SLUG_TAKEN`, `SLOT_UNAVAILABLE`, `TOO_EARLY`, `TOO_MANY_NO_SHOWS`, `INVALID_CHECK_IN_CODE`, `INVALID_INPUT`, `LAST_ADMIN`, `COUNTER_BUSY`, `INVALID_OTP`, `NOT_FOUND`, `NETWORK`, `QUEUE_EMPTY`, `ALREADY_HAS_ACTIVE_TICKET`, `QUEUE_FULL`, `BRANCH_CLOSED`, `INVALID_TRANSITION`, `BED_TAKEN`, `NOT_CHECKED_IN`, `FORBIDDEN`, `BUSINESS_NOT_APPROVED`.

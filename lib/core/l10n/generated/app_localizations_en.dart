@@ -1711,4 +1711,419 @@ class AppLocalizationsEn extends AppLocalizations {
   String distanceKm(String km) {
     return '$km km';
   }
+
+  @override
+  String get changeLabel => 'Change';
+
+  @override
+  String get selectDate => 'Select date';
+
+  @override
+  String get morning => 'Morning';
+
+  @override
+  String get afternoon => 'Afternoon';
+
+  @override
+  String get evening => 'Evening';
+
+  @override
+  String get summaryTitle => 'Summary';
+
+  @override
+  String get dateAndTime => 'Date & time';
+
+  @override
+  String get totalLabel => 'Total';
+
+  @override
+  String payAtVenue(String price) {
+    return '$price · Pay at venue';
+  }
+
+  @override
+  String get bookingNotifyNote =>
+      'We\'ll notify you when your turn is near. Cancel or reschedule any time from your ticket.';
+
+  @override
+  String get noPinYet => 'No map pin yet';
+
+  @override
+  String get pinnedLabel => 'Pinned on the map';
+
+  @override
+  String get pinHelp =>
+      'Stand at the venue and use your location, so customers can find you with “Nearest”.';
+
+  @override
+  String get clearPin => 'Remove pin';
+
+  @override
+  String get useCurrentLocation => 'Use my current location';
+
+  @override
+  String get locationUnavailablePin =>
+      'Couldn\'t get your location. Turn on location and try again.';
+
+  @override
+  String get stepInfo => 'Business info';
+
+  @override
+  String get stepLocation => 'Location & hours';
+
+  @override
+  String get stepReview => 'Review';
+
+  @override
+  String get businessIdentity => 'Business identity';
+
+  @override
+  String get venueLocation => 'Venue location';
+
+  @override
+  String get operatingHours => 'Operating hours';
+
+  @override
+  String get defaultHoursNote =>
+      'You start with Mon–Sat, 9:00 AM – 9:00 PM. Change hours, breaks (e.g. Jummah) and holidays in Setup → Hours.';
+
+  @override
+  String get readyToSubmit => 'Ready to submit';
+
+  @override
+  String get afterSubmitTitle => 'What happens next';
+
+  @override
+  String get afterSubmitNote =>
+      'While we review, add your services, counters and staff in Setup. Customers see you once you\'re approved.';
+
+  @override
+  String get businessSetupLabel => 'Business setup';
+
+  @override
+  String continueTo(String name) {
+    return 'Continue to $name';
+  }
+
+  @override
+  String get submitForApproval => 'Submit for approval';
+
+  @override
+  String get venueLocationHelp =>
+      'Customers use it for directions and “Nearest”.';
+
+  @override
+  String get overviewTitle => 'Overview';
+
+  @override
+  String get overviewHelp =>
+      'Live counts across every business. No customer details.';
+
+  @override
+  String get pendingHelp =>
+      'Check the business is real before customers can find it.';
+
+  @override
+  String get activeBusinesses => 'Active businesses';
+
+  @override
+  String get waitingNowLabel => 'Waiting now';
+
+  @override
+  String get servedTodayLabel => 'Served today';
+
+  @override
+  String get messagesNotSentYet =>
+      'Counted from the outbox; real sending starts once a provider is chosen.';
+
+  @override
+  String get businessTypesTitle => 'Business types';
+
+  @override
+  String get liveVenuesTitle => 'Live venues';
+
+  @override
+  String get liveVenuesHelp =>
+      'Counters, waiting and today\'s average wait per branch, busiest first.';
+
+  @override
+  String get venueColumn => 'Venue & branch';
+
+  @override
+  String get countersOpenColumn => 'Counters open';
+
+  @override
+  String get avgWaitTodayColumn => 'Avg wait today';
+
+  @override
+  String get statusColumn => 'Status';
+
+  @override
+  String get busyLabel => 'Busy';
+
+  @override
+  String get liveLabel => 'Live';
+
+  @override
+  String get refresh => 'Refresh';
+
+  @override
+  String get navExplore => 'Explore';
+
+  @override
+  String get navLiveTicket => 'Live ticket';
+
+  @override
+  String get navProfile => 'Profile';
+
+  @override
+  String get noActiveTicket => 'You\'re not in any line right now.';
+
+  @override
+  String get profileTitle => 'Profile & history';
+
+  @override
+  String get phoneVerified => 'Verified';
+
+  @override
+  String get visitsTotal => 'Visits';
+
+  @override
+  String get activeNow => 'In line now';
+
+  @override
+  String get avgWaitLabel => 'Avg wait';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsHelp =>
+      'Sent to this app for every visit. Turn them off in your phone\'s settings.';
+
+  @override
+  String get recentVisitsTitle => 'Recent visits';
+
+  @override
+  String get filterAll => 'All';
+
+  @override
+  String get noVisitsYet => 'No visits yet.';
+
+  @override
+  String get bookAgain => 'Book again';
+
+  @override
+  String get savedPlacesTitle => 'Saved places';
+
+  @override
+  String savedPlacesRow(int count) {
+    return 'Saved places ($count)';
+  }
+
+  @override
+  String get searchSavedHint => 'Search saved places…';
+
+  @override
+  String get noSavedPlaces => 'No saved places yet.';
+
+  @override
+  String get savedPlacesHint =>
+      'Tap the bookmark on any place to keep it here.';
+
+  @override
+  String get savePlace => 'Save place';
+
+  @override
+  String get unsavePlace => 'Remove from saved';
+
+  @override
+  String get placeSaved => 'Saved';
+
+  @override
+  String get placeRemoved => 'Removed from saved';
+
+  @override
+  String get openAllDay => 'Open 24 hours';
+
+  @override
+  String openClosesAt(String time) {
+    return 'Open · closes $time';
+  }
+
+  @override
+  String get onBreak => 'On break';
+
+  @override
+  String onBreakBackAt(String time) {
+    return 'On break · back at $time';
+  }
+
+  @override
+  String closedOpensAt(String when) {
+    return 'Closed · opens $when';
+  }
+
+  @override
+  String get viewDetails => 'View details';
+
+  @override
+  String openBreakAt(String time) {
+    return 'Open · break at $time';
+  }
+
+  @override
+  String get helpSupport => 'Help & support';
+
+  @override
+  String get searchHelpHint => 'Search questions…';
+
+  @override
+  String get reportCardTitle => 'Problem with a visit?';
+
+  @override
+  String get reportCardBody =>
+      'Tell the business if the wait time was wrong or your turn was missed. They see your token number and what you write.';
+
+  @override
+  String get reportIssue => 'Report a queue issue';
+
+  @override
+  String get reportIssueHint => 'For wrong wait times or missed turns';
+
+  @override
+  String get reportProblem => 'Report a problem';
+
+  @override
+  String get faqTitle => 'Frequently asked questions';
+
+  @override
+  String get noHelpResults => 'No questions match your search.';
+
+  @override
+  String get faqTurnQ => 'How do I know when it\'s my turn?';
+
+  @override
+  String get faqTurnA =>
+      'Your ticket shows your place in line and the estimated wait, live. The app also sends a message when only a few people are ahead of you and again when you are called.';
+
+  @override
+  String get faqMissedQ => 'What happens if I miss my call?';
+
+  @override
+  String get faqMissedA =>
+      'Staff can call you again for a short while. If you still don\'t come, your ticket is marked as missed and you need to join again.';
+
+  @override
+  String get faqCancelQ => 'Can I cancel or reschedule an appointment?';
+
+  @override
+  String get faqCancelA =>
+      'Yes. Open your ticket and tap Reschedule or Cancel. In a walk-in line, tap Leave queue so the people behind you move up.';
+
+  @override
+  String get faqWaitQ => 'How is my wait time worked out?';
+
+  @override
+  String get faqWaitA =>
+      'From the people ahead of you, the counters that are open and how long each service usually takes. It updates as the line moves. It is an estimate, not a promise.';
+
+  @override
+  String get faqNoAppQ => 'Do I need the app?';
+
+  @override
+  String get faqNoAppA =>
+      'No. Scan the business\'s QR code or open its link to join in your browser, and keep the ticket link. Some businesses also send WhatsApp or SMS updates.';
+
+  @override
+  String get faqEmergencyQ => 'Can I use this in an emergency?';
+
+  @override
+  String get faqEmergencyA =>
+      'No. This app is not an emergency service. In an emergency, call 1122 or go straight to the hospital\'s emergency department.';
+
+  @override
+  String get reportWhichVisit => 'Which visit?';
+
+  @override
+  String get reportWhatWrong => 'What went wrong?';
+
+  @override
+  String get issueWrongWait => 'Wait time was wrong';
+
+  @override
+  String get issueMissedTurn => 'My turn was missed';
+
+  @override
+  String get issueOther => 'Something else';
+
+  @override
+  String get issueNoteLabel => 'What happened? (optional)';
+
+  @override
+  String get issueNoteHint => 'Please don\'t include medical details.';
+
+  @override
+  String get sendReport => 'Send report';
+
+  @override
+  String get reportSent => 'Report sent to the business';
+
+  @override
+  String get noRecentVisits =>
+      'You have no visits from the last 7 days to report.';
+
+  @override
+  String get errorAlreadyReported => 'You already reported this visit.';
+
+  @override
+  String get customerReportsTitle => 'Customer reports';
+
+  @override
+  String get noCustomerReports => 'No reports in this period.';
+
+  @override
+  String needMoreTime(int minutes) {
+    return 'Need $minutes more minutes';
+  }
+
+  @override
+  String needMoreTimeHelp(int minutes) {
+    return 'Running late? You keep your place and won\'t be called for $minutes minutes. You can do this once.';
+  }
+
+  @override
+  String pushedBackUntil(String time) {
+    return 'Got it. You keep your place and won\'t be called before $time.';
+  }
+
+  @override
+  String heldUntilPill(String time) {
+    return 'Back at $time';
+  }
+
+  @override
+  String get faqPushBackQ => 'Can I push my turn back a few minutes?';
+
+  @override
+  String get faqPushBackA =>
+      'Yes, once per ticket, before you are called. Tap \"Need 5 more minutes\" on your ticket. You keep your place, and the counter calls the next person until your 5 minutes are up.';
+
+  @override
+  String get termsOfService => 'Terms of Service';
+
+  @override
+  String get privacyPolicy => 'Privacy Policy';
+
+  @override
+  String get legalDraftNotice =>
+      'Draft: not yet reviewed by a lawyer. Bracketed parts are still to be decided.';
+
+  @override
+  String appVersion(String name, String version) {
+    return '$name v$version';
+  }
+
+  @override
+  String get agreeToTerms => 'By continuing you agree to the';
 }

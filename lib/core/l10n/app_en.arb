@@ -1012,5 +1012,215 @@
         "type": "String"
       }
     }
-  }
+  },
+  "changeLabel": "Change",
+  "selectDate": "Select date",
+  "morning": "Morning",
+  "afternoon": "Afternoon",
+  "evening": "Evening",
+  "summaryTitle": "Summary",
+  "dateAndTime": "Date & time",
+  "totalLabel": "Total",
+  "payAtVenue": "{price} · Pay at venue",
+  "@payAtVenue": {
+    "placeholders": {
+      "price": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingNotifyNote": "We'll notify you when your turn is near. Cancel or reschedule any time from your ticket.",
+  "noPinYet": "No map pin yet",
+  "pinnedLabel": "Pinned on the map",
+  "pinHelp": "Stand at the venue and use your location, so customers can find you with “Nearest”.",
+  "clearPin": "Remove pin",
+  "useCurrentLocation": "Use my current location",
+  "locationUnavailablePin": "Couldn't get your location. Turn on location and try again.",
+  "stepInfo": "Business info",
+  "stepLocation": "Location & hours",
+  "stepReview": "Review",
+  "businessIdentity": "Business identity",
+  "venueLocation": "Venue location",
+  "operatingHours": "Operating hours",
+  "defaultHoursNote": "You start with Mon–Sat, 9:00 AM – 9:00 PM. Change hours, breaks (e.g. Jummah) and holidays in Setup → Hours.",
+  "readyToSubmit": "Ready to submit",
+  "afterSubmitTitle": "What happens next",
+  "afterSubmitNote": "While we review, add your services, counters and staff in Setup. Customers see you once you're approved.",
+  "businessSetupLabel": "Business setup",
+  "continueTo": "Continue to {name}",
+  "@continueTo": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "submitForApproval": "Submit for approval",
+  "venueLocationHelp": "Customers use it for directions and “Nearest”.",
+  "overviewTitle": "Overview",
+  "overviewHelp": "Live counts across every business. No customer details.",
+  "pendingHelp": "Check the business is real before customers can find it.",
+  "activeBusinesses": "Active businesses",
+  "waitingNowLabel": "Waiting now",
+  "servedTodayLabel": "Served today",
+  "messagesNotSentYet": "Counted from the outbox; real sending starts once a provider is chosen.",
+  "businessTypesTitle": "Business types",
+  "liveVenuesTitle": "Live venues",
+  "liveVenuesHelp": "Counters, waiting and today's average wait per branch, busiest first.",
+  "venueColumn": "Venue & branch",
+  "countersOpenColumn": "Counters open",
+  "avgWaitTodayColumn": "Avg wait today",
+  "statusColumn": "Status",
+  "busyLabel": "Busy",
+  "liveLabel": "Live",
+  "refresh": "Refresh",
+  "navExplore": "Explore",
+  "navLiveTicket": "Live ticket",
+  "navProfile": "Profile",
+  "noActiveTicket": "You're not in any line right now.",
+  "profileTitle": "Profile & history",
+  "phoneVerified": "Verified",
+  "visitsTotal": "Visits",
+  "activeNow": "In line now",
+  "avgWaitLabel": "Avg wait",
+  "notificationsTitle": "Notifications",
+  "notificationsHelp": "Sent to this app for every visit. Turn them off in your phone's settings.",
+  "recentVisitsTitle": "Recent visits",
+  "filterAll": "All",
+  "noVisitsYet": "No visits yet.",
+  "bookAgain": "Book again",
+  "savedPlacesTitle": "Saved places",
+  "savedPlacesRow": "Saved places ({count})",
+  "@savedPlacesRow": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "searchSavedHint": "Search saved places…",
+  "noSavedPlaces": "No saved places yet.",
+  "savedPlacesHint": "Tap the bookmark on any place to keep it here.",
+  "savePlace": "Save place",
+  "unsavePlace": "Remove from saved",
+  "placeSaved": "Saved",
+  "placeRemoved": "Removed from saved",
+  "openAllDay": "Open 24 hours",
+  "openClosesAt": "Open · closes {time}",
+  "@openClosesAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "onBreak": "On break",
+  "onBreakBackAt": "On break · back at {time}",
+  "@onBreakBackAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "closedOpensAt": "Closed · opens {when}",
+  "@closedOpensAt": {
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "viewDetails": "View details",
+  "openBreakAt": "Open · break at {time}",
+  "@openBreakAt": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "helpSupport": "Help & support",
+  "searchHelpHint": "Search questions…",
+  "reportCardTitle": "Problem with a visit?",
+  "reportCardBody": "Tell the business if the wait time was wrong or your turn was missed. They see your token number and what you write.",
+  "reportIssue": "Report a queue issue",
+  "reportIssueHint": "For wrong wait times or missed turns",
+  "reportProblem": "Report a problem",
+  "faqTitle": "Frequently asked questions",
+  "noHelpResults": "No questions match your search.",
+  "faqTurnQ": "How do I know when it's my turn?",
+  "faqTurnA": "Your ticket shows your place in line and the estimated wait, live. The app also sends a message when only a few people are ahead of you and again when you are called.",
+  "faqMissedQ": "What happens if I miss my call?",
+  "faqMissedA": "Staff can call you again for a short while. If you still don't come, your ticket is marked as missed and you need to join again.",
+  "faqCancelQ": "Can I cancel or reschedule an appointment?",
+  "faqCancelA": "Yes. Open your ticket and tap Reschedule or Cancel. In a walk-in line, tap Leave queue so the people behind you move up.",
+  "faqWaitQ": "How is my wait time worked out?",
+  "faqWaitA": "From the people ahead of you, the counters that are open and how long each service usually takes. It updates as the line moves. It is an estimate, not a promise.",
+  "faqNoAppQ": "Do I need the app?",
+  "faqNoAppA": "No. Scan the business's QR code or open its link to join in your browser, and keep the ticket link. Some businesses also send WhatsApp or SMS updates.",
+  "faqEmergencyQ": "Can I use this in an emergency?",
+  "faqEmergencyA": "No. This app is not an emergency service. In an emergency, call 1122 or go straight to the hospital's emergency department.",
+  "reportWhichVisit": "Which visit?",
+  "reportWhatWrong": "What went wrong?",
+  "issueWrongWait": "Wait time was wrong",
+  "issueMissedTurn": "My turn was missed",
+  "issueOther": "Something else",
+  "issueNoteLabel": "What happened? (optional)",
+  "issueNoteHint": "Please don't include medical details.",
+  "sendReport": "Send report",
+  "reportSent": "Report sent to the business",
+  "noRecentVisits": "You have no visits from the last 7 days to report.",
+  "errorAlreadyReported": "You already reported this visit.",
+  "customerReportsTitle": "Customer reports",
+  "noCustomerReports": "No reports in this period.",
+  "needMoreTime": "Need {minutes} more minutes",
+  "@needMoreTime": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "needMoreTimeHelp": "Running late? You keep your place and won't be called for {minutes} minutes. You can do this once.",
+  "@needMoreTimeHelp": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "pushedBackUntil": "Got it. You keep your place and won't be called before {time}.",
+  "@pushedBackUntil": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "heldUntilPill": "Back at {time}",
+  "@heldUntilPill": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "faqPushBackQ": "Can I push my turn back a few minutes?",
+  "faqPushBackA": "Yes, once per ticket, before you are called. Tap \"Need 5 more minutes\" on your ticket. You keep your place, and the counter calls the next person until your 5 minutes are up.",
+  "termsOfService": "Terms of Service",
+  "privacyPolicy": "Privacy Policy",
+  "legalDraftNotice": "Draft: not yet reviewed by a lawyer. Bracketed parts are still to be decided.",
+  "appVersion": "{name} v{version}",
+  "@appVersion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "version": {
+        "type": "String"
+      }
+    }
+  },
+  "agreeToTerms": "By continuing you agree to the"
 }

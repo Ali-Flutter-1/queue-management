@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../support/presentation/report_issue_sheet.dart';
 import '../../../app/language_button.dart';
 import '../../../app/theme.dart';
 import '../../../core/domain/ticket_status.dart';
@@ -18,6 +19,7 @@ import '../../../core/utils/run_action.dart';
 import '../../booking/domain/ticket_repository.dart';
 import '../../booking/presentation/ticket_screen.dart';
 import '../data/public_providers.dart';
+import '../../booking/presentation/push_back_card.dart';
 
 final guestPositionProvider =
     StreamProvider.autoDispose.family<TicketPosition, ({String ticketId, String token})>((ref, a) async* {
@@ -49,6 +51,16 @@ class _GuestTicketScreenState extends ConsumerState<GuestTicketScreen> {
   bool _cancelling = false;
   bool _checkingIn = false;
   String? _cancelKey;
+  String? _pushBackKey;
+  bool _pushingBack = false;
+
+  Future<void> _pushBack() async {
+    _pushBackKey ??= const Uuid().v4();
+    setState(() => _pushingBack = true);
+    await runAction(context, () => ref.read(publicRepositoryProvider)
+        .guestPushBack(widget.ticketId, widget.token, idempotencyKey: _pushBackKey!));
+    if (mounted) setState(() => _pushingBack = false);
+  }
 
   Future<void> _leave({required bool isAppointment}) async {
     final l10n = AppLocalizations.of(context);
@@ -110,6 +122,15 @@ class _GuestTicketScreenState extends ConsumerState<GuestTicketScreen> {
           checkingIn: _checkingIn,
           onLeave: () => _leave(isAppointment: false),
           onEnterCode: _enterCode,
+          onPushBack: _pushBack,
+          pushingBack: _pushingBack,
+          onReport: () => showReportIssueSheet(
+            context,
+            visits: [(ticketId: widget.ticketId, title: p.ticket.tokenLabel, subtitle: p.serviceName ?? '')],
+            submit: (id, kind, note, key) => ref
+                .read(publicRepositoryProvider)
+                .guestReportIssue(id, widget.token, kind, note: note, idempotencyKey: key),
+          ),
         ),
       ),
     );
@@ -125,6 +146,9 @@ class _GuestBody extends StatelessWidget {
     required this.checkingIn,
     required this.onLeave,
     required this.onEnterCode,
+    required this.onReport,
+    required this.onPushBack,
+    required this.pushingBack,
   });
 
   final TicketPosition position;
@@ -133,6 +157,9 @@ class _GuestBody extends StatelessWidget {
   final bool checkingIn;
   final VoidCallback onLeave;
   final VoidCallback onEnterCode;
+  final VoidCallback onReport;
+  final VoidCallback onPushBack;
+  final bool pushingBack;
 
   @override
   Widget build(BuildContext context) {
@@ -270,6 +297,10 @@ class _GuestBody extends StatelessWidget {
                   ),
                 ),
               ),
+            if (t.status == TicketStatus.waiting) ...[
+              const SizedBox(height: 8),
+              PushBackCard(ticket: t, onPushBack: onPushBack, busy: pushingBack),
+            ],
             const SizedBox(height: 8),
             if (t.status == TicketStatus.waiting)
               OutlinedButton.icon(
@@ -279,6 +310,13 @@ class _GuestBody extends StatelessWidget {
                 label: Text(l10n.leaveQueue),
                 onPressed: cancelling ? null : onLeave,
               ),
+            const SizedBox(height: 4),
+            TextButton.icon(
+              key: const Key('guest.report'),
+              icon: const Icon(Icons.report_outlined, size: 18),
+              label: Text(l10n.reportProblem),
+              onPressed: onReport,
+            ),
           ],
         ),
       ),

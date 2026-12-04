@@ -26,6 +26,11 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
   - Pilot readiness slice 4: reports add revenue, "left without service", and a Staff table.
   - Pilot readiness slice 5: customer messages (FR-27, ADR-037) decided + logged in the fake backend (`backend.outbox`), Setup → Settings → "Customer messages"; nothing is really sent until a provider is chosen; includes "delayed". CI runs analyze + test on GitHub.
   - Search "Nearest" (FR-28) with device location; compact business header on phones.
+  - Registration is 3 steps with a map pin; Setup → Settings → Venue location; platform admin opens on an Overview (counts only, ADR-039).
+  - "Need 5 more minutes" on app/web tickets (FR-37, held tickets skipped by call next); draft Terms/Privacy at `/legal/terms|privacy` (ADR-041).
+  - Help & support (`/home/help`): FAQ + FR-36 issue reports (app and web ticket) → Reports → "Customer reports" (ADR-040).
+  - Saved places (`/home/saved`, FR-33): bookmark icon on home cards and the branch page; Profile → "Saved places".
+  - Customer Profile & history (`/home/profile`) with bottom bar Explore / Live ticket / Profile. Demo customer `03001234567` has past visits in the app's demo data.
   - Next: **Pilot readiness** in ROADMAP.md (backend decision, no-install web ticket, public business page, WhatsApp/SMS, per-staff queues, better ETA, subscriptions). Legal review before hospitals go live. Phase 1 slice 3 (real OTP + push) still waits on ADR-004. See ROADMAP.md.
 - Demo data: the app's fake backend also seeds 14 past days of finished tickets for reports (`seedHistory: true`; tests usually leave it off).
 - Demo data: "Fade Barbers" (2 walk-ins waiting, Chair 1 open, Chair 2 closed) and "City Clinic" (shows the not-an-emergency notice).

@@ -9,7 +9,7 @@ import 'package:queue/core/fake_backend/fake_backend.dart';
 import 'package:queue/core/fake_backend/fake_backend_provider.dart';
 
 Future<(FakeBackend, ProviderContainer)> _pump(WidgetTester tester) async {
-  tester.view.physicalSize = const Size(900, 1600);
+  tester.view.physicalSize = const Size(900, 2800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final backend = FakeBackend();

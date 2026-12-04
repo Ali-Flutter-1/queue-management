@@ -12,6 +12,9 @@ abstract final class Routes {
   static String reschedule(String ticketId, String branchId, String serviceId) =>
       '${ticket(ticketId)}/reschedule?branch=$branchId&service=$serviceId';
   static const registerBusiness = '$customer/register';
+  static const profile = '$customer/profile';
+  static const saved = '$customer/saved';
+  static const help = '$customer/help';
   static String setup(String businessId) => '$staff/setup/$businessId';
   static String reports(String businessId) => '$staff/reports/$businessId';
   static String beds(String businessId) => '$staff/beds/$businessId';
@@ -22,6 +25,13 @@ abstract final class Routes {
   /// FR-26 public business page and FR-25 guest ticket. No sign-in.
   static const publicPrefix = '/b';
   static const guestTicketPrefix = '/t';
+  static const legalPrefix = '/legal';
+  static const terms = '$legalPrefix/terms';
+  static const privacy = '$legalPrefix/privacy';
+
+  /// [path] is [terms] or [privacy]; Back returns to [from].
+  static String legal(String path, {required String from}) =>
+      Uri(path: path, queryParameters: {'from': from}).toString();
   static String publicPage(String slug) => '$publicPrefix/$slug';
   static String guestTicket(String ticketId, String token) => '$guestTicketPrefix/$ticketId?k=$token';
   static String display(String branchId, String token) => '$displayPrefix/$branchId?t=$token';

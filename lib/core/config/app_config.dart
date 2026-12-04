@@ -13,4 +13,12 @@ abstract final class AppConfig {
   }
 
   static String absolute(String path) => '$publicBaseUrl$path';
+
+  /// Shown in Help & support. Must match `version:` in pubspec.yaml (a test
+  /// checks it).
+  static const version = '1.0.0';
+
+  /// Terms and Privacy are drafts until a lawyer signs them off (ROADMAP:
+  /// legal review). While false, both pages show a "draft" banner.
+  static const legalReviewed = false;
 }

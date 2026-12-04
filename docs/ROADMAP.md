@@ -67,7 +67,10 @@ Order: what a real pilot needs first.
 - [x] FR-34 Walk-away rate (+ wait before leaving), staff table (served, avg service, speed, no-shows, revenue), revenue per service (ADR-035)
 - [ ] FR-32 Subscriptions and plans
 - [x] FR-35 Discovery opt-in ("Show in search")
-- [x] FR-28 Search shows each business's estimated wait + "Shortest wait first" + "Nearest" with km (ADR-038). TODO: map pin for branch location in Setup
+- [x] FR-37 "Need 5 more minutes": one hold per ticket, app + web ticket, staff "Back at" pill (ADR-041)
+- [~] Terms of Service + Privacy Policy: drafts in app (`/legal/*`), marked Draft until legal review
+- [x] FR-36 Customer issue reports: Help & support → "Report a queue issue" and web ticket "Report a problem"; Reports → "Customer reports"
+- [x] FR-28 Search shows each business's estimated wait + "Shortest wait first" + "Nearest" with km (ADR-038). Branch pin via device location in registration + Settings
 - [x] CI (analyze + test) — `.github/workflows/ci.yml`
 
 ## Phase 4
@@ -75,13 +78,18 @@ Order: what a real pilot needs first.
 
 ## Phase 5 — Industry expansion
 - [ ] FR-31 Resources with capacity (restaurant tables, party size), workshop bays
-- [ ] FR-33 Customer history, favourites, rebook, ratings, loyalty
+- [~] FR-33 Customer history, favourites, rebook, ratings, loyalty — history + "Book again" + saved places (bookmark on home/branch, `/home/saved`) done; ratings, loyalty TODO
 - [ ] Industry configurations: restaurants, workshops, government offices (STRATEGY.md §4)
 
 ## Change log
 | Date | Change |
 |---|---|
 | 2026-11-27 | Initial docs created (AGENTS.md, docs/*) |
+| 2026-12-04 | "Need 5 more minutes" (FR-37: hold per ticket, skipped by call next, keeps its place; staff pill), draft Terms of Service + Privacy Policy (en/ur, public `/legal/*`, linked from login and Help), version footer (ADR-041) |
+| 2026-12-04 | Help & support (searchable FAQ, FR-36 issue reports from app and web ticket, "Customer reports" card in Reports); Business setup lists (services, counters, wards, staff) restyled with icons and pills, Hours tab laid out for phones; 230 tests |
+| 2026-12-04 | Saved places (FR-33 favourites): bookmark on home cards and the branch page, `/home/saved` with search, type chips, live wait, open status (open until / break at / on break until / opens …) and Join or View details; Profile row "Saved places (N)"; 226 tests |
+| 2026-12-04 | Customer Profile & history (`myHistory`, visits/active/avg wait, notifications list, filters, Book again, sign out) + customer bottom bar (Explore / Live ticket / Profile); demo customer 03001234567 has past visits; 219 tests |
+| 2026-12-04 | Stitch round 3: booking (service card, date cards, slots by time of day, summary), registration as 3 steps with map pin, Setup → Settings venue location (`saveBranchLocation`), platform admin overview (KPIs, pending, messages, types, live venues; ADR-039); 215 tests |
 | 2026-12-03 | FR-27 "delayed" message (clock-based, minutely job); FR-28 "Nearest" with device location (geolocator, ADR-038), km on cards; compact StaffShell header on phones (~22% of screen, ⋮ menu); 208 tests |
 | 2026-12-03 | FR-27 customer messages (ADR-037): confirmed / N ahead / your turn, push for app users, WhatsApp/SMS per branch for guests, outbox + live log in Settings; CI workflow; settings save bar + quick walk-in fixed at phone width; 200 tests |
 | 2026-12-03 | UI redesign part 3: ticket, booking, register business, platform admin, setup lists; dialogs/sheets/menus/snackbars themed; phone-width (390px) sweep fixed overflows in StaffShell tabs, admin title, workstation card, counter status, booking date; 187 tests. ADR-036 |

@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
+import '../../../app/routes.dart';
 import '../../../app/language_button.dart';
 import '../../../app/theme.dart';
 import '../../../core/errors/failure_message.dart';
@@ -209,6 +211,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               const Icon(Icons.arrow_forward, size: 18),
                             ],
                           ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(l10n.agreeToTerms, style: theme.textTheme.bodySmall),
+                            TextButton(
+                              key: const Key('login.terms'),
+                              onPressed: () => context.go(Routes.legal(Routes.terms, from: Routes.login)),
+                              child: Text(l10n.termsOfService),
+                            ),
+                            Text('·', style: theme.textTheme.bodySmall),
+                            TextButton(
+                              key: const Key('login.privacy'),
+                              onPressed: () => context.go(Routes.legal(Routes.privacy, from: Routes.login)),
+                              child: Text(l10n.privacyPolicy),
+                            ),
+                          ],
                         ),
                       ],
                     ],

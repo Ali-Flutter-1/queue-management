@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/domain/geo.dart';
 import '../../../core/realtime/live_query.dart';
+import '../../auth/presentation/session_controller.dart';
 import '../data/discovery_providers.dart';
 import '../domain/discovery_repository.dart';
 
@@ -74,4 +75,16 @@ final searchResultsProvider = FutureProvider.autoDispose<List<BranchSummary>>((r
 final branchDetailsProvider = StreamProvider.autoDispose.family<BranchDetails, String>(
   (ref, branchId) =>
       liveQuery(ref, branchId, () => ref.read(discoveryRepositoryProvider).branchDetails(branchId)),
+);
+
+/// FR-33: my saved places, with distance when "Nearest" already has a
+/// location (never asks for one by itself).
+final savedPlacesProvider = FutureProvider.autoDispose<List<BranchSummary>>((ref) {
+  ref.watch(sessionControllerProvider);
+  final origin = ref.watch(searchFilterProvider.select((f) => f.origin));
+  return ref.watch(discoveryRepositoryProvider).savedPlaces(lat: origin?.lat, lng: origin?.lng);
+});
+
+final savedBranchIdsProvider = Provider.autoDispose<Set<String>>(
+  (ref) => {for (final s in ref.watch(savedPlacesProvider).value ?? const <BranchSummary>[]) s.branch.id},
 );
