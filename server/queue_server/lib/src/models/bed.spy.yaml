@@ -1,0 +1,13 @@
+class: Bed
+table: bed
+fields:
+  businessId: int
+  wardId: int, relation(parent=ward)
+  label: String
+  ### AVAILABLE | RESERVED | OCCUPIED | CLEANING | MAINTENANCE
+  status: String
+  ### RESERVED: the patient (ticket) it is held for (ADR-030).
+  reservedForTicketId: int?
+indexes:
+  bed_ward_idx:
+    fields: wardId

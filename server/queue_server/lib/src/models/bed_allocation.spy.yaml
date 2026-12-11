@@ -1,0 +1,15 @@
+### One stay of one patient in one bed. endedAt null = current.
+class: BedAllocation
+table: bed_allocation
+fields:
+  businessId: int
+  bedId: int, relation(parent=bed)
+  ticketId: int, relation(parent=ticket)
+  startedAt: DateTime
+  endedAt: DateTime?
+  assignedBy: int
+indexes:
+  bed_allocation_bed_idx:
+    fields: bedId
+  bed_allocation_ticket_idx:
+    fields: ticketId

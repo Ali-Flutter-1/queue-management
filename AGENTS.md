@@ -34,7 +34,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
   - Next: **Pilot readiness** in ROADMAP.md (backend decision, no-install web ticket, public business page, WhatsApp/SMS, per-staff queues, better ETA, subscriptions). Legal review before hospitals go live. Phase 1 slice 3 (real OTP + push) still waits on ADR-004. See ROADMAP.md.
 - Demo data: the app's fake backend also seeds 14 past days of finished tickets for reports (`seedHistory: true`; tests usually leave it off).
 - Demo data: "Fade Barbers" (2 walk-ins waiting, Chair 1 open, Chair 2 closed) and "City Clinic" (shows the not-an-emergency notice).
-- **Backend is not chosen yet** (Supabase vs custom, e.g. ASP.NET Core). See [ADR-004 in docs/DECISIONS.md](docs/DECISIONS.md). Until it is decided, the Flutter app must stay backend-agnostic (see rules below).
+- **Backend: Serverpod (Dart), ADR-042.** `packages/queue_domain/` holds the rules shared by app and server (app's `lib/core/domain/*` re-export it). `server/queue_server/` implements every repository operation (slices 1–3) with integration tests; its dev seed matches the demo logins. The app runs on `FakeBackend` by default; `--dart-define=BACKEND=server` switches it to `ServerBackend` (`lib/core/server_backend/`, ADR-043). Keep UI on repository interfaces (ADR-006).
 - Git: `main` on https://github.com/Ali-Flutter-1/queue-management. Commit/push only when asked. CI: `.github/workflows/ci.yml` (analyze + test).
 - Progress is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -55,12 +55,13 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 1. **Check DECISIONS.md before making a structural choice.** If a decision is `Accepted`, follow it. If you need to change it, add a new ADR that supersedes it. Never silently contradict one.
 2. **Record new decisions.** If you choose a library, pattern or rule that others must follow, add an ADR (short is fine).
 3. **Update ROADMAP.md** when you start or finish a task.
-4. **Keep the app backend-agnostic** until ADR-004 is decided: UI and controllers depend only on repository interfaces in `domain/`. Backend-specific code lives only in `data/`.
+4. **Keep UI backend-agnostic**: UI and controllers depend only on repository interfaces in `domain/`. Backend-specific code (FakeBackend, Serverpod client) lives only in `data/`.
+19. **Rules live in `packages/queue_domain`** (pure Dart, no Flutter). Add new rules there, not in the app or the server. Server rules: lock the branch row for queue changes, `once()` for idempotency, `saveTransition()` for audit rows, `requireStaffAt()` for tenant checks, `serverClock()` for time (ADR-042).
 5. **The server is the single source of truth for queue order, token numbers and bed status.** The app never computes who is next or assigns token numbers locally.
 6. **Every query is scoped to a tenant** (`business_id`). No endpoint, RPC or table policy may return another business's data.
 7. **Concurrency-critical operations are atomic on the server**: create ticket + token number, call next, assign bed. See FLOW.md section 5.
 8. **Every state change writes a `ticket_events` row** (audit + reports).
-9. **All user-facing strings go through l10n** (English + Urdu, Urdu is RTL). No hardcoded UI text. Add keys to both `app_en.arb` and `app_ur.arb`; map `AppFailure` codes to messages in `core/errors/failure_message.dart`.
+9. **All user-facing strings go through l10n**. No hardcoded UI text. The app is **English only for now** (ADR-044): the Urdu switch is hidden unless built with `--dart-define=URDU=true`. Add keys to `app_en.arb`; adding the Urdu to `app_ur.arb` is optional until Urdu returns (missing keys fall back to English); map `AppFailure` codes to messages in `core/errors/failure_message.dart`.
 10. **Unit tests for queue logic** (ordering, wait estimate, state transitions) are required, not optional. `lib/core/domain/queue_rules.dart`, `eta.dart` and their tests are the spec any server implementation must match.
 11. **Every mutating repository call takes an `idempotencyKey`** generated once per user intent (not per retry) with `uuid`.
 12. **Run `flutter analyze` and `flutter test` before saying a task is done.**
@@ -85,7 +86,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 - Flutter (SDK ^3.10), one codebase: customer app, staff/owner app (role-based), admin web, waiting-room display.
 - Other packages: `uuid`, `intl`, `geolocator` ("Nearest" sort only, ADR-038; use `locationServiceProvider`, override it in tests), `mobile_scanner` (QR scan; camera permission set for iOS/macOS, Android via plugin), `qr_flutter`, `shared_preferences` (device settings: language).
 - State: **Riverpod**. Routing: **go_router**. Architecture: feature-first clean architecture (`data / domain / presentation`).
-- Database: **PostgreSQL** (holds whichever backend we pick, see ADR-003).
+- Backend: **Serverpod 3.4** (ADR-042) on **PostgreSQL** (ADR-003). Sign-in: phone OTP → Serverpod JWT.
 - Push: **Firebase Cloud Messaging**.
 
 ## Commands
@@ -96,7 +97,16 @@ flutter gen-l10n        # after editing lib/core/l10n/*.arb (also runs on build)
 flutter analyze
 flutter test
 flutter run            # pick a device
-flutter run -d chrome  # admin web
+flutter run -d chrome --web-port 5000  # admin web (the server uses 8080)
+flutter run -d chrome --web-port 5000 --dart-define=BACKEND=server  # app on the local server
+
+# Server (needs PostgreSQL on localhost:5432 with databases queue + queue_test;
+# config/passwords.yaml is local only, never committed)
+cd server/queue_server
+dart run bin/main.dart --apply-migrations   # dev server on :8080, seeds demo data
+dart test                                   # integration tests (real DB)
+serverpod generate                          # after editing lib/src/models or endpoints
+serverpod create-migration                  # after changing tables
 ```
 
 ## Glossary

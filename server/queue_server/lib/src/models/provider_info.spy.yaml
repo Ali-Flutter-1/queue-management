@@ -1,0 +1,8 @@
+class: ProviderInfo
+fields:
+  counterId: int
+  name: String
+  isOpen: bool
+  peopleAhead: int
+  estimateMinMinutes: int
+  estimateMaxMinutes: int

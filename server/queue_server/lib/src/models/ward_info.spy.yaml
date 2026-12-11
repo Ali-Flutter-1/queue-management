@@ -1,0 +1,5 @@
+class: WardInfo
+fields:
+  ward: Ward
+  beds: List<BedInfo>
+  waitlist: List<WaitlistInfo>

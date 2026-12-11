@@ -1,0 +1,88 @@
+jwtRefresh:
+  - refreshAccessToken:
+account:
+  - me:
+admin:
+  - businesses:
+  - overview:
+  - setBusinessStatus:
+bed:
+  - bedBoard:
+  - admissionCandidates:
+  - saveWard:
+  - addBed:
+  - assignBed:
+  - releaseBed:
+  - transferBed:
+  - markBedCleaned:
+  - setBedMaintenance:
+  - addToWaitlist:
+  - removeFromWaitlist:
+  - reserveBed:
+  - cancelReservation:
+discovery:
+  - search:
+  - branchDetails:
+  - businessPage:
+  - watchBranch:
+guest:
+  - join:
+  - position:
+  - cancel:
+  - checkIn:
+  - pushBack:
+  - reportIssue:
+  - displayBoard:
+phoneAuth:
+  - requestCode:
+  - verifyCode:
+queue:
+  - joinQueue:
+  - cancel:
+  - myActiveTickets:
+  - myHistory:
+  - position:
+  - checkIn:
+  - flagUrgent:
+  - pushBack:
+  - reportIssue:
+  - slots:
+  - bookAppointment:
+  - reschedule:
+  - savedPlaces:
+  - setSaved:
+report:
+  - reportData:
+  - customerReports:
+setup:
+  - registerBusiness:
+  - saveBranchLocation:
+  - myAdminBusinesses:
+  - branchesOf:
+  - servicesOf:
+  - saveService:
+  - countersOf:
+  - saveCounter:
+  - scheduleOf:
+  - saveSchedule:
+  - saveBranchSettings:
+  - messageLog:
+  - savePublicProfile:
+  - displayToken:
+  - rotateDisplayToken:
+  - staffOf:
+  - inviteStaff:
+  - removeStaff:
+staffQueue:
+  - myBranches:
+  - services:
+  - counters:
+  - counterToday:
+  - board:
+  - setCounterStatus:
+  - callNext:
+  - callTicket:
+  - act:
+  - transfer:
+  - addWalkIn:
+  - setPriority:

@@ -1,0 +1,4 @@
+class: StaySpan
+fields:
+  startedAt: DateTime
+  endedAt: DateTime?

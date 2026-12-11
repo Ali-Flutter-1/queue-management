@@ -1,0 +1,9 @@
+### One row of the staff board. Names are for staff only (ADR-013).
+class: BoardRow
+fields:
+  ticket: Ticket
+  ### Customer name, walk-in name or masked phone.
+  displayName: String
+  serviceName: String
+  counterName: String?
+  preferredCounterName: String?

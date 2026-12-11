@@ -1,0 +1,8 @@
+### The signed-in person and the businesses they work at (app Session).
+class: MeInfo
+fields:
+  userId: int
+  phone: String
+  name: String?
+  isPlatformAdmin: bool
+  memberships: List<StaffAt>

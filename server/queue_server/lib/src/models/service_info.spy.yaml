@@ -1,0 +1,10 @@
+### One service's queue as a newcomer would see it.
+class: ServiceInfo
+fields:
+  service: Service
+  waitingCount: int
+  openCounters: int
+  estimateMinMinutes: int
+  estimateMaxMinutes: int
+  ### FR-29: counters a customer may ask for; empty unless the branch allows it.
+  providers: List<ProviderInfo>

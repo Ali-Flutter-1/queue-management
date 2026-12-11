@@ -9,12 +9,13 @@ import 'package:queue/core/fake_backend/fake_backend.dart';
 import 'package:queue/core/fake_backend/fake_backend_provider.dart';
 import 'package:queue/core/settings/settings_store.dart';
 
-Future<ProviderContainer> _pump(WidgetTester tester, FakeBackend backend, {SettingsStore? store}) async {
+Future<ProviderContainer> _pump(WidgetTester tester, FakeBackend backend, {SettingsStore? store, bool urdu = false}) async {
   final container = ProviderContainer(
     retry: appRetry,
     overrides: [
       fakeBackendProvider.overrideWithValue(backend),
       if (store != null) settingsStoreProvider.overrideWithValue(store),
+      urduEnabledProvider.overrideWithValue(urdu),
     ],
   );
   addTearDown(container.dispose);
@@ -116,7 +117,7 @@ void main() {
     final backend = FakeBackend();
     addTearDown(backend.dispose);
     final store = MemorySettingsStore();
-    await _pump(tester, backend, store: store);
+    await _pump(tester, backend, store: store, urdu: true);
 
     await tester.tap(find.byKey(const Key('lang.ur')));
     await tester.pumpAndSettle();
@@ -124,5 +125,16 @@ void main() {
     expect(find.text('قطار سے بچیں۔'), findsOneWidget);
     expect(Directionality.of(tester.element(find.byKey(const Key('login.phone')))), TextDirection.rtl);
     expect(store.localeCode, 'ur');
+  });
+
+  testWidgets('while Urdu is off the switch is hidden and a saved Urdu choice is ignored', (tester) async {
+    final backend = FakeBackend();
+    addTearDown(backend.dispose);
+    final store = MemorySettingsStore()..localeCode = 'ur';
+    await _pump(tester, backend, store: store);
+
+    expect(find.byKey(const Key('app.languageToggle')), findsNothing);
+    expect(find.byKey(const Key('lang.ur')), findsNothing);
+    expect(Directionality.of(tester.element(find.byKey(const Key('login.phone')))), TextDirection.ltr);
   });
 }

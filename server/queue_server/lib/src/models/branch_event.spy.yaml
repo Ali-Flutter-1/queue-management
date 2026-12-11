@@ -1,0 +1,7 @@
+### Pushed to everyone watching a branch; clients refetch (liveQuery).
+class: BranchEvent
+fields:
+  branchId: int
+  ### queue_updated
+  kind: String
+  at: DateTime

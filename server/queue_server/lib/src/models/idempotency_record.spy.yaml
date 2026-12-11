@@ -1,0 +1,15 @@
+### One row per mutating request key (ADR-009). A retry with the same key
+### returns the stored result instead of acting twice.
+class: IdempotencyRecord
+serverOnly: true
+table: idempotency_record
+fields:
+  key: String
+  userId: int?
+  operation: String
+  resultId: int?
+  createdAt: DateTime
+indexes:
+  idempotency_key_idx:
+    fields: key
+    unique: true

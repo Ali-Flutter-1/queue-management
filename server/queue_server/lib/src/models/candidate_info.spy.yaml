@@ -1,0 +1,7 @@
+class: CandidateInfo
+fields:
+  ticketId: int
+  name: String
+  tokenNo: int
+  priority: int
+  serviceName: String

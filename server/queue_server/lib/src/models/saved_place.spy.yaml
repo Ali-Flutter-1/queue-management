@@ -1,0 +1,12 @@
+### FR-33: a customer's bookmarked branch.
+class: SavedPlace
+serverOnly: true
+table: saved_place
+fields:
+  userId: int, relation(parent=app_user)
+  branchId: int, relation(parent=branch)
+  createdAt: DateTime
+indexes:
+  saved_place_user_branch_idx:
+    fields: userId, branchId
+    unique: true

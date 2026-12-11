@@ -1,0 +1,9 @@
+class: BedInfo
+fields:
+  bed: Bed
+  ticketId: int?
+  patientName: String?
+  since: DateTime?
+  triage: int?
+  reservedForTicketId: int?
+  reservedForName: String?

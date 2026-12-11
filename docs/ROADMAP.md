@@ -3,7 +3,7 @@
 Status markers: `[ ]` todo, `[~]` in progress, `[x]` done. Update this file when you start or finish a task (and note any ADR you added).
 
 ## Phase 0 — Foundations
-- [ ] Decide backend (ADR-004)
+- [x] Decide backend (ADR-004 → Serverpod, ADR-042)
 - [~] `git init` + GitHub remote done (2026-11-27). TODO: CI (analyze + test on every push)
 - [x] Add packages: flutter_riverpod, go_router, l10n (flutter_localizations, intl)
 - [x] Project skeleton per ARCHITECTURE.md §4 (core/, features/, app/)
@@ -39,7 +39,7 @@ Order of work: **slice A** check-in, no-show, display, language → **slice B** 
 - [x] FR-16 Auto no-show — per-branch minutes, "arrive within" countdown, 3 no-shows/30 days blocks remote join. Real server needs a scheduled job
 - [x] FR-17 Waiting-room display — /display/:branch?t=token, signed out, tokens only, live, token rotation
 - [~] FR-22 Reports — served, avg wait, no-show rate, avg service, peak hours, daily served/no-shows, per service, bed occupancy (hospitals); Today / 7 / 30 days. TODO: CSV/PDF export
-- [~] FR-23 Language switcher (en/ur), remembered on device, RTL verified by test. TODO: native-speaker review of Urdu strings, Urdu font (e.g. Noto Nastaliq Urdu)
+- [~] FR-23 Language switcher (en/ur), remembered on device, RTL verified by test. Urdu hidden for now: English only, `--dart-define=URDU=true` turns it back on (ADR-044). Urdu polish (native-speaker review, Nastaliq font) deferred until the owner asks for it
 
 ## Phase 3 — Hospital module
 Order of work: **slice A** triage + wards/beds + admit/transfer/discharge → **slice B** bed waitlist + reservations + occupancy report.
@@ -58,7 +58,10 @@ Order of work: **slice A** triage + wards/beds + admit/transfer/discharge → **
 
 ## Pilot readiness (next build priority, before Phase 4) — ADR-031
 Order: what a real pilot needs first.
-- [ ] Decide backend (ADR-004) and move off the fake backend (Phase 0 / Phase 1 slice 3: real OTP, push)
+- [x] Decide backend: Serverpod (ADR-042)
+- [~] Server slice 1: shared `queue_domain` package, phone OTP sign-in (JWT), join / cancel / position / my tickets, call next + staff actions, board, live branch events, audit rows, idempotency, tenant checks; 14 integration tests incl. real concurrency; CI job with PostgreSQL; account `me`, search + branch page, staff branches / services / counters / counter status, named board rows. App connected (ADR-043): `--dart-define=BACKEND=server`. TODO: SMS provider, hosting
+- [x] Server slice 2: business setup + approval, schedules (closed hours), check-in, no-show job, holds ("Need 5 more minutes"), walk-ins, transfer, per-staff queues + auto assign, guest web tickets, display
+- [x] Server slice 3: appointments, reports, saved places, issue reports, messages outbox, triage + beds
 - [x] FR-25 No-install web ticket — `/t/<id>?k=<secret>`: live position, leave, check-in by code; name + optional phone (ADR-032)
 - [x] FR-26 Public business page `/b/<slug>` + shareable link + printable join QR (Setup → Settings)
 - [~] FR-27 WhatsApp / SMS notifications — rules, outbox, per-branch channel + "N ahead" setting, live log in Settings done (ADR-037). "delayed" done. TODO: real sender (Q-12, ADR-004), credits
@@ -85,6 +88,10 @@ Order: what a real pilot needs first.
 | Date | Change |
 |---|---|
 | 2026-11-27 | Initial docs created (AGENTS.md, docs/*) |
+| 2026-12-11 | Backend decided: Serverpod (ADR-042). `packages/queue_domain` shared by app and server; `server/queue_server` slice 1 (phone OTP + JWT, join, call next, staff actions, board, live events) with 11 PostgreSQL integration tests and a CI job |
+| 2026-12-11 | App talks to the server (ADR-043): `ServerBackend` behind the repository interfaces, `BACKEND=server` switch, discovery / account / staff lookup endpoints |
+| 2026-12-11 | English only for now (ADR-044): Urdu switch hidden behind `--dart-define=URDU=true`; Urdu translations kept; 246 app tests |
+| 2026-12-11 | Server slices 2 and 3: every repository operation runs on the server (setup, approval, hours, staff, walk-ins, transfer, triage, holds, check-in, guests, display, appointments, timed jobs, messages, issue reports, saved places, history, beds, reports); hospital + 14-day history in the dev seed; 25 server integration tests |
 | 2026-12-04 | "Need 5 more minutes" (FR-37: hold per ticket, skipped by call next, keeps its place; staff pill), draft Terms of Service + Privacy Policy (en/ur, public `/legal/*`, linked from login and Help), version footer (ADR-041) |
 | 2026-12-04 | Help & support (searchable FAQ, FR-36 issue reports from app and web ticket, "Customer reports" card in Reports); Business setup lists (services, counters, wards, staff) restyled with icons and pills, Hours tab laid out for phones; 230 tests |
 | 2026-12-04 | Saved places (FR-33 favourites): bookmark on home cards and the branch page, `/home/saved` with search, type chips, live wait, open status (open until / break at / on break until / opens …) and Join or View details; Profile row "Saved places (N)"; 226 tests |

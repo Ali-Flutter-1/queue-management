@@ -1,0 +1,15 @@
+### Staff of a business. role: business_admin | staff.
+class: Membership
+serverOnly: true
+table: membership
+fields:
+  userId: int, relation(parent=app_user)
+  businessId: int, relation(parent=business)
+  role: String
+  ### Null = all branches of the business.
+  branchId: int?
+  canManageBeds: bool, default=false
+indexes:
+  membership_user_business_idx:
+    fields: userId, businessId
+    unique: true

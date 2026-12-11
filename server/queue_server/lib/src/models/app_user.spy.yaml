@@ -1,0 +1,20 @@
+### A person. Signs in with a phone one-time code; authUserId links to
+### Serverpod's auth tables (JWT tokens).
+class: AppUser
+serverOnly: true
+table: app_user
+fields:
+  authUserId: UuidValue
+  phone: String
+  name: String?
+  isPlatformAdmin: bool, default=false
+  createdAt: DateTime
+  ### Null until the person signs in (invited staff show as pending).
+  signedInAt: DateTime?
+indexes:
+  app_user_auth_idx:
+    fields: authUserId
+    unique: true
+  app_user_phone_idx:
+    fields: phone
+    unique: true

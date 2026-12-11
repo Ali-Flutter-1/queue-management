@@ -1,0 +1,11 @@
+class: OverviewInfo
+fields:
+  approvedBusinesses: int
+  pendingApprovals: int
+  waitingNow: int
+  servedToday: int
+  ### MessageChannel wire → count today.
+  messagesToday: Map<String, int>
+  ### BusinessType name → approved count.
+  businessesByType: Map<String, int>
+  venues: List<VenueInfo>

@@ -10,6 +10,7 @@ class LanguageButton extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(urduEnabledProvider)) return const SizedBox.shrink();
     final l10n = AppLocalizations.of(context);
     return PopupMenuButton<String>(
       key: const Key('app.language'),
@@ -24,12 +25,14 @@ class LanguageButton extends ConsumerWidget {
   }
 }
 
-/// Compact "EN | اردو" switch used on the login and home headers.
+/// Compact "EN | اردو" switch used on the login and home headers. Hidden
+/// while Urdu is off ([urduEnabledProvider]).
 class LanguageToggle extends ConsumerWidget {
   const LanguageToggle({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(urduEnabledProvider)) return const SizedBox.shrink();
     final current = Localizations.localeOf(context).languageCode;
     final scheme = Theme.of(context).colorScheme;
     Widget option(String code, String label) {

@@ -1,0 +1,10 @@
+### Waiting-room board (FR-17). Token numbers only, never names.
+class: DisplayInfo
+fields:
+  businessName: String
+  branchName: String
+  nowServing: List<ServingInfo>
+  upNext: List<int>
+  waitingCount: int
+  isOpen: bool
+  checkInPayload: String?

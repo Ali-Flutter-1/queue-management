@@ -1,0 +1,21 @@
+### A registered organisation (tenant). Every other row carries its id.
+class: Business
+table: business
+fields:
+  name: String
+  slug: String
+  ### barber | salon | clinic | hospital | bank | lab | other (queue_domain BusinessType)
+  type: String
+  ### pending | approved | suspended
+  status: String
+  ### queue | appointments | triage | beds. Null = defaults for the type.
+  modules: List<String>?
+  ### FR-35: shown in customer search.
+  listedInDiscovery: bool, default=true
+  ### Who registered it (platform admin sees their phone).
+  ownerUserId: int?
+  createdAt: DateTime
+indexes:
+  business_slug_idx:
+    fields: slug
+    unique: true

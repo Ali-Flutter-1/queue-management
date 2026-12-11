@@ -26,3 +26,48 @@ jobs:
       - run: flutter gen-l10n
       - run: flutter analyze
       - run: flutter test
+
+  server:
+    # Shared rules package, generated client and the Serverpod server with
+    # its integration tests against a real PostgreSQL (ADR-042).
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: queue_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: 3.10.3
+
+      - name: queue_domain
+        working-directory: packages/queue_domain
+        run: dart pub get && dart analyze && dart test
+
+      - name: queue_client
+        working-directory: server/queue_client
+        run: dart pub get && dart analyze
+
+      - name: queue_server
+        working-directory: server/queue_server
+        run: |
+          dart pub get
+          # CI-only throwaway secrets; the real file is never committed.
+          cat > config/passwords.yaml <<YAML
+          test:
+            database: 'ci-only'
+            otpHashPepper: '$(openssl rand -hex 24)'
+            jwtHmacSha512PrivateKey: '$(openssl rand -hex 32)'
+            jwtRefreshTokenHashPepper: '$(openssl rand -hex 24)'
+          YAML
+          dart analyze
+          dart test

@@ -12,6 +12,25 @@ abstract final class AppConfig {
     return '';
   }
 
+  /// `--dart-define=BACKEND=server` runs on the Serverpod server (ADR-043);
+  /// anything else (the default) uses the in-memory demo backend.
+  static const backend = String.fromEnvironment(
+    'BACKEND',
+    defaultValue: 'demo',
+  );
+
+  static const useServer = backend == 'server';
+
+  /// Serverpod API origin, `--dart-define=SERVER_URL=https://api.example.com/`.
+  static const serverUrl = String.fromEnvironment(
+    'SERVER_URL',
+    defaultValue: 'http://localhost:8080/',
+  );
+
+  /// Urdu is hidden for now (English only). `--dart-define=URDU=true` brings
+  /// back the language switch; the Urdu translations are kept up to date.
+  static const urdu = bool.fromEnvironment('URDU');
+
   static String absolute(String path) => '$publicBaseUrl$path';
 
   /// Shown in Help & support. Must match `version:` in pubspec.yaml (a test

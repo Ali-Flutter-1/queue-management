@@ -1,0 +1,5 @@
+### FR-14: one appointment slot (UTC instant) and seats left.
+class: SlotInfo
+fields:
+  start: DateTime
+  remaining: int

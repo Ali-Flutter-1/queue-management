@@ -2126,4 +2126,8 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agreeToTerms => 'By continuing you agree to the';
+
+  @override
+  String get errorRateLimited =>
+      'Too many tries. Please wait a few minutes and try again.';
 }

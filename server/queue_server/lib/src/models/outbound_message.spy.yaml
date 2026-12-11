@@ -1,0 +1,24 @@
+### FR-27 outbox (ADR-037): template type and values, never free text.
+class: OutboundMessage
+table: outbound_message
+fields:
+  businessId: int
+  branchId: int
+  ticketId: int
+  tokenNo: int
+  ### PUSH | WHATSAPP | SMS
+  channel: String
+  ### CONFIRMED | NEAR_TURN | YOUR_TURN | DELAYED
+  type: String
+  ### Phone for WhatsApp/SMS; null for push.
+  to: String?
+  peopleAhead: int?
+  counterName: String?
+  estimateMinMinutes: int?
+  estimateMaxMinutes: int?
+  ### queued | sent | failed
+  status: String
+  createdAt: DateTime
+indexes:
+  outbound_message_branch_idx:
+    fields: branchId, createdAt

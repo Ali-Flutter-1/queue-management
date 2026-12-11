@@ -2127,4 +2127,8 @@ class AppLocalizationsUr extends AppLocalizations {
 
   @override
   String get agreeToTerms => 'جاری رکھ کر آپ ان سے متفق ہیں:';
+
+  @override
+  String get errorRateLimited =>
+      'بہت زیادہ کوششیں۔ چند منٹ انتظار کر کے دوبارہ کوشش کریں۔';
 }

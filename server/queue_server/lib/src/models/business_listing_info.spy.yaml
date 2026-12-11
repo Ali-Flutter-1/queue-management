@@ -1,0 +1,6 @@
+class: BusinessListingInfo
+fields:
+  business: Business
+  ownerPhone: String
+  branchName: String?
+  address: String?

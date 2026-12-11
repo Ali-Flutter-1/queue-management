@@ -1,0 +1,14 @@
+### Audit row for every ticket state change (AGENTS.md rule 8).
+class: TicketEvent
+table: ticket_event
+fields:
+  businessId: int
+  ticketId: int, relation(parent=ticket)
+  fromStatus: String?
+  toStatus: String
+  action: String
+  byUserId: int?
+  at: DateTime
+indexes:
+  ticket_event_ticket_idx:
+    fields: ticketId

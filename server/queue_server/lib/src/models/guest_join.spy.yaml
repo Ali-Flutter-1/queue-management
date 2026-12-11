@@ -1,0 +1,5 @@
+### FR-25: a guest ticket and the secret for its link (shown once).
+class: GuestJoin
+fields:
+  ticket: Ticket
+  accessToken: String

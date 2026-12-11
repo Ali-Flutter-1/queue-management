@@ -1,0 +1,8 @@
+class: StaffMember
+fields:
+  phone: String
+  name: String?
+  role: String
+  branchId: int?
+  isPending: bool
+  canManageBeds: bool

@@ -1,0 +1,7 @@
+### One finished visit in the customer's own history.
+class: VisitInfo
+fields:
+  ticket: Ticket
+  businessName: String
+  branchName: String
+  serviceName: String

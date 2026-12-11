@@ -1,0 +1,5 @@
+class: ServingInfo
+fields:
+  tokenNo: int
+  counterName: String
+  isCalled: bool

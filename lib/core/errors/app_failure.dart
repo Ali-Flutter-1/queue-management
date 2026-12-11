@@ -22,6 +22,7 @@ enum AppErrorCode {
   wrongCounter('WRONG_COUNTER'),
   notFound('NOT_FOUND'),
   alreadyReported('ALREADY_REPORTED'),
+  rateLimited('RATE_LIMITED'),
   network('NETWORK'),
   unknown('UNKNOWN');
 

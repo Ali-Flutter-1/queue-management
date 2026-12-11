@@ -1,0 +1,46 @@
+### One customer's place in a queue or one appointment (FLOW.md §1).
+### Strings hold queue_domain wire values (TicketStatus.wire etc.).
+class: Ticket
+table: ticket
+fields:
+  businessId: int, relation(parent=business)
+  branchId: int, relation(parent=branch)
+  serviceId: int, relation(parent=service)
+  counterId: int?
+  customerId: int?
+  walkInName: String?
+  ### Walk-in / web guest phone (messages, limits). Staff only.
+  walkInPhone: String?
+  ### FR-27 message types already decided for this ticket.
+  sentMessageTypes: List<String>?
+  aheadWhenConfirmed: int?
+  ### app | web | staff
+  source: String
+  ### queue | appointment
+  kind: String
+  ### Branch-local date (midnight, stored as UTC midnight of that date).
+  serviceDate: DateTime
+  tokenNo: int
+  status: String
+  priority: int, default=3
+  urgentFlag: bool, default=false
+  preferredCounterId: int?
+  slotTime: DateTime?
+  queueEnteredAt: DateTime?
+  checkedInAt: DateTime?
+  calledAt: DateTime?
+  startedAt: DateTime?
+  completedAt: DateTime?
+  cancelledAt: DateTime?
+  heldUntil: DateTime?
+  etaMinAtJoin: int?
+  etaMaxAtJoin: int?
+  createdAt: DateTime
+indexes:
+  ticket_token_idx:
+    fields: branchId, serviceDate, tokenNo
+    unique: true
+  ticket_branch_status_idx:
+    fields: branchId, status
+  ticket_customer_idx:
+    fields: customerId, status

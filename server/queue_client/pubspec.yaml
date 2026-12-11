@@ -1,0 +1,10 @@
+name: queue_client
+description: Generated client for queue_server (do not edit lib/src/protocol by hand).
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+dependencies:
+  serverpod_client: 3.4.14
+  serverpod_auth_core_client: 3.4.14

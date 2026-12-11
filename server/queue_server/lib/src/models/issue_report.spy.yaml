@@ -1,0 +1,19 @@
+### FR-36: a customer's report about one of their tickets.
+class: IssueReport
+table: issue_report
+fields:
+  businessId: int
+  branchId: int, relation(parent=branch)
+  ticketId: int, relation(parent=ticket)
+  tokenNo: int
+  ### WRONG_WAIT | MISSED_TURN | OTHER
+  kind: String
+  serviceName: String?
+  note: String?
+  createdAt: DateTime
+indexes:
+  issue_report_ticket_idx:
+    fields: ticketId
+    unique: true
+  issue_report_branch_idx:
+    fields: branchId, createdAt

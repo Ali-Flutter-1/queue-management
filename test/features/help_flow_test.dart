@@ -11,11 +11,12 @@ import 'package:queue/core/domain/issue_report.dart';
 import 'package:queue/core/domain/ticket_status.dart';
 import 'package:queue/core/fake_backend/fake_backend.dart';
 import 'package:queue/core/fake_backend/fake_backend_provider.dart';
+import 'package:queue/core/settings/settings_store.dart';
 import 'package:queue/core/utils/clock.dart';
 
 DateTime _clock() => DateTime(2026, 11, 25, 12);
 
-Future<(FakeBackend, ProviderContainer)> _pump(WidgetTester tester) async {
+Future<(FakeBackend, ProviderContainer)> _pump(WidgetTester tester, {bool urdu = false}) async {
   tester.view.physicalSize = const Size(420, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -24,6 +25,7 @@ Future<(FakeBackend, ProviderContainer)> _pump(WidgetTester tester) async {
   final container = ProviderContainer(retry: appRetry, overrides: [
     fakeBackendProvider.overrideWithValue(backend),
     clockProvider.overrideWithValue(_clock),
+    urduEnabledProvider.overrideWithValue(urdu),
   ]);
   addTearDown(container.dispose);
   await tester.pumpWidget(UncontrolledProviderScope(container: container, child: const QueueApp()));
@@ -146,7 +148,7 @@ void main() {
   });
 
   testWidgets('terms and privacy open signed out from login, in both languages, marked draft', (tester) async {
-    await _pump(tester);
+    await _pump(tester, urdu: true);
     await tester.tap(find.byKey(const Key('login.terms')));
     await _waitForLegal(tester, 'terms');
     expect(find.byKey(const Key('legal.terms')), findsOneWidget);

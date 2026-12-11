@@ -1,0 +1,13 @@
+### A pending phone sign-in. Only a hash of the code is stored.
+class: OtpChallenge
+serverOnly: true
+table: otp_challenge
+fields:
+  phone: String
+  codeHash: String
+  expiresAt: DateTime
+  attempts: int, default=0
+  createdAt: DateTime
+indexes:
+  otp_phone_idx:
+    fields: phone

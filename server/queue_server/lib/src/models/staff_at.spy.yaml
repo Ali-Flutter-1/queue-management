@@ -1,0 +1,7 @@
+### One business a person works at. role: business_admin | staff.
+class: StaffAt
+fields:
+  businessId: int
+  role: String
+  branchId: int?
+  canManageBeds: bool

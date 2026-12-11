@@ -1,0 +1,10 @@
+### Platform overview row: counts only (ADR-039).
+class: VenueInfo
+fields:
+  business: Business
+  branch: Branch
+  openCounters: int
+  totalCounters: int
+  waiting: int
+  isOpenNow: bool
+  avgWaitMinutesToday: int?

@@ -1,0 +1,6 @@
+### Thrown to clients. code is an AppErrorCode wire value (ARCHITECTURE.md §3),
+### e.g. QUEUE_EMPTY, FORBIDDEN, INVALID_OTP.
+exception: AppException
+fields:
+  code: String
+  message: String?

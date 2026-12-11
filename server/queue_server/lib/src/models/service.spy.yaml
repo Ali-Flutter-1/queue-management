@@ -1,0 +1,16 @@
+class: Service
+table: service
+fields:
+  businessId: int, relation(parent=business)
+  branchId: int, relation(parent=branch)
+  name: String
+  avgMinutes: int
+  isActive: bool, default=true
+  price: double?
+  maxQueue: int?
+  allowsAppointments: bool, default=false
+  slotMinutes: int?
+  slotCapacity: int, default=1
+indexes:
+  service_branch_idx:
+    fields: branchId

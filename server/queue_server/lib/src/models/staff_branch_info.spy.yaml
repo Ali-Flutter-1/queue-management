@@ -1,0 +1,8 @@
+### A branch the signed-in staff member works at.
+class: StaffBranchInfo
+fields:
+  business: Business
+  branch: Branch
+  ### business_admin | staff
+  role: String
+  canManageBeds: bool

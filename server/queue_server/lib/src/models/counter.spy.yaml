@@ -1,0 +1,17 @@
+### Who serves: a desk, chair, doctor or room.
+class: Counter
+table: counter
+fields:
+  businessId: int, relation(parent=business)
+  branchId: int, relation(parent=branch)
+  name: String
+  ### open | paused | closed
+  status: String
+  serviceIds: List<int>
+  ### desk | chair | doctor | room
+  kind: String, default='desk'
+  ### Staff who last opened it.
+  currentStaffId: int?
+indexes:
+  counter_branch_idx:
+    fields: branchId

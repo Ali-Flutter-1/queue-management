@@ -1,0 +1,16 @@
+### A ticket with its live place in line (not a table).
+class: TicketPosition
+fields:
+  ticket: Ticket
+  peopleAhead: int
+  estimateMinMinutes: int
+  estimateMaxMinutes: int
+  serviceName: String?
+  ### Set once the ticket is called.
+  counterName: String?
+  ### The branch needs check-in and this ticket hasn't checked in.
+  requiresCheckIn: bool
+  ### FR-16: when a called ticket becomes a no-show.
+  noShowDeadline: DateTime?
+  triageEnabled: bool
+  preferredCounterName: String?

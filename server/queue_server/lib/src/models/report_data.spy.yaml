@@ -1,0 +1,10 @@
+### Inputs for queue_domain buildReport (admins only). Tickets carry no
+### names or phones.
+class: ReportData
+fields:
+  tickets: List<Ticket>
+  services: List<Service>
+  counters: List<Counter>
+  hasBeds: bool
+  bedCount: int
+  stays: List<StaySpan>

@@ -3763,6 +3763,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'By continuing you agree to the'**
   String get agreeToTerms;
+
+  /// No description provided for @errorRateLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many tries. Please wait a few minutes and try again.'**
+  String get errorRateLimited;
 }
 
 class _AppLocalizationsDelegate

@@ -1,0 +1,14 @@
+### FR-21: a patient waiting for a bed in one ward.
+class: BedWaitlistEntry
+table: bed_waitlist_entry
+fields:
+  businessId: int
+  wardId: int, relation(parent=ward)
+  ticketId: int, relation(parent=ticket)
+  addedAt: DateTime
+  ### waiting | offered | done | cancelled
+  status: String
+  offeredBedId: int?
+indexes:
+  bed_waitlist_ward_idx:
+    fields: wardId

@@ -5,29 +5,16 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/domain/phone.dart';
 import '../../../app/routes.dart';
 import '../../../app/language_button.dart';
 import '../../../app/theme.dart';
 import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
+
+export '../../../core/domain/phone.dart' show normalizePkPhone, displayPkPhone;
 import 'session_controller.dart';
 
-/// Pakistan mobile numbers: accepts "0300 1234567", "300 1234567" or
-/// "+92 300 1234567" and returns the local form "03001234567".
-String normalizePkPhone(String input) {
-  final digits = input.replaceAll(RegExp(r'\D'), '');
-  if (digits.startsWith('92') && digits.length == 12) {
-    return '0${digits.substring(2)}';
-  }
-  if (digits.length == 10 && digits.startsWith('3')) return '0$digits';
-  return digits;
-}
-
-/// "03001234567" → "+92 300 1234567" for display.
-String displayPkPhone(String local) =>
-    local.length == 11 && local.startsWith('0')
-    ? '+92 ${local.substring(1, 4)} ${local.substring(4)}'
-    : local;
 
 /// Phone + OTP login (FR-1), styled after the Stitch design.
 class LoginScreen extends ConsumerStatefulWidget {

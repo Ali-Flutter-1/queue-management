@@ -1222,5 +1222,6 @@
       }
     }
   },
-  "agreeToTerms": "By continuing you agree to the"
+  "agreeToTerms": "By continuing you agree to the",
+  "errorRateLimited": "Too many tries. Please wait a few minutes and try again."
 }

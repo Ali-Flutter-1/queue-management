@@ -26,7 +26,7 @@ How to use:
 **Consequences:** Schema in ARCHITECTURE.md is the reference. Schema changes go through migrations.
 
 ## ADR-004 — Backend platform
-**Status:** **Open** (decide before phase 1 backend work starts)
+**Status:** **Decided 2026-12-11: custom backend on Serverpod (Dart), see ADR-042.** The options below are kept for the record.
 **Options:**
 
 | | A. Supabase | B. Custom (ASP.NET Core + Postgres) |
@@ -336,3 +336,64 @@ The Stitch "Help & Support" design is adapted:
 
 **Version footer.** `AppConfig.version` is shown in Help & support; a test keeps it equal to `version:` in pubspec.yaml (no `package_info_plus` dependency for one string).
 
+## ADR-042 — Backend: Serverpod (Dart) sharing the app's domain rules
+
+**Status:** Accepted (2026-12-11). Decides ADR-004.
+
+**Decision:** The backend is a custom server on **Serverpod** (open source, BSD licence) with PostgreSQL (ADR-003).
+
+**Why:**
+- **One copy of the rules.** The queue rules (`queue_rules`, `eta`, `notifications`, `schedule`, …) and their tests already exist in Dart. They move to `packages/queue_domain/` (pure Dart) and both the app and the server import them, so "who is next" and wait estimates cannot drift between client and server (ADR-007 still holds: only the server decides).
+- **The fake backend is the design.** `FakeBackend` already implements every operation with permission checks, idempotency and tenant scoping; the server ports it to SQL transactions.
+- **One language** for the team; normal unit and integration tests (not SQL functions).
+
+**Layout:**
+- `packages/queue_domain/`: shared entities and rules. `lib/core/domain/*.dart` in the app re-export it, so app imports did not change.
+- `server/queue_server/`: endpoints (`lib/src/endpoints/`), business logic (`lib/src/business/`), models and tables (`lib/src/models/*.spy.yaml`), migrations, integration tests.
+- `server/queue_client/`: generated client the app will use from its `data/` layer (ADR-006 unchanged: UI depends on repository interfaces only).
+
+**Rules for the server:**
+- Concurrency-critical work locks the branch row (`SELECT … FOR UPDATE`) inside one transaction: token numbers, call next, state changes. Tested with real parallel calls.
+- Every mutation goes through `once()` (idempotency key table) and every ticket change through `saveTransition()` (writes `ticket_event`).
+- Every staff operation calls `requireStaffAt()` for the target's business (tenant check).
+- "Now" is `serverClock()` (UTC); branch-local dates use `branch.utcOffsetMinutes` (Pakistan +300, no DST).
+- Internal tables (`otp_challenge`, `idempotency_record`, `app_user`, `membership`) are `serverOnly`: never sent to clients.
+
+**Sign-in:** phone one-time code via our `PhoneAuthEndpoint`, which issues Serverpod's own JWT access/refresh tokens (`serverpod_auth_core`). Only an HMAC of the code is stored; 5-minute expiry, 5 tries per code, 3 codes per 10 minutes per phone (`RATE_LIMITED`). Development and test runs use the fixed code `123456` (same as the demo backend); production refuses to issue codes until an SMS provider is plugged in (`productionOtpSender`).
+
+**Realtime:** `watchBranch` streams a `BranchEvent` ("refetch") per branch, matching the app's liveQuery pattern. Single server for now; running several servers needs Redis so events are global.
+
+**Versions:** Serverpod 3.4.14 (4.x needs a newer Dart SDK than the project's 3.10; upgrade together later).
+
+**Not decided yet:** hosting (needs low latency to Pakistan), SMS provider (Q-12), backups. Local development uses Homebrew PostgreSQL 16 (Docker optional).
+
+
+## ADR-043 — App switch between the demo backend and the server
+
+**Status:** Accepted (2026-12-11).
+
+**Decision:** The app picks its backend at build time: `--dart-define=BACKEND=server` (with `SERVER_URL`, default `http://localhost:8080/`) uses `ServerBackend` (`lib/core/server_backend/`); anything else uses `FakeBackend`. Every repository provider in `features/*/data/` reads `AppConfig.useServer`. Tests and `flutter run` without defines stay on the demo backend.
+
+**How:**
+- `ServerBackend` implements every repository interface, like `FakeBackend`, on the generated `queue_client`. Sign-in tokens are kept by `serverpod_auth_core_flutter` (secure storage).
+- Server types map to domain entities in `server_mappers.dart` (pure, unit-tested): int ids → String ids (a non-numeric id is `NOT_FOUND`), string enums → enums, UTC instants → device-local times. `serviceDate` is a branch-local date sent as UTC midnight and keeps its calendar day. The device is assumed to be in the branch's time zone (Pakistan).
+- Server `AppException(code)` → `AppFailure(code)`; client/HTTP failures → `NETWORK` (401/403 → `FORBIDDEN`).
+- **Reports** are built in the app with queue_domain's `buildReport` / `computeBedOccupancy` from rows the server sends (`ReportData`: tickets without names or phones, services, counters, bed stays). Same code the demo backend runs; admins only; at most 92 days.
+
+**Server side (slices 2 and 3, same rules as `FakeBackend`):**
+- `BranchCtx` (`server/queue_server/lib/src/business/branch_ctx.dart`) loads a branch's day inside the locked transaction; ordering, estimates (rolling averages, counter speed), auto-assign (FR-29) and the message outbox (FR-27) run on it after every change.
+- Branch time: `toWall()` / `toInstant()` convert between UTC and branch wall-clock using `utcOffsetMinutes`; schedule and slot rules run on wall-clock times. Run servers with `TZ=UTC`.
+- Opening hours are stored as JSON (`queue_domain` `encodeSchedule`); modules on `business.modules` (null = defaults for the type).
+- Timed rules (no-shows, appointment activation, expired holds, "delayed" messages) run every 30 s in `server.dart` and before staff calls. Single server only; several servers need a FutureCall or a lock.
+- No-install ticket links (FR-25): the secret is an HMAC of the ticket id with the server pepper, so a retried join returns the same link and nothing secret is stored. Check-in codes are derived the same way per branch per day.
+- `watchBranch` is public (DiscoveryEndpoint): events carry no personal data (ADR-007), and the display and guest pages are signed out.
+- Staff invites create the person's account row; `app_user.signedInAt` null = pending.
+
+## ADR-044 — English only for now
+
+**Status:** Accepted (2026-12-11). Narrows FR-23 (language switcher) for launch.
+
+The owner doesn't want Urdu yet. The app runs in English only:
+- `AppConfig.urdu` (`--dart-define=URDU=true`, default off) feeds `urduEnabledProvider`. Off: `supportedLocales` is English only, the locale is fixed to English (a saved Urdu choice and an Urdu device are ignored), and `LanguageToggle` / `LanguageButton` render nothing.
+- The Urdu translations and RTL support stay in the repo; tests that cover Urdu override `urduEnabledProvider` to true.
+- New strings need only `app_en.arb`; untranslated Urdu keys fall back to English. Before Urdu returns: fill the gaps, native-speaker review, Urdu font.

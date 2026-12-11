@@ -11,13 +11,14 @@ class QueueApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final urdu = ref.watch(urduEnabledProvider);
     return MaterialApp.router(
       onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
-      supportedLocales: AppLocalizations.supportedLocales,
-      locale: ref.watch(localeProvider),
+      supportedLocales: urdu ? AppLocalizations.supportedLocales : const [Locale('en')],
+      locale: urdu ? ref.watch(localeProvider) : const Locale('en'),
       routerConfig: ref.watch(routerProvider),
     );
   }

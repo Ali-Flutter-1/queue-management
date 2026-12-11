@@ -12,7 +12,7 @@ flowchart TB
     AW[Admin web]
     WD[Waiting-room display - web]
   end
-  subgraph Backend [Backend - Supabase or custom, see ADR-004]
+  subgraph Backend [Backend - Serverpod, ADR-042]
     AUTH[Auth & tenants]
     BOOK[Booking]
     QE[Queue engine]
@@ -44,7 +44,9 @@ flowchart TB
 | Reports | Aggregates from `ticket_events` and `bed_allocations` |
 | PostgreSQL | Source of truth; transactions and constraints enforce NFR-2 |
 
-Whatever the backend, the **critical operations** (create ticket, call next, assign bed) run as single server-side transactions. With Supabase that means Postgres functions called via RPC; with a custom backend, service methods using DB transactions. See ADR-004.
+The **critical operations** (create ticket, call next, assign bed) run as single server-side transactions that lock the branch row. The backend is Serverpod (ADR-042): `server/queue_server` (endpoints + business logic + migrations), `server/queue_client` (generated client for the app's `data/` layer), and `packages/queue_domain` (rules shared by app and server).
+
+**Server endpoints:** `phoneAuth` (OTP → JWT), `account.me`, `discovery` (search, branch / business pages, public `watchBranch`), `queue` (signed-in customer: tickets, appointments, history, saved places, issues), `guest` (no-install ticket by link secret, waiting-room display by token), `staffQueue` (console), `setup` (registration, services, counters, hours, settings, staff, public link, display token, message log), `admin` (platform), `bed` (FR-19–21), `report` (report rows, customer reports). Every operation below runs on the server (ADR-043).
 
 ## 2. Data model
 
@@ -180,7 +182,7 @@ Names are operations; map them to REST routes or RPC functions once ADR-004 is d
 | `reports.customerReports(branch, from, to)` | business_admin | FR-36 reports, newest first; token number, kind, note, service |
 | `reports.branchReport(branch, from, to)` | business_admin | ≤ 92 days, inclusive dates; `BranchReport` (ADR-028) |
 
-Error codes the app must handle: `WRONG_COUNTER`, `SLUG_TAKEN`, `SLOT_UNAVAILABLE`, `TOO_EARLY`, `TOO_MANY_NO_SHOWS`, `INVALID_CHECK_IN_CODE`, `INVALID_INPUT`, `LAST_ADMIN`, `COUNTER_BUSY`, `INVALID_OTP`, `NOT_FOUND`, `NETWORK`, `QUEUE_EMPTY`, `ALREADY_HAS_ACTIVE_TICKET`, `QUEUE_FULL`, `BRANCH_CLOSED`, `INVALID_TRANSITION`, `BED_TAKEN`, `NOT_CHECKED_IN`, `FORBIDDEN`, `BUSINESS_NOT_APPROVED`.
+Error codes the app must handle: `RATE_LIMITED`, `WRONG_COUNTER`, `SLUG_TAKEN`, `SLOT_UNAVAILABLE`, `TOO_EARLY`, `TOO_MANY_NO_SHOWS`, `INVALID_CHECK_IN_CODE`, `INVALID_INPUT`, `LAST_ADMIN`, `COUNTER_BUSY`, `INVALID_OTP`, `NOT_FOUND`, `NETWORK`, `QUEUE_EMPTY`, `ALREADY_HAS_ACTIVE_TICKET`, `QUEUE_FULL`, `BRANCH_CLOSED`, `INVALID_TRANSITION`, `BED_TAKEN`, `NOT_CHECKED_IN`, `FORBIDDEN`, `BUSINESS_NOT_APPROVED`.
 
 Realtime channels and events: see FLOW.md section 9.
 

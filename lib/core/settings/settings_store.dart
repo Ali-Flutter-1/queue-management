@@ -2,6 +2,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../config/app_config.dart';
+
 /// Small device-local settings (not synced to the server).
 abstract interface class SettingsStore {
   String? get localeCode;
@@ -32,6 +34,10 @@ class SharedPrefsSettingsStore implements SettingsStore {
 }
 
 final settingsStoreProvider = Provider<SettingsStore>((_) => MemorySettingsStore());
+
+/// Whether the user can switch to Urdu (FR-23). Off: the app is English only
+/// and a saved Urdu choice is ignored. Tests override it.
+final urduEnabledProvider = Provider<bool>((_) => AppConfig.urdu);
 
 /// FR-23. `null` = follow the device language.
 final localeProvider = NotifierProvider<LocaleController, Locale?>(LocaleController.new);

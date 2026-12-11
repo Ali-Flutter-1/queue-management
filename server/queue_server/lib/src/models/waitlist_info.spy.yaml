@@ -1,0 +1,8 @@
+class: WaitlistInfo
+fields:
+  entryId: int
+  ticketId: int
+  name: String
+  priority: int
+  addedAt: DateTime
+  offeredBedLabel: String?

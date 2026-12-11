@@ -1,0 +1,27 @@
+### A physical location. Queues, token numbers and counters are per branch.
+class: Branch
+table: branch
+fields:
+  businessId: int, relation(parent=business)
+  name: String
+  address: String, default=''
+  lat: double?
+  lng: double?
+  ### Branch-local time = UTC + this. Pakistan is +300 all year (no DST).
+  utcOffsetMinutes: int, default=300
+  requireCheckIn: bool, default=false
+  noShowMinutes: int, default=10
+  ### FR-29
+  customerChoosesStaff: bool, default=false
+  ### manual | auto
+  assignmentMode: String, default='manual'
+  ### FR-27: off | whatsapp | sms
+  notifyChannel: String, default='off'
+  nearTurnAt: int, default=3
+  ### BranchSchedule as JSON (queue_domain schedule codec). Null = default hours.
+  scheduleJson: String?
+  ### Waiting-room display link secret (FR-17).
+  displayToken: String?
+indexes:
+  branch_business_idx:
+    fields: businessId

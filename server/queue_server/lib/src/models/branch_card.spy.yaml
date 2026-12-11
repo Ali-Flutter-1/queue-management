@@ -1,0 +1,13 @@
+### A branch in customer search. No other customers' data, only counts.
+class: BranchCard
+fields:
+  business: Business
+  branch: Branch
+  waitingCount: int
+  ### Shortest "join now" wait across its services; null when no counter is open.
+  estimateMinMinutes: int?
+  estimateMaxMinutes: int?
+  ### open | onBreak | closed (branch-local schedule), and when that changes.
+  openStatus: String
+  openChangesAt: DateTime?
+  openBreakNext: bool

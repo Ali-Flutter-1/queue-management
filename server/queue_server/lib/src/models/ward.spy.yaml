@@ -1,0 +1,8 @@
+class: Ward
+table: ward
+fields:
+  businessId: int
+  branchId: int, relation(parent=branch)
+  name: String
+  ### general | icu | emergency | maternity | pediatric | other
+  type: String

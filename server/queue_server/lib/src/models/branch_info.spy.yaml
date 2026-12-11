@@ -1,0 +1,12 @@
+### Branch page: the business, the branch and its active services.
+class: BranchInfo
+fields:
+  business: Business
+  branch: Branch
+  services: List<ServiceInfo>
+  ### Decided on the server in branch time (FR-5).
+  isOpenNow: bool
+  isHolidayToday: bool
+  ### BranchSchedule JSON and today's branch-local weekday (1 = Monday).
+  scheduleJson: String
+  localWeekday: int
