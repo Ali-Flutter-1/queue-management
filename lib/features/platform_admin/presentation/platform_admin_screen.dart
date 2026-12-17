@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -126,13 +127,13 @@ class _Sidebar extends ConsumerWidget {
         child: ListTile(
           key: Key('admin.nav.${s.name}'),
           selected: active,
-          selectedTileColor: AppColors.tealSoft,
+          selectedTileColor: context.tones.tealSoft,
           selectedColor: theme.colorScheme.primary,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           leading: Icon(icon),
           title: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
           trailing: badge > 0
-              ? Pill(label: '$badge', background: AppColors.amberSoft, foreground: AppColors.amberInk)
+              ? Pill(label: '$badge', background: context.tones.amberSoft, foreground: context.tones.amberInk)
               : null,
           onTap: () => onSelect(s),
         ),
@@ -194,7 +195,7 @@ class _OverviewView extends ConsumerWidget {
     final pending = listings.where((l) => l.business.status == BusinessStatus.pending).toList();
 
     return overview.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const LoadingSkeleton(),
       error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
       data: (o) {
         final messages = o.messagesToday.values.fold(0, (a, b) => a + b);
@@ -241,8 +242,8 @@ class _OverviewView extends ConsumerWidget {
                   Pill(
                     key: Key('admin.messages.${c.name}'),
                     label: '${l10n.messageChannel(c)} · ${o.messagesToday[c] ?? 0}',
-                    background: AppColors.tealSoft,
-                    foreground: AppColors.tealDark,
+                    background: context.tones.tealSoft,
+                    foreground: context.tones.tealDark,
                   ),
               ],
             ),
@@ -373,9 +374,9 @@ class _PendingRow extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.infoSoft.withValues(alpha: 0.5),
+        color: context.tones.infoSoft.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.tones.line),
       ),
       child: Wrap(
         alignment: WrapAlignment.spaceBetween,
@@ -499,8 +500,8 @@ class _VenuesTable extends StatelessWidget {
                 DataCell(!v.isOpenNow
                     ? Pill(label: l10n.closedShort)
                     : v.isBusy
-                        ? Pill(dot: true, label: l10n.busyLabel, background: AppColors.amberSoft, foreground: AppColors.amberInk)
-                        : Pill(dot: true, label: l10n.liveLabel, background: AppColors.successSoft, foreground: AppColors.success)),
+                        ? Pill(dot: true, label: l10n.busyLabel, background: context.tones.amberSoft, foreground: context.tones.amberInk)
+                        : Pill(dot: true, label: l10n.liveLabel, background: context.tones.successSoft, foreground: context.tones.success)),
               ],
             ),
         ],
@@ -521,7 +522,7 @@ class _BusinessesView extends ConsumerWidget {
     final theme = Theme.of(context);
     final listings = ref.watch(_listingsProvider);
     return listings.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const LoadingSkeleton(),
       error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
       data: (all) {
         final pending = all.where((l) => l.business.status == BusinessStatus.pending).toList();
@@ -546,8 +547,8 @@ class _BusinessesView extends ConsumerWidget {
                     Text(l10n.businessType(l.business.type)),
                     Pill(
                       label: l10n.businessStatus(l.business.status),
-                      background: l.business.status == BusinessStatus.approved ? AppColors.successSoft : AppColors.amberSoft,
-                      foreground: l.business.status == BusinessStatus.approved ? AppColors.success : AppColors.amberInk,
+                      background: l.business.status == BusinessStatus.approved ? context.tones.successSoft : context.tones.amberSoft,
+                      foreground: l.business.status == BusinessStatus.approved ? context.tones.success : context.tones.amberInk,
                     ),
                   ]),
                   trailing: l.business.status == BusinessStatus.approved

@@ -43,10 +43,10 @@ class SetupItem extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: muted ? theme.colorScheme.surfaceContainerHighest : AppColors.tealSoft,
+                  color: muted ? theme.colorScheme.surfaceContainerHighest : context.tones.tealSoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 20, color: muted ? theme.colorScheme.onSurfaceVariant : AppColors.teal),
+                child: Icon(icon, size: 20, color: muted ? theme.colorScheme.onSurfaceVariant : context.tones.teal),
               ),
               const SizedBox(width: 12),
               Expanded(

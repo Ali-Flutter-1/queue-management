@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -56,10 +57,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       builder: (context) => AlertDialog(
         content: Text(l10n.flagUrgentConfirm),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(l10n.cancel),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
           FilledButton(
             key: const Key('ticket.urgent.confirm'),
             onPressed: () => Navigator.pop(context, true),
@@ -72,9 +70,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     _urgentKey ??= const Uuid().v4();
     await runAction(
       context,
-      () => ref
-          .read(ticketRepositoryProvider)
-          .flagUrgent(widget.ticketId, idempotencyKey: _urgentKey!),
+      () => ref.read(ticketRepositoryProvider).flagUrgent(widget.ticketId, idempotencyKey: _urgentKey!),
       success: l10n.urgentFlagSent,
     );
   }
@@ -85,9 +81,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     final messenger = ScaffoldMessenger.of(context);
     setState(() => _checkingIn = true);
     try {
-      await ref
-          .read(ticketRepositoryProvider)
-          .checkIn(widget.ticketId, raw, idempotencyKey: const Uuid().v4());
+      await ref.read(ticketRepositoryProvider).checkIn(widget.ticketId, raw, idempotencyKey: const Uuid().v4());
       messenger.showSnackBar(SnackBar(content: Text(l10n.checkedIn)));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(failureMessage(l10n, e))));
@@ -97,17 +91,12 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
   }
 
   Future<void> _scan() async {
-    final raw = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const CheckInScannerPage()),
-    );
+    final raw = await Navigator.of(context).push<String>(MaterialPageRoute(builder: (_) => const CheckInScannerPage()));
     if (raw != null) await _checkIn(raw);
   }
 
   Future<void> _enterCode() async {
-    final code = await showDialog<String>(
-      context: context,
-      builder: (_) => const CheckInCodeDialog(),
-    );
+    final code = await showDialog<String>(context: context, builder: (_) => const CheckInCodeDialog());
     if (code != null && code.trim().isNotEmpty) await _checkIn(code);
   }
 
@@ -117,11 +106,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        content: Text(
-          isAppointment
-              ? l10n.cancelAppointmentConfirm
-              : l10n.leaveQueueConfirm,
-        ),
+        content: Text(isAppointment ? l10n.cancelAppointmentConfirm : l10n.leaveQueueConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -140,9 +125,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
     _cancelKey ??= const Uuid().v4();
     setState(() => _cancelling = true);
     try {
-      await ref
-          .read(ticketRepositoryProvider)
-          .cancel(widget.ticketId, idempotencyKey: _cancelKey!);
+      await ref.read(ticketRepositoryProvider).cancel(widget.ticketId, idempotencyKey: _cancelKey!);
       ref.invalidate(myActiveTicketsProvider);
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(failureMessage(l10n, e))));
@@ -161,19 +144,21 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
         title: Text(l10n.ticketTitle),
         leading: BackButton(onPressed: () => context.go(Routes.customer)),
       ),
-      body: position.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
-        data: (p) => TicketBody(
-          position: p,
-          cancelling: _cancelling,
-          onLeave: _leave,
-          checkingIn: _checkingIn,
-          onScan: CheckInScannerPage.isSupported ? _scan : null,
-          onEnterCode: _enterCode,
-          onFlagUrgent: _flagUrgent,
-          onPushBack: _pushBack,
-          pushingBack: _pushingBack,
+      body: ReadableWidth(
+        child: position.when(
+          loading: () => const LoadingSkeleton(),
+          error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+          data: (p) => TicketBody(
+            position: p,
+            cancelling: _cancelling,
+            onLeave: _leave,
+            checkingIn: _checkingIn,
+            onScan: CheckInScannerPage.isSupported ? _scan : null,
+            onEnterCode: _enterCode,
+            onFlagUrgent: _flagUrgent,
+            onPushBack: _pushBack,
+            pushingBack: _pushingBack,
+          ),
         ),
       ),
     );
@@ -222,8 +207,7 @@ class TicketBody extends StatelessWidget {
     final theme = Theme.of(context);
     final t = position.ticket;
     final called = t.status == TicketStatus.called;
-    final canLeave =
-        t.status == TicketStatus.waiting || t.status == TicketStatus.booked;
+    final canLeave = t.status == TicketStatus.waiting || t.status == TicketStatus.booked;
 
     final step = switch (t.status) {
       TicketStatus.booked => 1,
@@ -239,28 +223,30 @@ class TicketBody extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(height: 5, color: called ? AppColors.amber : theme.colorScheme.primary),
+              Container(height: 5, color: called ? context.tones.amber : theme.colorScheme.primary),
               Padding(
                 padding: const EdgeInsets.all(16),
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 22, horizontal: 12),
                   decoration: BoxDecoration(
-                    color: called ? AppColors.amberSoft : AppColors.infoSoft.withValues(alpha: 0.6),
+                    color: called ? context.tones.amberSoft : context.tones.infoSoft.withValues(alpha: 0.6),
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Column(
                     children: [
                       Text(l10n.yourTokenNumber.toUpperCase(), style: theme.textTheme.labelMedium),
-                      Text(t.tokenLabel,
-                          key: const Key('ticket.token'),
-                          style: theme.textTheme.displayLarge?.copyWith(color: AppColors.tealDark)),
+                      Text(
+                        t.tokenLabel,
+                        key: const Key('ticket.token'),
+                        style: theme.textTheme.displayLarge?.copyWith(color: context.tones.tealDark),
+                      ),
                       const SizedBox(height: 6),
                       Pill(
                         key: const Key('ticket.status'),
                         dot: true,
                         label: l10n.ticketStatus(t.status),
-                        background: called ? AppColors.amber : AppColors.amberSoft,
-                        foreground: called ? Colors.black87 : AppColors.amberInk,
+                        background: called ? context.tones.amber : context.tones.amberSoft,
+                        foreground: called ? Colors.black87 : context.tones.amberInk,
                       ),
                       if (called && position.counterName != null) ...[
                         const SizedBox(height: 10),
@@ -282,8 +268,11 @@ class TicketBody extends StatelessWidget {
                       Expanded(
                         child: _Tile(
                           icon: Icons.groups_outlined,
-                          child: Text(l10n.peopleAhead(position.peopleAhead),
-                              key: const Key('ticket.ahead'), style: theme.textTheme.titleSmall),
+                          child: Text(
+                            l10n.peopleAhead(position.peopleAhead),
+                            key: const Key('ticket.ahead'),
+                            style: theme.textTheme.titleSmall,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -306,12 +295,17 @@ class TicketBody extends StatelessWidget {
           ),
         ),
         if (t.status.isActive)
-          Card(child: Padding(padding: const EdgeInsets.all(16), child: TicketSteps(current: step))),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: TicketSteps(current: step),
+            ),
+          ),
         if (position.requiresCheckIn) ...[
           const SizedBox(height: 16),
           Card(
             key: const Key('ticket.checkInCard'),
-            color: AppColors.amberSoft,
+            color: context.tones.amberSoft,
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
@@ -345,12 +339,9 @@ class TicketBody extends StatelessWidget {
         if (t.status == TicketStatus.booked && t.slotTime != null) ...[
           const SizedBox(height: 16),
           ListTile(
-            leading: const CircleAvatar(backgroundColor: AppColors.tealSoft, child: Icon(Icons.event_available_outlined)),
+            leading: CircleAvatar(backgroundColor: context.tones.tealSoft, child: Icon(Icons.event_available_outlined)),
             title: Text(
-              l10n.appointmentOn(
-                l10n.dayLabel(t.slotTime!, position.fetchedAt),
-                l10n.timeOf(t.slotTime!),
-              ),
+              l10n.appointmentOn(l10n.dayLabel(t.slotTime!, position.fetchedAt), l10n.timeOf(t.slotTime!)),
               key: const Key('ticket.appointment'),
             ),
             subtitle: Text(l10n.appointmentHelp),
@@ -362,9 +353,7 @@ class TicketBody extends StatelessWidget {
                 key: const Key('ticket.reschedule'),
                 icon: const Icon(Icons.edit_calendar_outlined),
                 label: Text(l10n.reschedule),
-                onPressed: () => context.go(
-                  Routes.reschedule(t.id, t.branchId, t.serviceId),
-                ),
+                onPressed: () => context.go(Routes.reschedule(t.id, t.branchId, t.serviceId)),
               ),
             ),
         ],
@@ -372,21 +361,16 @@ class TicketBody extends StatelessWidget {
           Card(
             child: ListTile(
               key: const Key('ticket.withStaff'),
-              leading: const CircleAvatar(backgroundColor: AppColors.tealSoft, child: Icon(Icons.chair_alt_outlined)),
+              leading: CircleAvatar(backgroundColor: context.tones.tealSoft, child: Icon(Icons.chair_alt_outlined)),
               title: Text(l10n.withStaff(position.preferredCounterName!)),
             ),
           ),
-        if (position.triageEnabled &&
-            t.status.isActive &&
-            onFlagUrgent != null) ...[
+        if (position.triageEnabled && t.status.isActive && onFlagUrgent != null) ...[
           const SizedBox(height: 8),
           if (t.urgentFlag)
             ListTile(
               key: const Key('ticket.urgentSent'),
-              leading: Icon(
-                Icons.priority_high,
-                color: theme.colorScheme.error,
-              ),
+              leading: Icon(Icons.priority_high, color: theme.colorScheme.error),
               title: Text(l10n.urgentFlagSent),
               subtitle: Text(l10n.urgentFirstNotice),
             )
@@ -412,21 +396,15 @@ class TicketBody extends StatelessWidget {
         if (canLeave)
           OutlinedButton(
             key: const Key('ticket.leave'),
-            style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error, minimumSize: const Size.fromHeight(48)),
-            onPressed: cancelling
-                ? null
-                : () => onLeave(isAppointment: t.status == TicketStatus.booked),
-            child: Text(
-              t.status == TicketStatus.booked
-                  ? l10n.cancelAppointment
-                  : l10n.leaveQueue,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: theme.colorScheme.error,
+              minimumSize: const Size.fromHeight(48),
             ),
+            onPressed: cancelling ? null : () => onLeave(isAppointment: t.status == TicketStatus.booked),
+            child: Text(t.status == TicketStatus.booked ? l10n.cancelAppointment : l10n.leaveQueue),
           )
         else if (t.status.isTerminal && showDoneButton)
-          FilledButton(
-            onPressed: onDone ?? () => context.go(Routes.customer),
-            child: Text(l10n.backToHome),
-          ),
+          FilledButton(onPressed: onDone ?? () => context.go(Routes.customer), child: Text(l10n.backToHome)),
       ],
     );
   }
@@ -448,10 +426,7 @@ class _UpdatedAgoState extends State<_UpdatedAgo> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(
-      const Duration(seconds: 30),
-      (_) => setState(() {}),
-    );
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) => setState(() {}));
   }
 
   @override
@@ -518,10 +493,7 @@ class CheckInCodeDialogState extends State<CheckInCodeDialog> {
         onSubmitted: (v) => Navigator.pop(context, v),
       ),
       actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.cancel),
-        ),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
         FilledButton(
           key: const Key('checkIn.submit'),
           onPressed: () => Navigator.pop(context, _controller.text),
@@ -540,16 +512,17 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(children: [
-          Icon(icon, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 8),
-          Expanded(child: child),
-        ]),
-      );
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, color: Theme.of(context).colorScheme.primary),
+        const SizedBox(width: 8),
+        Expanded(child: child),
+      ],
+    ),
+  );
 }
-

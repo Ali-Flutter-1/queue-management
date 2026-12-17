@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -31,7 +32,7 @@ class ServicesTab extends ConsumerWidget {
         onPressed: () => _edit(context, ref, null),
       ),
       body: services.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingSkeleton(),
         error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
         data: (list) => list.isEmpty
             ? Center(child: Text(l10n.noServicesYet))
@@ -49,11 +50,11 @@ class ServicesTab extends ConsumerWidget {
                         if (s.price != null)
                           Pill(
                             label: l10n.priceLabel(s.price.toString()),
-                            background: AppColors.successSoft,
-                            foreground: AppColors.success,
+                            background: context.tones.successSoft,
+                            foreground: context.tones.success,
                           ),
                         if (!s.isActive)
-                          Pill(label: l10n.inactiveLabel, background: AppColors.amberSoft, foreground: AppColors.amberInk),
+                          Pill(label: l10n.inactiveLabel, background: context.tones.amberSoft, foreground: context.tones.amberInk),
                       ],
                       trailing: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.edit_outlined, size: 20)),
                       onTap: () => _edit(context, ref, s),

@@ -20,6 +20,90 @@ abstract final class AppColors {
   static const successSoft = Color(0xFFE5F5EC);
   static const info = Color(0xFF2563EB);
   static const infoSoft = Color(0xFFE8EFFE);
+
+  /// "Open" dot and text on the always-dark teal hero banners.
+  static const heroOpen = Color(0xFF7CF0B0);
+}
+
+/// The app's accent tints, one set per brightness. Screens read these through
+/// `context.tones`, never [AppColors] directly, so dark mode keeps contrast
+/// (ADR-045).
+@immutable
+class AppTones extends ThemeExtension<AppTones> {
+  const AppTones({
+    required this.teal,
+    required this.tealDark,
+    required this.tealSoft,
+    required this.amber,
+    required this.amberSoft,
+    required this.amberInk,
+    required this.line,
+    required this.success,
+    required this.successSoft,
+    required this.info,
+    required this.infoSoft,
+  });
+
+  /// Brand accent (icons, highlights). Text on [tealSoft] uses [tealDark].
+  final Color teal;
+
+  /// Strong teal text: prices, numbers and labels on [tealSoft].
+  final Color tealDark;
+  final Color tealSoft;
+  final Color amber;
+  final Color amberSoft;
+
+  /// Text and icons on [amberSoft].
+  final Color amberInk;
+  final Color line;
+
+  /// Text and icons on [successSoft] or the page.
+  final Color success;
+  final Color successSoft;
+
+  /// Text and icons on [infoSoft] or the page.
+  final Color info;
+  final Color infoSoft;
+
+  static const light = AppTones(
+    teal: AppColors.teal,
+    tealDark: AppColors.tealDark,
+    tealSoft: AppColors.tealSoft,
+    amber: AppColors.amber,
+    amberSoft: AppColors.amberSoft,
+    amberInk: AppColors.amberInk,
+    line: AppColors.line,
+    success: AppColors.success,
+    successSoft: AppColors.successSoft,
+    info: AppColors.info,
+    infoSoft: AppColors.infoSoft,
+  );
+
+  // Dark: soft tints become deep tinted surfaces; inks become light so text
+  // on them stays above 4.5:1.
+  static const dark = AppTones(
+    teal: Color(0xFF7FD0C3),
+    tealDark: Color(0xFFB9E8DF),
+    tealSoft: Color(0xFF1D3935),
+    amber: Color(0xFFF2A33A),
+    amberSoft: Color(0xFF3A2B12),
+    amberInk: Color(0xFFF7C98A),
+    line: Color(0xFF2C3836),
+    success: Color(0xFF6BD49A),
+    successSoft: Color(0xFF16382A),
+    info: Color(0xFF9DBBF7),
+    infoSoft: Color(0xFF1B2944),
+  );
+
+  @override
+  AppTones copyWith() => this;
+
+  @override
+  AppTones lerp(AppTones? other, double t) => other == null || t < 0.5 ? this : other;
+}
+
+extension AppTonesContext on BuildContext {
+  AppTones get tones => Theme.of(this).extension<AppTones>() ?? AppTones.light;
 }
 
 abstract final class AppTheme {
@@ -51,6 +135,7 @@ abstract final class AppTheme {
     return ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
+      extensions: [dark ? AppTones.dark : AppTones.light],
       scaffoldBackgroundColor: dark ? scheme.surface : AppColors.page,
       appBarTheme: AppBarTheme(
         backgroundColor: dark ? scheme.surface : AppColors.page,
@@ -90,11 +175,13 @@ abstract final class AppTheme {
         shape: const StadiumBorder(),
         side: BorderSide(color: dark ? scheme.outlineVariant : AppColors.line),
         backgroundColor: dark ? scheme.surfaceContainer : Colors.white,
-        selectedColor: dark ? scheme.primaryContainer : AppColors.teal,
-        secondarySelectedColor: AppColors.teal,
+        // Selected chips are primary with onPrimary text in both modes (screens
+        // colour selected labels with onPrimary).
+        selectedColor: scheme.primary,
+        secondarySelectedColor: scheme.primary,
         labelStyle: TextStyle(color: scheme.onSurface, fontWeight: FontWeight.w600),
-        secondaryLabelStyle: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
-        checkmarkColor: dark ? scheme.onPrimaryContainer : Colors.white,
+        secondaryLabelStyle: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w600),
+        checkmarkColor: scheme.onPrimary,
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       ),
       inputDecorationTheme: InputDecorationTheme(
@@ -187,17 +274,23 @@ class Pill extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (dot) ...[
-            Container(width: 7, height: 7, decoration: BoxDecoration(color: fg, shape: BoxShape.circle)),
+            Container(
+              width: 7,
+              height: 7,
+              decoration: BoxDecoration(color: fg, shape: BoxShape.circle),
+            ),
             const SizedBox(width: 6),
           ] else if (icon != null) ...[
             Icon(icon, size: 14, color: fg),
             const SizedBox(width: 4),
           ],
           Flexible(
-            child: Text(label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700),
+            ),
           ),
         ],
       ),
@@ -220,14 +313,58 @@ class AppLogo extends StatelessWidget {
         Container(
           width: 32,
           height: 32,
-          decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(9)),
+          decoration: BoxDecoration(color: context.tones.tealSoft, borderRadius: BorderRadius.circular(9)),
           child: Icon(Icons.done_all_rounded, size: 20, color: color),
         ),
         if (showName) ...[
           const SizedBox(width: 8),
-          Text(AppLocalizations.of(context).appTitle, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: color)),
+          Text(
+            AppLocalizations.of(context).appTitle,
+            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: color),
+          ),
         ],
       ],
     );
   }
 }
+
+/// Keeps phone-first customer screens at a readable width on tablets and
+/// desktop browsers instead of stretching cards edge to edge.
+class ReadableWidth extends StatelessWidget {
+  const ReadableWidth({super.key, required this.child, this.maxWidth = 720});
+
+  final Widget child;
+  final double maxWidth;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.topCenter,
+    // Only as tall as the child, so it also works in bottom bars.
+    heightFactor: 1,
+    child: ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: child,
+    ),
+  );
+}
+
+/// Icon and label for wide action buttons. Unlike `FilledButton.icon`, the
+/// label wraps onto a second line instead of overflowing when the system
+/// text size is large.
+class ButtonLabel extends StatelessWidget {
+  const ButtonLabel({super.key, required this.icon, required this.label});
+
+  final Widget icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      icon,
+      const SizedBox(width: 8),
+      Flexible(child: Text(label, textAlign: TextAlign.center)),
+    ],
+  );
+}
+

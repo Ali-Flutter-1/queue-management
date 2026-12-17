@@ -112,10 +112,10 @@ class _HelpScreenState extends ConsumerState<HelpScreen> {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: AppColors.tealSoft,
+                              color: context.tones.tealSoft,
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: const Icon(Icons.support_agent, color: AppColors.teal),
+                            child: Icon(Icons.support_agent, color: context.tones.teal),
                           ),
                         ],
                       ),

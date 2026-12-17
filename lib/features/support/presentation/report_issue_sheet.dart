@@ -102,7 +102,7 @@ class _ReportIssueFormState extends State<_ReportIssueForm> {
                     label: Text(l10n.issueKind(k)),
                     selected: _kind == k,
                     showCheckmark: false,
-                    labelStyle: TextStyle(color: _kind == k ? Colors.white : theme.colorScheme.onSurface),
+                    labelStyle: TextStyle(color: _kind == k ? Theme.of(context).colorScheme.onPrimary : theme.colorScheme.onSurface),
                     onSelected: (_) => setState(() => _kind = k),
                   ),
               ],

@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -25,7 +26,7 @@ class HoursTab extends ConsumerWidget {
     return ref
         .watch(setupScheduleProvider(branchId))
         .when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () => const LoadingSkeleton(),
           error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
           data: (s) => _HoursEditor(branchId: branchId, initial: s),
         );
@@ -120,7 +121,7 @@ class _HoursEditorState extends ConsumerState<_HoursEditor> {
                     children: [
                       Expanded(child: Text(weekdayName(d.weekday), style: theme.textTheme.titleSmall)),
                       if (d.open == null)
-                        Pill(label: l10n.dayClosed, background: AppColors.amberSoft, foreground: AppColors.amberInk),
+                        Pill(label: l10n.dayClosed, background: context.tones.amberSoft, foreground: context.tones.amberInk),
                       Switch(
                         key: Key('hours.day.${d.weekday}'),
                         value: d.open != null,

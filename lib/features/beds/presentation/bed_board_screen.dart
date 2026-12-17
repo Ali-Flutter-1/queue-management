@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -75,7 +76,7 @@ class _BoardState extends ConsumerState<_Board> {
     final queue = ref.watch(staffBoardProvider(branchId)).value ?? const <BoardEntry>[];
 
     return board.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const LoadingSkeleton(),
       error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
       data: (wards) {
         final all = [for (final w in wards) ...w.beds];
@@ -317,7 +318,7 @@ class _BoardState extends ConsumerState<_Board> {
               onPressed: () => Navigator.pop(context, c),
               child: ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: CircleAvatar(child: Text(c.tokenLabel, style: const TextStyle(fontSize: 11))),
+                leading: CircleAvatar(child: Text(c.tokenLabel, style: const TextStyle(fontSize: 12))),
                 title: Text(c.name),
                 subtitle: Text('${c.serviceName} · ${l10n.triage(c.priority)}'),
               ),
@@ -605,8 +606,8 @@ class _TriagePanel extends ConsumerWidget {
 
     Color tint(int level) => switch (level) {
           1 => theme.colorScheme.errorContainer.withValues(alpha: 0.55),
-          2 => AppColors.amberSoft,
-          _ => AppColors.infoSoft.withValues(alpha: 0.6),
+          2 => context.tones.amberSoft,
+          _ => context.tones.infoSoft.withValues(alpha: 0.6),
         };
 
     return Card(

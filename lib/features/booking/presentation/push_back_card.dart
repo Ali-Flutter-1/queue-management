@@ -26,9 +26,9 @@ class PushBackCard extends StatelessWidget {
       return Container(
         key: const Key('ticket.pushedBack'),
         padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(color: AppColors.infoSoft, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: context.tones.infoSoft, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          const Icon(Icons.more_time, color: AppColors.info),
+          Icon(Icons.more_time, color: context.tones.info),
           const SizedBox(width: 10),
           Expanded(child: Text(l10n.pushedBackUntil(l10n.timeOf(held)), style: theme.textTheme.bodyMedium)),
         ]),

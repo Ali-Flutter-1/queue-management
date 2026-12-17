@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -34,7 +35,7 @@ class CountersTab extends ConsumerWidget {
         onPressed: () => _edit(context, ref, services, null),
       ),
       body: counters.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingSkeleton(),
         error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
         data: (list) => list.isEmpty
             ? Center(child: Text(l10n.noCountersYet))
@@ -46,7 +47,7 @@ class CountersTab extends ConsumerWidget {
                       key: Key('setup.counter.${c.id}'),
                       icon: Icons.chair_alt_outlined,
                       title: c.name,
-                      pills: [Pill(label: l10n.counterKind(c.kind), background: AppColors.infoSoft, foreground: AppColors.info)],
+                      pills: [Pill(label: l10n.counterKind(c.kind), background: context.tones.infoSoft, foreground: context.tones.info)],
                       detail: c.serviceIds.map((id) => names[id] ?? '').join(', '),
                       trailing: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.edit_outlined, size: 20)),
                       onTap: () => _edit(context, ref, services, c),

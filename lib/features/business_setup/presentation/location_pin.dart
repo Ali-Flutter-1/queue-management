@@ -45,9 +45,9 @@ class _LocationPinState extends ConsumerState<LocationPin> {
       key: const Key('location.pin'),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: AppColors.infoSoft,
+        color: context.tones.infoSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.line),
+        border: Border.all(color: context.tones.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -56,7 +56,7 @@ class _LocationPinState extends ConsumerState<LocationPin> {
             children: [
               CircleAvatar(
                 backgroundColor: pin == null ? theme.colorScheme.surface : theme.colorScheme.primary,
-                child: Icon(Icons.location_on, color: pin == null ? theme.colorScheme.outline : Colors.white),
+                child: Icon(Icons.location_on, color: pin == null ? theme.colorScheme.outline : theme.colorScheme.onPrimary),
               ),
               const SizedBox(width: 12),
               Expanded(

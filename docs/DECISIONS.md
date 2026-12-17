@@ -397,3 +397,19 @@ The owner doesn't want Urdu yet. The app runs in English only:
 - `AppConfig.urdu` (`--dart-define=URDU=true`, default off) feeds `urduEnabledProvider`. Off: `supportedLocales` is English only, the locale is fixed to English (a saved Urdu choice and an Urdu device are ignored), and `LanguageToggle` / `LanguageButton` render nothing.
 - The Urdu translations and RTL support stay in the repo; tests that cover Urdu override `urduEnabledProvider` to true.
 - New strings need only `app_en.arb`; untranslated Urdu keys fall back to English. Before Urdu returns: fill the gaps, native-speaker review, Urdu font.
+
+## ADR-045 — Theme-aware tints, readable width, accessible names
+
+**Status:** Accepted (2026-12-17). Extends ADR-036 after a UI audit (impeccable audit/craft floor, UI UX Pro Max checklist; taste-skill rules for the public page).
+
+The audit found dark mode unreadable in many places (pale tints with light text, dark teal prices on near-black, invisible token numbers) because screens used the light-only `AppColors` constants and `Colors.white` directly.
+- `AppTones` (a `ThemeExtension` in `lib/app/theme.dart`) holds the accent tints for light and dark; screens read `context.tones.*`. `AppColors` stays for building the theme and for surfaces that are always dark teal (branch/public hero).
+- Text and icons on primary use `colorScheme.onPrimary`; selected chips are primary in both modes.
+- A disabled "current tab" button sets `disabledBackgroundColor`/`disabledForegroundColor` (it was grey-on-teal).
+- Customer screens use `ReadableWidth` (max 720, public page 560) so they don't stretch on desktop.
+- Repeated buttons carry the place or token in their screen-reader name (`joinQueueAt`, `savePlaceNamed`, `bookAgainAt`, `callTokenToMyCounter`, `moreActionsForToken`); text fields have their own label (login phone and code).
+- The waiting-room display keeps its own always-dark palette.
+- Loading: screens show `LoadingSkeleton` (`lib/app/skeleton.dart`, content-shaped placeholders, still under reduced motion) instead of a centred spinner; the splash and the TV display keep spinners.
+- Wide customer screens (>= 840 px) use a `NavigationRail` (`CustomerNavLayout`) instead of the bottom bar.
+- Large text: `test/features/large_text_test.dart` opens the main screens at 200% on a 390 px phone and fails on any overflow. Patterns: wide action buttons use `ButtonLabel` (label wraps), and rows that cannot fit stack when `textScaler.scale(10) > 14`.
+

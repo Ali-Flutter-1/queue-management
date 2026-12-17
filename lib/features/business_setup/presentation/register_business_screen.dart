@@ -115,11 +115,11 @@ class _RegisterBusinessScreenState extends ConsumerState<RegisterBusinessScreen>
                   for (final t in BusinessType.values)
                     ChoiceChip(
                       key: Key('register.type.${t.name}'),
-                      avatar: Icon(businessIcon(t), size: 16, color: _type == t ? Colors.white : theme.colorScheme.primary),
+                      avatar: Icon(businessIcon(t), size: 16, color: _type == t ? Theme.of(context).colorScheme.onPrimary : theme.colorScheme.primary),
                       label: Text(l10n.businessType(t)),
                       selected: _type == t,
                       showCheckmark: false,
-                      labelStyle: TextStyle(color: _type == t ? Colors.white : theme.colorScheme.onSurface),
+                      labelStyle: TextStyle(color: _type == t ? Theme.of(context).colorScheme.onPrimary : theme.colorScheme.onSurface),
                       onSelected: (_) => setState(() => _type = t),
                     ),
                 ],
@@ -161,7 +161,7 @@ class _RegisterBusinessScreenState extends ConsumerState<RegisterBusinessScreen>
           children: [
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(16)),
+              decoration: BoxDecoration(color: context.tones.tealSoft, borderRadius: BorderRadius.circular(16)),
               child: Row(
                 children: [
                   Icon(Icons.verified_outlined, color: theme.colorScheme.primary, size: 32),
@@ -299,7 +299,7 @@ class _StepBar extends StatelessWidget {
                         Container(
                           height: 5,
                           decoration: BoxDecoration(
-                            color: i <= current ? theme.colorScheme.primary : AppColors.line,
+                            color: i <= current ? theme.colorScheme.primary : context.tones.line,
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),

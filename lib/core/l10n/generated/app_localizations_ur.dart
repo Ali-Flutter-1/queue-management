@@ -2131,4 +2131,37 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get errorRateLimited =>
       'بہت زیادہ کوششیں۔ چند منٹ انتظار کر کے دوبارہ کوشش کریں۔';
+
+  @override
+  String savePlaceNamed(String name) {
+    return 'Save $name';
+  }
+
+  @override
+  String unsavePlaceNamed(String name) {
+    return 'Remove $name from saved places';
+  }
+
+  @override
+  String joinQueueAt(String name) {
+    return 'Join the queue at $name';
+  }
+
+  @override
+  String bookAgainAt(String name) {
+    return 'Book again at $name';
+  }
+
+  @override
+  String callTokenToMyCounter(String token) {
+    return 'Call token $token to my counter';
+  }
+
+  @override
+  String moreActionsForToken(String token) {
+    return 'More actions for token $token';
+  }
+
+  @override
+  String get loading => 'Loading…';
 }

@@ -66,7 +66,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 11. **Every mutating repository call takes an `idempotencyKey`** generated once per user intent (not per retry) with `uuid`.
 12. **Run `flutter analyze` and `flutter test` before saying a task is done.**
 13. **Live screens use `liveQuery` / `StreamProvider`** (fetch, then refetch on each branch event). Don't poll. To wait on several branch streams, listen to each and complete a `Completer` (see `myActiveTicketsProvider`); **don't use `StreamGroup.merge`** — its events arrived late under widget tests.
-17. **UI follows ADR-036**: use `AppColors`, `Pill`, `AppLogo`, `LanguageToggle` from `lib/app/`; business pages use `StaffShell`; don't nest business pages under the `/staff` route; rows of chips/pills must wrap on phones. Widget tests of long pages set a tall window (see `_tallWindow` in `test/features/queue_flow_test.dart`).
+17. **UI follows ADR-036 and ADR-045**: accent tints come from `context.tones` (works in light and dark), never `AppColors.*` or `Colors.white` in screens (text on primary is `colorScheme.onPrimary`); use `Pill`, `AppLogo`, `LanguageToggle` from `lib/app/`; customer screens sit in `ReadableWidth`; loading states use `LoadingSkeleton`; new screens must pass `large_text_test.dart` (200% text); business pages use `StaffShell`; don't nest business pages under the `/staff` route; rows of chips/pills must wrap on phones. Widget tests of long pages set a tall window (see `_tallWindow` in `test/features/queue_flow_test.dart`).
 16. **Charts**: build with plain widgets (no chart package yet). Series colours come from `ChartColors` in `lib/features/reports/presentation/report_charts.dart` (validated categorical slots 1–2, separate light/dark steps); text never uses series colours; every chart has tooltips and a table alternative.
 15. **UI "now" comes from `clockProvider`** (`lib/core/utils/clock.dart`), never `DateTime.now()` directly in widgets that tests need to control. Server-side decisions use the backend's clock.
 14. **Widget-test full flows with `FakeBackend`**: override `fakeBackendProvider`, use `backend.actAs(phone, ...)` to act as another user. See `test/features/queue_flow_test.dart`.
@@ -99,6 +99,7 @@ flutter test
 flutter run            # pick a device
 flutter run -d chrome --web-port 5000  # admin web (the server uses 8080)
 flutter run -d chrome --web-port 5000 --dart-define=BACKEND=server  # app on the local server
+flutter test test_server   # app's ServerBackend end to end against the running dev server (not in CI)
 
 # Server (needs PostgreSQL on localhost:5432 with databases queue + queue_test;
 # config/passwords.yaml is local only, never committed)

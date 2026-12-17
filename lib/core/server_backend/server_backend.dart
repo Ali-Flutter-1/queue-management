@@ -42,8 +42,10 @@ class ServerBackend
         BedRepository,
         PublicRepository,
         RealtimeClient {
-  ServerBackend(String serverUrl) : client = api.Client(serverUrl) {
-    client.authSessionManager = FlutterAuthSessionManager();
+  /// [storage] keeps the sign-in; the default is the device's secure storage.
+  /// Tests pass an in-memory one.
+  ServerBackend(String serverUrl, {ClientAuthSuccessStorage? storage}) : client = api.Client(serverUrl) {
+    client.authSessionManager = FlutterAuthSessionManager(storage: storage);
   }
 
   final api.Client client;

@@ -3452,7 +3452,7 @@ abstract class AppLocalizations {
   /// **'Removed from saved'**
   String get placeRemoved;
 
-  /// No description provided for @openAllDay.
+  /// Today's hours when the branch never closes.
   ///
   /// In en, this message translates to:
   /// **'Open 24 hours'**
@@ -3769,6 +3769,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many tries. Please wait a few minutes and try again.'**
   String get errorRateLimited;
+
+  /// Screen-reader name of the bookmark button on a place card.
+  ///
+  /// In en, this message translates to:
+  /// **'Save {name}'**
+  String savePlaceNamed(String name);
+
+  /// No description provided for @unsavePlaceNamed.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name} from saved places'**
+  String unsavePlaceNamed(String name);
+
+  /// Screen-reader name of a Join queue button on a place card.
+  ///
+  /// In en, this message translates to:
+  /// **'Join the queue at {name}'**
+  String joinQueueAt(String name);
+
+  /// No description provided for @bookAgainAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Book again at {name}'**
+  String bookAgainAt(String name);
+
+  /// No description provided for @callTokenToMyCounter.
+  ///
+  /// In en, this message translates to:
+  /// **'Call token {token} to my counter'**
+  String callTokenToMyCounter(String token);
+
+  /// No description provided for @moreActionsForToken.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions for token {token}'**
+  String moreActionsForToken(String token);
+
+  /// Screen-reader text while a screen's data loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get loading;
 }
 
 class _AppLocalizationsDelegate

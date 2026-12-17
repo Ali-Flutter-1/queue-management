@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -31,7 +32,7 @@ class WardsTab extends ConsumerWidget {
         onPressed: () => showDialog<void>(context: context, builder: (_) => _WardDialog(branchId: branchId)),
       ),
       body: board.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingSkeleton(),
         error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
         data: (wards) => wards.isEmpty
             ? Center(child: Text(l10n.noWardsYet))
@@ -44,7 +45,7 @@ class WardsTab extends ConsumerWidget {
                       icon: Icons.bed_outlined,
                       title: w.ward.name,
                       pills: [
-                        Pill(label: l10n.wardType(w.ward.type), background: AppColors.infoSoft, foreground: AppColors.info),
+                        Pill(label: l10n.wardType(w.ward.type), background: context.tones.infoSoft, foreground: context.tones.info),
                         Pill(icon: Icons.bed_outlined, label: l10n.bedsCount(w.beds.length)),
                       ],
                       detail: w.beds.map((b) => b.bed.label).join(', '),

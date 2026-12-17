@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -21,14 +22,14 @@ import 'discovery_providers.dart';
 import 'save_button.dart';
 
 IconData businessIcon(BusinessType t) => switch (t) {
-      BusinessType.barber => Icons.content_cut,
-      BusinessType.salon => Icons.brush_outlined,
-      BusinessType.clinic => Icons.medical_services_outlined,
-      BusinessType.hospital => Icons.local_hospital_outlined,
-      BusinessType.bank => Icons.account_balance_outlined,
-      BusinessType.lab => Icons.biotech_outlined,
-      BusinessType.other => Icons.storefront_outlined,
-    };
+  BusinessType.barber => Icons.content_cut,
+  BusinessType.salon => Icons.brush_outlined,
+  BusinessType.clinic => Icons.medical_services_outlined,
+  BusinessType.hospital => Icons.local_hospital_outlined,
+  BusinessType.bank => Icons.account_balance_outlined,
+  BusinessType.lab => Icons.biotech_outlined,
+  BusinessType.other => Icons.storefront_outlined,
+};
 
 /// Customer home (FR-6, FR-28): greeting, search, categories, live ticket
 /// card, places with their current wait.
@@ -47,122 +48,136 @@ class DiscoveryScreen extends ConsumerWidget {
 
     return Scaffold(
       bottomNavigationBar: const CustomerNavBar(current: CustomerTab.explore),
-      body: SafeArea(
-        child: CustomScrollView(
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  children: [
-                    // Wordmark only where there's room (small phones, Urdu).
-                    AppLogo(showName: MediaQuery.sizeOf(context).width >= 420),
-                    const Spacer(),
-                    const LanguageToggle(),
-                    IconButton(
-                      key: const Key('home.registerBusiness'),
-                      tooltip: l10n.registerBusinessTitle,
-                      icon: const Icon(Icons.add_business_outlined),
-                      onPressed: () => context.go(Routes.registerBusiness),
-                    ),
-                    const SignOutButton(),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              sliver: SliverList.list(
-                children: [
-                  Text(name == null ? l10n.hiThere : l10n.hiName(name.split(' ').first),
-                      style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 14),
-                  TextField(
-                    key: const Key('home.search'),
-                    decoration: InputDecoration(
-                      prefixIcon: const Icon(Icons.search),
-                      hintText: l10n.searchPlacesHint,
-                    ),
-                    onChanged: ref.read(searchFilterProvider.notifier).setQuery,
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    height: 44,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
+      body: CustomerNavLayout(
+        current: CustomerTab.explore,
+        child: ReadableWidth(
+          child: SafeArea(
+            child: CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+                  sliver: SliverToBoxAdapter(
+                    child: Row(
                       children: [
-                        for (final type in <BusinessType?>[null, ...BusinessType.values])
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 8),
-                            child: ChoiceChip(
-                              avatar: Icon(type == null ? Icons.auto_awesome : businessIcon(type),
-                                  size: 16,
-                                  color: filter.category == type ? Colors.white : theme.colorScheme.onSurface),
-                              label: Text(type == null ? l10n.allCategories : l10n.businessType(type)),
-                              selected: filter.category == type,
-                              showCheckmark: false,
-                              onSelected: (_) => ref.read(searchFilterProvider.notifier).setCategory(type),
-                            ),
-                          ),
+                        // Wordmark only where there's room (small phones, Urdu).
+                        AppLogo(showName: MediaQuery.sizeOf(context).width >= 420),
+                        const Spacer(),
+                        const LanguageToggle(),
+                        IconButton(
+                          key: const Key('home.registerBusiness'),
+                          tooltip: l10n.registerBusinessTitle,
+                          icon: const Icon(Icons.add_business_outlined),
+                          onPressed: () => context.go(Routes.registerBusiness),
+                        ),
+                        const SignOutButton(),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 8,
-                    runSpacing: 4,
+                ),
+                SliverPadding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                  sliver: SliverList.list(
                     children: [
-                      FilterChip(
-                        key: const Key('home.sortByWait'),
-                        avatar: Icon(Icons.bolt, size: 16, color: theme.colorScheme.primary),
-                        label: Text(l10n.sortShortestWait),
-                        selected: filter.sortByWait,
-                        backgroundColor: AppColors.tealSoft,
-                        selectedColor: AppColors.tealSoft,
-                        checkmarkColor: theme.colorScheme.primary,
-                        labelStyle: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700),
-                        onSelected: (_) => ref.read(searchFilterProvider.notifier).toggleSortByWait(),
+                      Text(
+                        name == null ? l10n.hiThere : l10n.hiName(name.split(' ').first),
+                        style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
                       ),
-                      FilterChip(
-                        key: const Key('home.sortByDistance'),
-                        avatar: Icon(Icons.near_me_outlined, size: 16, color: theme.colorScheme.primary),
-                        label: Text(l10n.sortNearest),
-                        selected: filter.sortByDistance,
-                        backgroundColor: AppColors.tealSoft,
-                        selectedColor: AppColors.tealSoft,
-                        checkmarkColor: theme.colorScheme.primary,
-                        labelStyle: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w700),
-                        onSelected: (_) => _toggleNearest(context, ref, filter),
+                      const SizedBox(height: 14),
+                      TextField(
+                        key: const Key('home.search'),
+                        decoration: InputDecoration(
+                          prefixIcon: const Icon(Icons.search),
+                          hintText: l10n.searchPlacesHint,
+                        ),
+                        onChanged: ref.read(searchFilterProvider.notifier).setQuery,
                       ),
-                      if (results.value != null)
-                        Text(l10n.placesCount(results.value!.length),
-                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 44,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            for (final type in <BusinessType?>[null, ...BusinessType.values])
+                              Padding(
+                                padding: const EdgeInsetsDirectional.only(end: 8),
+                                child: ChoiceChip(
+                                  avatar: Icon(
+                                    type == null ? Icons.auto_awesome : businessIcon(type),
+                                    size: 16,
+                                    color: filter.category == type
+                                        ? Theme.of(context).colorScheme.onPrimary
+                                        : theme.colorScheme.onSurface,
+                                  ),
+                                  label: Text(type == null ? l10n.allCategories : l10n.businessType(type)),
+                                  selected: filter.category == type,
+                                  showCheckmark: false,
+                                  onSelected: (_) => ref.read(searchFilterProvider.notifier).setCategory(type),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                _SortChip(
+                                  key: const Key('home.sortByWait'),
+                                  icon: Icons.bolt,
+                                  label: l10n.sortShortestWait,
+                                  selected: filter.sortByWait,
+                                  onSelected: () => ref.read(searchFilterProvider.notifier).toggleSortByWait(),
+                                ),
+                                _SortChip(
+                                  key: const Key('home.sortByDistance'),
+                                  icon: Icons.near_me_outlined,
+                                  label: l10n.sortNearest,
+                                  selected: filter.sortByDistance,
+                                  onSelected: () => _toggleNearest(context, ref, filter),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (results.value != null)
+                            Text(
+                              l10n.placesCount(results.value!.length),
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                        ],
+                      ),
+                      for (final t in myTickets)
+                        _ActiveTicketCard(ticket: t, businessName: byBusiness[t.businessId]?.business.name),
+                      const SizedBox(height: 20),
+                      Text(l10n.exploreTitle, style: theme.textTheme.titleLarge),
+                      const SizedBox(height: 6),
                     ],
                   ),
-                  for (final t in myTickets)
-                    _ActiveTicketCard(ticket: t, businessName: byBusiness[t.businessId]?.business.name),
-                  const SizedBox(height: 20),
-                  Text(l10n.exploreTitle, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 6),
-                ],
-              ),
+                ),
+                results.when(
+                  loading: () => const SliverToBoxAdapter(
+                    child: Padding(padding: EdgeInsets.all(32), child: LoadingSkeleton()),
+                  ),
+                  error: (e, _) => SliverToBoxAdapter(child: Center(child: Text(failureMessage(l10n, e)))),
+                  data: (items) => items.isEmpty
+                      ? SliverToBoxAdapter(
+                          child: Padding(
+                            padding: const EdgeInsets.all(32),
+                            child: Center(child: Text(l10n.noResults)),
+                          ),
+                        )
+                      : SliverPadding(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+                          sliver: SliverList.list(children: [for (final r in items) _PlaceCard(summary: r)]),
+                        ),
+                ),
+              ],
             ),
-            results.when(
-              loading: () => const SliverToBoxAdapter(
-                child: Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator())),
-              ),
-              error: (e, _) => SliverToBoxAdapter(child: Center(child: Text(failureMessage(l10n, e)))),
-              data: (items) => items.isEmpty
-                  ? SliverToBoxAdapter(
-                      child: Padding(padding: const EdgeInsets.all(32), child: Center(child: Text(l10n.noResults))))
-                  : SliverPadding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-                      sliver: SliverList.list(children: [for (final r in items) _PlaceCard(summary: r)]),
-                    ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -215,7 +230,7 @@ class _ActiveTicketCard extends ConsumerWidget {
                     Pill(
                       label: booked ? l10n.ticketStatus(t.status) : l10n.activeInQueue,
                       dot: true,
-                      background: AppColors.tealSoft,
+                      background: context.tones.tealSoft,
                       foreground: theme.colorScheme.primary,
                     ),
                     if (pos != null && t.status == TicketStatus.waiting)
@@ -229,12 +244,20 @@ class _ActiveTicketCard extends ConsumerWidget {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(l10n.yourTokenLabel.toUpperCase(),
-                            style: theme.textTheme.labelSmall?.copyWith(
-                                color: theme.colorScheme.onSurfaceVariant, letterSpacing: 1)),
-                        Text(t.tokenLabel,
-                            style: theme.textTheme.displaySmall
-                                ?.copyWith(fontWeight: FontWeight.w800, color: AppColors.tealDark)),
+                        Text(
+                          l10n.yourTokenLabel.toUpperCase(),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                            letterSpacing: 1,
+                          ),
+                        ),
+                        Text(
+                          t.tokenLabel,
+                          style: theme.textTheme.displaySmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: context.tones.tealDark,
+                          ),
+                        ),
                       ],
                     ),
                     const Spacer(),
@@ -245,8 +268,10 @@ class _ActiveTicketCard extends ConsumerWidget {
                           if (businessName != null)
                             Text(businessName!, style: theme.textTheme.titleMedium, textAlign: TextAlign.end),
                           if (staff != null)
-                            Text(staff,
-                                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                            Text(
+                              staff,
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                            ),
                         ],
                       ),
                     ),
@@ -261,17 +286,22 @@ class _ActiveTicketCard extends ConsumerWidget {
                   ),
                   child: Row(
                     children: [
-                      Icon(booked ? Icons.event_available_outlined : Icons.groups_outlined,
-                          size: 18, color: theme.colorScheme.primary),
+                      Icon(
+                        booked ? Icons.event_available_outlined : Icons.groups_outlined,
+                        size: 18,
+                        color: theme.colorScheme.primary,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           booked
                               ? l10n.appointmentOn(
-                                  l10n.dayLabel(t.slotTime!, ref.read(clockProvider)()), l10n.timeOf(t.slotTime!))
+                                  l10n.dayLabel(t.slotTime!, ref.read(clockProvider)()),
+                                  l10n.timeOf(t.slotTime!),
+                                )
                               : t.status == TicketStatus.waiting && pos != null
-                                  ? l10n.peopleAhead(pos.peopleAhead)
-                                  : l10n.ticketStatus(t.status),
+                              ? l10n.peopleAhead(pos.peopleAhead)
+                              : l10n.ticketStatus(t.status),
                           style: TextStyle(fontWeight: FontWeight.w600, color: theme.colorScheme.primary),
                         ),
                       ),
@@ -283,8 +313,10 @@ class _ActiveTicketCard extends ConsumerWidget {
                 const Divider(height: 24),
                 Row(
                   children: [
-                    Text(l10n.viewLiveTicket,
-                        style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary)),
+                    Text(
+                      l10n.viewLiveTicket,
+                      style: TextStyle(fontWeight: FontWeight.w700, color: theme.colorScheme.primary),
+                    ),
                     const Spacer(),
                     Icon(Icons.arrow_forward, size: 18, color: theme.colorScheme.primary),
                   ],
@@ -323,21 +355,23 @@ class TicketSteps extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: i < current
                           ? (i == current - 1
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.primary.withValues(alpha: 0.55))
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.primary.withValues(alpha: 0.55))
                           : theme.colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text('${i + 1}. ${labels[i]}'.toUpperCase(),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                        color: i < current ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
-                      )),
+                  Text(
+                    '${i + 1}. ${labels[i]}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: i < current ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -375,8 +409,8 @@ class _PlaceCard extends StatelessWidget {
     final status = wait == null
         ? Pill(label: l10n.closedShort)
         : wait.isNow
-            ? Pill(label: l10n.availableNow, background: AppColors.successSoft, foreground: AppColors.success)
-            : Pill(label: l10n.statusOpen, background: AppColors.successSoft, foreground: AppColors.success);
+        ? Pill(label: l10n.availableNow, background: context.tones.successSoft, foreground: context.tones.success)
+        : Pill(label: l10n.statusOpen, background: context.tones.successSoft, foreground: context.tones.success);
     final fast = wait != null && wait.isNow;
 
     return Card(
@@ -394,7 +428,7 @@ class _PlaceCard extends StatelessWidget {
                   Container(
                     width: 64,
                     height: 64,
-                    decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: context.tones.tealSoft, borderRadius: BorderRadius.circular(12)),
                     child: Icon(businessIcon(r.business.type), color: theme.colorScheme.primary, size: 28),
                   ),
                   const SizedBox(width: 12),
@@ -405,11 +439,13 @@ class _PlaceCard extends StatelessWidget {
                         Row(
                           children: [
                             Expanded(child: Text(r.business.name, style: theme.textTheme.titleMedium)),
-                            SaveButton(branchId: r.branch.id),
+                            SaveButton(branchId: r.branch.id, placeName: r.business.name),
                           ],
                         ),
-                        Text('${r.branch.name} · ${l10n.businessType(r.business.type)}',
-                            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                        Text(
+                          '${r.branch.name} · ${l10n.businessType(r.business.type)}',
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                        ),
                         const SizedBox(height: 6),
                         status,
                       ],
@@ -418,45 +454,75 @@ class _PlaceCard extends StatelessWidget {
                 ],
               ),
               const Divider(height: 20),
-              Row(
-                children: [
-                  Icon(fast ? Icons.bolt : Icons.timer_outlined,
-                      size: 18, color: fast ? AppColors.success : theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text.rich(
-                      TextSpan(children: [
-                        TextSpan(
-                          text: wait == null ? l10n.closedShort : l10n.estimate(wait),
-                          style: theme.textTheme.titleSmall?.copyWith(color: fast ? AppColors.success : null),
-                        ),
-                        TextSpan(
-                          text: '  (${l10n.waitingCount(r.waitingCount)})',
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-                        ),
-                      ]),
-                      key: Key('home.wait.${r.branch.id}'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
+              Builder(
+                builder: (context) {
+                  final waitLine = <Widget>[
+                    Icon(
+                      fast ? Icons.bolt : Icons.timer_outlined,
+                      size: 18,
+                      color: fast ? context.tones.success : theme.colorScheme.onSurfaceVariant,
                     ),
-                  ),
-                  if (r.distanceKm != null) ...[
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: wait == null ? l10n.closedShort : l10n.estimate(wait),
+                              style: theme.textTheme.titleSmall?.copyWith(color: fast ? context.tones.success : null),
+                            ),
+                            TextSpan(
+                              text: '  (${l10n.waitingCount(r.waitingCount)})',
+                              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                        key: Key('home.wait.${r.branch.id}'),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ];
+                  final actions = <Widget>[
+                    if (r.distanceKm != null) ...[
+                      const SizedBox(width: 8),
+                      Pill(
+                        key: Key('home.distance.${r.branch.id}'),
+                        icon: Icons.near_me_outlined,
+                        label: l10n.distanceKm(formatKm(r.distanceKm!)),
+                      ),
+                    ],
                     const SizedBox(width: 8),
-                    Pill(
-                      key: Key('home.distance.${r.branch.id}'),
-                      icon: Icons.near_me_outlined,
-                      label: l10n.distanceKm(formatKm(r.distanceKm!)),
+                    FilledButton(
+                      key: Key('home.join.${r.branch.id}'),
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 40),
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                      ),
+                      onPressed: () => context.go(Routes.branch(r.branch.id)),
+                      child: Text(l10n.joinQueue, semanticsLabel: l10n.joinQueueAt(r.business.name)),
                     ),
-                  ],
-                  const SizedBox(width: 8),
-                  FilledButton(
-                    key: Key('home.join.${r.branch.id}'),
-                    style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 40), padding: const EdgeInsets.symmetric(horizontal: 16)),
-                    onPressed: () => context.go(Routes.branch(r.branch.id)),
-                    child: Text(l10n.joinQueue),
-                  ),
-                ],
+                  ];
+                  // Large system text: the button gets its own line instead
+                  // of squeezing the wait time off the card.
+                  if (MediaQuery.textScalerOf(context).scale(10) > 14) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(children: waitLine),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          alignment: WrapAlignment.end,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [for (final w in actions) if (w is! SizedBox) w],
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(children: [...waitLine, ...actions]);
+                },
               ),
             ],
           ),
@@ -468,3 +534,38 @@ class _PlaceCard extends StatelessWidget {
 
 /// "0.8" below 10 km, whole kilometres above.
 String formatKm(double km) => km < 10 ? km.toStringAsFixed(1) : km.round().toString();
+
+/// Sort toggle: tinted when off, filled when on, so the state reads without
+/// relying on the small check mark.
+class _SortChip extends StatelessWidget {
+  const _SortChip({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final fg = selected ? scheme.onPrimary : scheme.primary;
+    return FilterChip(
+      avatar: selected ? null : Icon(icon, size: 16, color: fg),
+      label: Text(label),
+      selected: selected,
+      showCheckmark: selected,
+      backgroundColor: context.tones.tealSoft,
+      selectedColor: scheme.primary,
+      checkmarkColor: fg,
+      side: BorderSide.none,
+      labelStyle: TextStyle(color: fg, fontWeight: FontWeight.w700),
+      onSelected: (_) => onSelected(),
+    );
+  }
+}

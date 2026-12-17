@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -64,7 +65,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
     final branch = ref.watch(setupBranchProvider(widget.businessId));
 
     return branch.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const LoadingSkeleton(),
       error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
       data: (br) {
         final report = ref.watch(_reportProvider((branchId: br.id, from: from, to: to)));
@@ -98,7 +99,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       emptySelectionAllowed: true,
                       style: SegmentedButton.styleFrom(
                         selectedBackgroundColor: theme.colorScheme.primary,
-                        selectedForegroundColor: Colors.white,
+                        selectedForegroundColor: Theme.of(context).colorScheme.onPrimary,
                       ),
                       segments: [
                         ButtonSegment(value: ReportRange.today, label: Text(l10n.rangeToday)),
@@ -184,7 +185,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
       icon: Icons.category_outlined,
       table: DataTable(
         key: const Key('reports.byService'),
-        headingRowColor: WidgetStatePropertyAll(AppColors.infoSoft.withValues(alpha: 0.6)),
+        headingRowColor: WidgetStatePropertyAll(context.tones.infoSoft.withValues(alpha: 0.6)),
         columns: [
           DataColumn(label: Text(l10n.colService)),
           DataColumn(label: Text(l10n.colServed), numeric: true),
@@ -214,7 +215,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             icon: Icons.badge_outlined,
             table: DataTable(
               key: const Key('reports.byCounter'),
-              headingRowColor: WidgetStatePropertyAll(AppColors.infoSoft.withValues(alpha: 0.6)),
+              headingRowColor: WidgetStatePropertyAll(context.tones.infoSoft.withValues(alpha: 0.6)),
               columns: [
                 DataColumn(label: Text(l10n.colStaff)),
                 DataColumn(label: Text(l10n.colServed), numeric: true),
@@ -231,7 +232,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                       children: [
                         CircleAvatar(
                           radius: 13,
-                          backgroundColor: AppColors.tealSoft,
+                          backgroundColor: context.tones.tealSoft,
                           child: Text(c.counterName.characters.first,
                               style: TextStyle(fontSize: 12, color: theme.colorScheme.primary)),
                         ),
@@ -290,13 +291,13 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: AppColors.amberSoft,
+            color: context.tones.amberSoft,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.amber.withValues(alpha: 0.5)),
+            border: Border.all(color: context.tones.amber.withValues(alpha: 0.5)),
           ),
           child: Row(
             children: [
-              const CircleAvatar(backgroundColor: AppColors.amber, child: Icon(Icons.lightbulb_outline, color: Colors.black87)),
+              CircleAvatar(backgroundColor: context.tones.amber, child: Icon(Icons.lightbulb_outline, color: Colors.black87)),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
@@ -304,7 +305,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                   children: [
                     Text(l10n.walkOutInsightTitle.toUpperCase(),
                         style: theme.textTheme.labelSmall
-                            ?.copyWith(color: AppColors.amberInk, fontWeight: FontWeight.w800, letterSpacing: 1)),
+                            ?.copyWith(color: context.tones.amberInk, fontWeight: FontWeight.w800, letterSpacing: 1)),
                     Text(
                       l10n.walkOutInsight(
                           (r.avgWaitBeforeLeaving!.inSeconds / 60).round(), formatMinutes(r.walkOutPeakHour! * 60)),
@@ -402,7 +403,7 @@ class _TableCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  CircleAvatar(radius: 16, backgroundColor: AppColors.infoSoft, child: Icon(icon, size: 18, color: AppColors.info)),
+                  CircleAvatar(radius: 16, backgroundColor: context.tones.infoSoft, child: Icon(icon, size: 18, color: context.tones.info)),
                   const SizedBox(width: 10),
                   Text(title, style: theme.textTheme.titleMedium),
                 ],
@@ -541,10 +542,10 @@ class _CustomerReportsCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 16,
-                backgroundColor: AppColors.amberSoft,
-                child: Icon(Icons.report_outlined, size: 18, color: AppColors.amberInk),
+                backgroundColor: context.tones.amberSoft,
+                child: Icon(Icons.report_outlined, size: 18, color: context.tones.amberInk),
               ),
               const SizedBox(width: 10),
               Expanded(child: Text(l10n.customerReportsTitle, style: theme.textTheme.titleMedium)),

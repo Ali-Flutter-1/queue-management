@@ -10,9 +10,12 @@ import 'discovery_providers.dart';
 /// FR-33: bookmark a place. One tap; the list refetches after the server
 /// confirms (no optimistic state to undo).
 class SaveButton extends ConsumerWidget {
-  const SaveButton({super.key, required this.branchId});
+  const SaveButton({super.key, required this.branchId, this.placeName});
 
   final String branchId;
+
+  /// Names the place for screen readers when several cards are on screen.
+  final String? placeName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,7 +23,9 @@ class SaveButton extends ConsumerWidget {
     final saved = ref.watch(savedBranchIdsProvider).contains(branchId);
     return IconButton(
       key: Key('save.$branchId'),
-      tooltip: saved ? l10n.unsavePlace : l10n.savePlace,
+      tooltip: placeName == null
+          ? (saved ? l10n.unsavePlace : l10n.savePlace)
+          : (saved ? l10n.unsavePlaceNamed(placeName!) : l10n.savePlaceNamed(placeName!)),
       isSelected: saved,
       visualDensity: VisualDensity.compact,
       icon: const Icon(Icons.bookmark_border),

@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -53,64 +54,70 @@ class _SavedPlacesScreenState extends ConsumerState<SavedPlacesScreen> {
         title: Text(l10n.savedPlacesTitle),
         actions: const [LanguageToggle(), SizedBox(width: 12)],
       ),
-      body: RefreshIndicator(
-        onRefresh: () => ref.refresh(savedPlacesProvider.future),
-        child: ListView(
-          key: const Key('saved.list'),
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextField(
-              key: const Key('saved.search'),
-              decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l10n.searchSavedHint),
-              onChanged: (v) => setState(() => _query = v),
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                ChoiceChip(
-                  key: const Key('saved.filter.all'),
-                  label: Text('${l10n.filterAll} (${all.length})'),
-                  selected: _type == null,
-                  showCheckmark: false,
-                  labelStyle: TextStyle(color: _type == null ? Colors.white : theme.colorScheme.onSurface),
-                  onSelected: (_) => setState(() => _type = null),
-                ),
-                for (final e in counts.entries)
+      body: ReadableWidth(
+        child: RefreshIndicator(
+          onRefresh: () => ref.refresh(savedPlacesProvider.future),
+          child: ListView(
+            key: const Key('saved.list'),
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextField(
+                key: const Key('saved.search'),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: l10n.searchSavedHint),
+                onChanged: (v) => setState(() => _query = v),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
                   ChoiceChip(
-                    key: Key('saved.filter.${e.key.name}'),
-                    avatar: Icon(
-                      businessIcon(e.key),
-                      size: 16,
-                      color: _type == e.key ? Colors.white : theme.colorScheme.primary,
-                    ),
-                    label: Text('${l10n.businessType(e.key)} (${e.value})'),
-                    selected: _type == e.key,
+                    key: const Key('saved.filter.all'),
+                    label: Text('${l10n.filterAll} (${all.length})'),
+                    selected: _type == null,
                     showCheckmark: false,
-                    labelStyle: TextStyle(color: _type == e.key ? Colors.white : theme.colorScheme.onSurface),
-                    onSelected: (_) => setState(() => _type = e.key),
+                    labelStyle: TextStyle(
+                      color: _type == null ? Theme.of(context).colorScheme.onPrimary : theme.colorScheme.onSurface,
+                    ),
+                    onSelected: (_) => setState(() => _type = null),
                   ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            if (places.isLoading && all.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (places.hasError)
-              Text(failureMessage(l10n, places.error!))
-            else if (shown.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 24),
-                child: Center(child: Text(l10n.noSavedPlaces, key: const Key('saved.empty'))),
-              )
-            else
-              for (final p in shown) _SavedCard(place: p),
-            const SizedBox(height: 16),
-            Text(l10n.savedPlacesHint, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
-          ],
+                  for (final e in counts.entries)
+                    ChoiceChip(
+                      key: Key('saved.filter.${e.key.name}'),
+                      avatar: Icon(
+                        businessIcon(e.key),
+                        size: 16,
+                        color: _type == e.key ? Theme.of(context).colorScheme.onPrimary : theme.colorScheme.primary,
+                      ),
+                      label: Text('${l10n.businessType(e.key)} (${e.value})'),
+                      selected: _type == e.key,
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: _type == e.key ? Theme.of(context).colorScheme.onPrimary : theme.colorScheme.onSurface,
+                      ),
+                      onSelected: (_) => setState(() => _type = e.key),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (places.isLoading && all.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(24),
+                  child: LoadingSkeleton(),
+                )
+              else if (places.hasError)
+                Text(failureMessage(l10n, places.error!))
+              else if (shown.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: Text(l10n.noSavedPlaces, key: const Key('saved.empty'))),
+                )
+              else
+                for (final p in shown) _SavedCard(place: p),
+              const SizedBox(height: 16),
+              Text(l10n.savedPlacesHint, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+            ],
+          ),
         ),
       ),
     );
@@ -168,7 +175,7 @@ class _SavedCard extends ConsumerWidget {
                     ),
                   ),
                 ),
-                SaveButton(branchId: p.branch.id),
+                SaveButton(branchId: p.branch.id, placeName: p.business.name),
               ],
             ),
             Row(
@@ -193,8 +200,8 @@ class _SavedCard extends ConsumerWidget {
                   ? Pill(
                       icon: Icons.pause_circle_outline,
                       label: l10n.onBreak,
-                      background: AppColors.infoSoft,
-                      foreground: AppColors.tealDark,
+                      background: context.tones.infoSoft,
+                      foreground: context.tones.tealDark,
                     )
                   : Pill(
                       dot: true,
@@ -202,8 +209,8 @@ class _SavedCard extends ConsumerWidget {
                         l10n.waitingCount(p.waitingCount),
                         if (open && wait != null) l10n.estimate(wait),
                       ].join(' · '),
-                      background: busy ? AppColors.amberSoft : AppColors.tealSoft,
-                      foreground: busy ? AppColors.amberInk : AppColors.tealDark,
+                      background: busy ? context.tones.amberSoft : context.tones.tealSoft,
+                      foreground: busy ? context.tones.amberInk : context.tones.tealDark,
                     ),
             ),
             const Divider(height: 20),
@@ -216,16 +223,12 @@ class _SavedCard extends ConsumerWidget {
                 spacing: 8,
                 runSpacing: 8,
                 children: [
-                  Text(
-                    statusLine(),
-                    key: Key('saved.status.${p.branch.id}'),
-                    style: theme.textTheme.bodyMedium,
-                  ),
+                  Text(statusLine(), key: Key('saved.status.${p.branch.id}'), style: theme.textTheme.bodyMedium),
                   open
                       ? FilledButton.icon(
                           key: Key('saved.go.${p.branch.id}'),
                           icon: const Icon(Icons.arrow_forward, size: 18),
-                          label: Text(l10n.joinQueue),
+                          label: Text(l10n.joinQueue, semanticsLabel: l10n.joinQueueAt(p.business.name)),
                           onPressed: () => context.go(Routes.branch(p.branch.id)),
                         )
                       : OutlinedButton.icon(

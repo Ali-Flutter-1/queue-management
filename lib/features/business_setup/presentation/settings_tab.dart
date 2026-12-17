@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,7 +47,7 @@ class SettingsTab extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final business = ref.watch(setupBusinessProvider(businessId)).value;
-    if (business == null) return const Center(child: CircularProgressIndicator());
+    if (business == null) return const LoadingSkeleton();
     return _SettingsForm(
       key: ValueKey('${business.slug}/${business.listedInDiscovery}/${branch.hashCode}'),
       business: business,
@@ -217,7 +218,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
                 showSelectedIcon: false,
                 style: SegmentedButton.styleFrom(
                   selectedBackgroundColor: theme.colorScheme.primary,
-                  selectedForegroundColor: Colors.white,
+                  selectedForegroundColor: Theme.of(context).colorScheme.onPrimary,
                 ),
                 segments: [
                   ButtonSegment(
@@ -309,7 +310,7 @@ class _SettingsFormState extends ConsumerState<_SettingsForm> {
               runSpacing: 6,
               children: [
                 Row(mainAxisSize: MainAxisSize.min, children: [
-                  const Icon(Icons.circle, size: 10, color: AppColors.amber),
+                  Icon(Icons.circle, size: 10, color: context.tones.amber),
                   const SizedBox(width: 8),
                   Text(l10n.unsavedChanges, style: theme.textTheme.titleSmall),
                 ]),
@@ -354,7 +355,7 @@ class _Section extends StatelessWidget {
           children: [
             Row(
               children: [
-                CircleAvatar(backgroundColor: AppColors.tealSoft, child: Icon(icon, color: theme.colorScheme.primary)),
+                CircleAvatar(backgroundColor: context.tones.tealSoft, child: Icon(icon, color: theme.colorScheme.primary)),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
@@ -386,7 +387,7 @@ class _SettingTile extends StatelessWidget {
         margin: const EdgeInsets.only(top: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: AppColors.infoSoft.withValues(alpha: 0.45),
+          color: context.tones.infoSoft.withValues(alpha: 0.45),
           borderRadius: BorderRadius.circular(12),
         ),
         child: child,
@@ -435,7 +436,7 @@ class _PublicPageCard extends StatelessWidget {
         const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(10)),
+          decoration: BoxDecoration(color: context.tones.tealSoft, borderRadius: BorderRadius.circular(10)),
           child: Row(
             children: [
               Icon(Icons.link, size: 18, color: theme.colorScheme.primary),
@@ -476,7 +477,7 @@ class _PublicPageCard extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.line),
+                    border: Border.all(color: context.tones.line),
                   ),
                   child: QrImageView(key: const Key('settings.joinQr'), data: url, size: 170),
                 ),
@@ -511,14 +512,14 @@ class _DisplayCard extends ConsumerWidget {
         if (path != null)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(color: AppColors.infoSoft, borderRadius: BorderRadius.circular(10)),
+            decoration: BoxDecoration(color: context.tones.infoSoft, borderRadius: BorderRadius.circular(10)),
             child: Text(AppConfig.absolute(path), maxLines: 1, overflow: TextOverflow.ellipsis),
           ),
         const SizedBox(height: 10),
         FilledButton.icon(
           key: const Key('settings.openDisplay'),
           style: FilledButton.styleFrom(
-            backgroundColor: AppColors.amber,
+            backgroundColor: context.tones.amber,
             foregroundColor: Colors.black87,
             minimumSize: const Size.fromHeight(48),
           ),
@@ -610,7 +611,7 @@ class _MessagesCard extends ConsumerWidget {
                 showSelectedIcon: false,
                 style: SegmentedButton.styleFrom(
                   selectedBackgroundColor: theme.colorScheme.primary,
-                  selectedForegroundColor: Colors.white,
+                  selectedForegroundColor: Theme.of(context).colorScheme.onPrimary,
                 ),
                 segments: [
                   for (final c in NotifyChannel.values)
@@ -659,12 +660,12 @@ class _MessagesCard extends ConsumerWidget {
               margin: const EdgeInsets.only(bottom: 6),
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
-                border: Border.all(color: AppColors.line),
+                border: Border.all(color: context.tones.line),
                 borderRadius: BorderRadius.circular(10),
               ),
               child: Row(
                 children: [
-                  Text(m.tokenLabel, style: theme.textTheme.titleSmall?.copyWith(color: AppColors.tealDark)),
+                  Text(m.tokenLabel, style: theme.textTheme.titleSmall?.copyWith(color: context.tones.tealDark)),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Column(
@@ -689,8 +690,8 @@ class _MessagesCard extends ConsumerWidget {
                   ),
                   Pill(
                     label: l10n.messageChannel(m.channel),
-                    background: m.channel == MessageChannel.push ? null : AppColors.successSoft,
-                    foreground: m.channel == MessageChannel.push ? null : AppColors.success,
+                    background: m.channel == MessageChannel.push ? null : context.tones.successSoft,
+                    foreground: m.channel == MessageChannel.push ? null : context.tones.success,
                   ),
                 ],
               ),

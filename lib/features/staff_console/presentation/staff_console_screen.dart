@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -72,6 +73,9 @@ class _CounterPicker extends ConsumerWidget {
         key: const Key('staff.counter'),
         value: counter.id,
         isDense: true,
+        // Large text stacks the header (bounded width): let long counter
+        // names shorten with an ellipsis instead of overflowing.
+        isExpanded: MediaQuery.textScalerOf(context).scale(10) > 14,
         underline: const SizedBox(),
         items: [
           for (final c in counters)
@@ -80,9 +84,9 @@ class _CounterPicker extends ConsumerWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.circle, size: 9, color: c.status == CounterStatus.open ? AppColors.success : Colors.grey),
+                  Icon(Icons.circle, size: 9, color: c.status == CounterStatus.open ? context.tones.success : Theme.of(context).colorScheme.outline),
                   const SizedBox(width: 6),
-                  Text(c.name),
+                  Flexible(child: Text(c.name, overflow: TextOverflow.ellipsis)),
                 ],
               ),
             ),
@@ -109,17 +113,20 @@ class _CounterStatusControl extends ConsumerWidget {
     final counter = resolveCounter(counters, ref.watch(staffSelectionProvider).counterId);
     if (counter == null) return const SizedBox.shrink();
     Color dot(CounterStatus s) => switch (s) {
-          CounterStatus.open => AppColors.success,
-          CounterStatus.paused => AppColors.amber,
-          CounterStatus.closed => Colors.grey,
+          CounterStatus.open => context.tones.success,
+          CounterStatus.paused => context.tones.amber,
+          CounterStatus.closed => Theme.of(context).colorScheme.outline,
         };
+    final largeText = MediaQuery.textScalerOf(context).scale(10) > 14;
     return SegmentedButton<CounterStatus>(
       key: const Key('staff.counterStatus'),
       showSelectedIcon: false,
       style: SegmentedButton.styleFrom(
         selectedBackgroundColor: Theme.of(context).colorScheme.primary,
-        selectedForegroundColor: Colors.white,
+        selectedForegroundColor: Theme.of(context).colorScheme.onPrimary,
         visualDensity: VisualDensity.compact,
+        // Tight padding so all three labels fit on a phone header line.
+        padding: const EdgeInsets.symmetric(horizontal: 6),
       ),
       segments: [
         for (final s in CounterStatus.values)
@@ -128,8 +135,12 @@ class _CounterStatusControl extends ConsumerWidget {
             label: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(Icons.circle, size: 8, color: counter.status == s ? Colors.white : dot(s)),
-                const SizedBox(width: 6),
+                // The dot repeats the label's meaning; drop it when large
+                // system text needs the room.
+                if (!largeText) ...[
+                  Icon(Icons.circle, size: 8, color: counter.status == s ? Theme.of(context).colorScheme.onPrimary : dot(s)),
+                  const SizedBox(width: 4),
+                ],
                 Flexible(child: Text(l10n.counterStatus(s), maxLines: 1, overflow: TextOverflow.ellipsis)),
               ],
             ),
@@ -189,7 +200,7 @@ class _ConsoleState extends ConsumerState<_Console> {
     final board = ref.watch(staffBoardProvider(branch.id));
 
     if (counters.isLoading && !counters.hasValue || board.isLoading && !board.hasValue) {
-      return const Center(child: CircularProgressIndicator());
+      return const LoadingSkeleton();
     }
     final error = counters.error ?? board.error;
     if (error != null && (!counters.hasValue || !board.hasValue)) {
@@ -363,7 +374,7 @@ class _WorkstationCard extends ConsumerWidget {
         child: Row(
           children: [
             Icon(Icons.circle,
-                size: 12, color: counter.status == CounterStatus.open ? AppColors.success : theme.colorScheme.outline),
+                size: 12, color: counter.status == CounterStatus.open ? context.tones.success : theme.colorScheme.outline),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -421,7 +432,7 @@ class _ServingCard extends StatelessWidget {
           key: Key('staff.action.${a.wire}'),
           style: OutlinedButton.styleFrom(
             foregroundColor: danger ? theme.colorScheme.error : theme.colorScheme.primary,
-            backgroundColor: danger ? theme.colorScheme.errorContainer.withValues(alpha: 0.35) : AppColors.infoSoft,
+            backgroundColor: danger ? theme.colorScheme.errorContainer.withValues(alpha: 0.35) : context.tones.infoSoft,
             side: BorderSide.none,
           ),
           icon: Icon(icon, size: 18),
@@ -479,14 +490,14 @@ class _ServingCard extends StatelessWidget {
                         Pill(
                           dot: true,
                           label: l10n.ticketStatus(t.status),
-                          background: inService ? AppColors.successSoft : AppColors.amberSoft,
-                          foreground: inService ? AppColors.success : AppColors.amberInk,
+                          background: inService ? context.tones.successSoft : context.tones.amberSoft,
+                          foreground: inService ? context.tones.success : context.tones.amberInk,
                         ),
                         const SizedBox(height: 8),
                         Container(
                           padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
                           decoration: BoxDecoration(
-                            color: AppColors.infoSoft.withValues(alpha: 0.6),
+                            color: context.tones.infoSoft.withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Row(
@@ -498,7 +509,7 @@ class _ServingCard extends StatelessWidget {
                               const SizedBox(width: 8),
                               Text(t.tokenLabel,
                                   key: const Key('staff.current.token'),
-                                  style: theme.textTheme.displayMedium?.copyWith(color: AppColors.tealDark)),
+                                  style: theme.textTheme.displayMedium?.copyWith(color: context.tones.tealDark)),
                             ],
                           ),
                         ),
@@ -510,20 +521,21 @@ class _ServingCard extends StatelessWidget {
                 _TimerPanel(ticket: t, noShowMinutes: noShowMinutes),
                 const SizedBox(height: 14),
                 if (inService)
-                  FilledButton.icon(
+                  FilledButton(
                     key: Key(offerCompleteAndNext ? 'staff.action.completeNext' : 'staff.action.complete'),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: Text(offerCompleteAndNext ? l10n.completeAndNext : l10n.ticketAction(TicketAction.complete)),
                     onPressed: busy ? null : (offerCompleteAndNext ? onCompleteAndNext : () => onAction(TicketAction.complete)),
+                    child: ButtonLabel(
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: offerCompleteAndNext ? l10n.completeAndNext : l10n.ticketAction(TicketAction.complete),
+                    ),
                   )
                 else
-                  FilledButton.icon(
+                  FilledButton(
                     key: const Key('staff.action.start'),
                     style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(56)),
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: Text(l10n.startService),
                     onPressed: busy ? null : () => onAction(TicketAction.start),
+                    child: ButtonLabel(icon: const Icon(Icons.play_arrow_rounded), label: l10n.startService),
                   ),
                 const SizedBox(height: 10),
                 Wrap(
@@ -591,14 +603,14 @@ class _TimerPanelState extends ConsumerState<_TimerPanel> {
 
     return Container(
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: AppColors.infoSoft.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(14)),
+      decoration: BoxDecoration(color: context.tones.infoSoft.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(14)),
       child: Row(
         children: [
           Container(
             width: 46,
             height: 46,
             decoration: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(12)),
-            child: const Icon(Icons.timer_outlined, color: Colors.white),
+            child: Icon(Icons.timer_outlined, color: Theme.of(context).colorScheme.onPrimary),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -633,7 +645,7 @@ class _TimerPanelState extends ConsumerState<_TimerPanel> {
                   value: (pct / 100).clamp(0, 1).toDouble(),
                   minHeight: 8,
                   backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                  color: pct > 100 ? AppColors.amber : theme.colorScheme.primary,
+                  color: pct > 100 ? context.tones.amber : theme.colorScheme.primary,
                 ),
               ),
             ),
@@ -665,7 +677,7 @@ class _CallNextCard extends StatelessWidget {
             Row(
               children: [
                 CircleAvatar(
-                  backgroundColor: AppColors.tealSoft,
+                  backgroundColor: context.tones.tealSoft,
                   child: Icon(Icons.campaign_outlined, color: theme.colorScheme.primary),
                 ),
                 const SizedBox(width: 12),
@@ -673,12 +685,11 @@ class _CallNextCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            FilledButton.icon(
+            FilledButton(
               key: const Key('staff.callNext'),
-              icon: const Icon(Icons.campaign_outlined),
-              label: Text(l10n.callNext),
               style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(64), textStyle: theme.textTheme.titleMedium),
               onPressed: busy || !open ? null : onCallNext,
+              child: ButtonLabel(icon: const Icon(Icons.campaign_outlined), label: l10n.callNext),
             ),
             if (auto && open) ...[
               const SizedBox(height: 8),
@@ -780,7 +791,7 @@ class _WaitingList extends ConsumerWidget {
                         key: const Key('staff.waitingCount'),
                         label: l10n.waitingCount(waitingCount),
                         background: theme.colorScheme.primary,
-                        foreground: Colors.white,
+                        foreground: Theme.of(context).colorScheme.onPrimary,
                       ),
                     ],
                   ),
@@ -821,7 +832,7 @@ class _WaitingList extends ConsumerWidget {
             Container(
               width: 56,
               padding: const EdgeInsets.symmetric(vertical: 6),
-              decoration: BoxDecoration(color: AppColors.infoSoft, borderRadius: BorderRadius.circular(10)),
+              decoration: BoxDecoration(color: context.tones.infoSoft, borderRadius: BorderRadius.circular(10)),
               child: Column(
                 children: [
                   Text('NO.', style: theme.textTheme.labelSmall),
@@ -847,15 +858,15 @@ class _WaitingList extends ConsumerWidget {
                             key: Key('webBadge.${t.id}'),
                             icon: Icons.public,
                             label: l10n.webBadge,
-                            background: AppColors.infoSoft,
-                            foreground: AppColors.info,
+                            background: context.tones.infoSoft,
+                            foreground: context.tones.info,
                           ),
                         )
                       else if (t.source == TicketSource.app)
-                        Pill(label: l10n.onlineJoin, background: AppColors.infoSoft, foreground: AppColors.info),
+                        Pill(label: l10n.onlineJoin, background: context.tones.infoSoft, foreground: context.tones.info),
                       if (t.slotTime != null) Pill(label: l10n.bookedAt(l10n.timeOf(t.slotTime!))),
                       if (needsCheckIn(e))
-                        Pill(label: l10n.notCheckedIn, background: AppColors.amberSoft, foreground: AppColors.amberInk),
+                        Pill(label: l10n.notCheckedIn, background: context.tones.amberSoft, foreground: context.tones.amberInk),
                       if (e.preferredCounterName != null && e.counterName == null)
                         Pill(label: l10n.forStaff(e.preferredCounterName!)),
                       if (isHeld(t, now))
@@ -863,8 +874,8 @@ class _WaitingList extends ConsumerWidget {
                           key: Key('board.held.${t.id}'),
                           icon: Icons.more_time,
                           label: l10n.heldUntilPill(l10n.timeOf(t.heldUntil!)),
-                          background: AppColors.infoSoft,
-                          foreground: AppColors.info,
+                          background: context.tones.infoSoft,
+                          foreground: context.tones.info,
                         ),
                       if (triageEnabled) TriageChip(level: t.priority, urgentFlag: t.urgentFlag),
                     ],
@@ -888,13 +899,14 @@ class _WaitingList extends ConsumerWidget {
             if (canCallHere(e))
               IconButton.filledTonal(
                 key: Key('staff.callThis.${t.id}'),
-                tooltip: l10n.callToMyCounter,
+                tooltip: l10n.callTokenToMyCounter(t.tokenLabel),
                 icon: const Icon(Icons.play_arrow_rounded),
                 onPressed: busy ? null : () => onCallHere(e),
               ),
             if (menuable)
               PopupMenuButton<String>(
                 key: Key('staff.entryMenu.${t.id}'),
+                tooltip: l10n.moreActionsForToken(t.tokenLabel),
                 enabled: !busy,
                 itemBuilder: (_) => [
                   if (canCallHere(e)) PopupMenuItem(value: 'call', child: Text(l10n.callToMyCounter)),

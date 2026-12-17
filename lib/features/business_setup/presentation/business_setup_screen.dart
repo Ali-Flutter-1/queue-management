@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -44,7 +45,7 @@ class _SetupBody extends ConsumerWidget {
     final branch = ref.watch(setupBranchProvider(businessId));
     final error = business.error ?? branch.error;
     if (error != null) return Center(child: Text(failureMessage(l10n, error)));
-    if (!business.hasValue || !branch.hasValue) return const Center(child: CircularProgressIndicator());
+    if (!business.hasValue || !branch.hasValue) return const LoadingSkeleton();
     final b = business.value!;
     final br = branch.value!;
     final beds = b.has(BusinessModule.beds);
@@ -73,7 +74,7 @@ class _SetupBody extends ConsumerWidget {
                 Container(
                   width: 44,
                   height: 44,
-                  decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(12)),
+                  decoration: BoxDecoration(color: context.tones.tealSoft, borderRadius: BorderRadius.circular(12)),
                   child: Icon(Icons.storefront_outlined, color: theme.colorScheme.primary),
                 ),
                 const SizedBox(width: 12),
@@ -89,7 +90,7 @@ class _SetupBody extends ConsumerWidget {
                           Pill(
                             dot: true,
                             label: '${b.name} · ${br.name}',
-                            background: AppColors.tealSoft,
+                            background: context.tones.tealSoft,
                             foreground: theme.colorScheme.primary,
                           ),
                         ],
@@ -114,7 +115,7 @@ class _SetupBody extends ConsumerWidget {
               dividerColor: Colors.transparent,
               indicatorSize: TabBarIndicatorSize.tab,
               indicator: BoxDecoration(color: theme.colorScheme.primary, borderRadius: BorderRadius.circular(10)),
-              labelColor: Colors.white,
+              labelColor: theme.colorScheme.onPrimary,
               unselectedLabelColor: theme.colorScheme.onSurface,
               tabs: [for (final t in tabs) t.$1],
             ),

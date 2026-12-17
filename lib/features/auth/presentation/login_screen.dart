@@ -15,7 +15,6 @@ import '../../../core/l10n/generated/app_localizations.dart';
 export '../../../core/domain/phone.dart' show normalizePkPhone, displayPkPhone;
 import 'session_controller.dart';
 
-
 /// Phone + OTP login (FR-1), styled after the Stitch design.
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -130,7 +129,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   child: Pill(
                     label: l10n.liveQueuing,
                     dot: true,
-                    background: AppColors.tealSoft,
+                    background: context.tones.tealSoft,
                     foreground: theme.colorScheme.primary,
                   ),
                 ),
@@ -156,29 +155,34 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     title: l10n.mobileNumberLabel,
                     trailing: Pill(label: l10n.stepOf(1, 2)),
                     children: [
-                      TextField(
-                        key: const Key('login.phone'),
-                        controller: _phone,
-                        enabled: !_codeSent,
-                        keyboardType: TextInputType.phone,
-                        inputFormatters: [
-                          FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
-                        ],
-                        decoration: InputDecoration(
-                          hintText: '300 1234567',
-                          prefixIcon: const Padding(
-                            padding: EdgeInsetsDirectional.only(
-                              start: 14,
-                              end: 8,
+                      Semantics(
+                        label: l10n.mobileNumberLabel,
+                        child: TextField(
+                          key: const Key('login.phone'),
+                          controller: _phone,
+                          enabled: !_codeSent,
+                          keyboardType: TextInputType.phone,
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'[0-9 +]'),
                             ),
-                            child: Text(
-                              '🇵🇰  +92',
-                              style: TextStyle(fontWeight: FontWeight.w600),
+                          ],
+                          decoration: InputDecoration(
+                            hintText: '300 1234567',
+                            prefixIcon: const Padding(
+                              padding: EdgeInsetsDirectional.only(
+                                start: 14,
+                                end: 8,
+                              ),
+                              child: Text(
+                                '🇵🇰  +92',
+                                style: TextStyle(fontWeight: FontWeight.w600),
+                              ),
                             ),
-                          ),
-                          prefixIconConstraints: const BoxConstraints(
-                            minWidth: 0,
-                            minHeight: 0,
+                            prefixIconConstraints: const BoxConstraints(
+                              minWidth: 0,
+                              minHeight: 0,
+                            ),
                           ),
                         ),
                       ),
@@ -193,7 +197,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text(l10n.sendCode),
+                              Flexible(child: Text(l10n.sendCode, overflow: TextOverflow.ellipsis)),
                               const SizedBox(width: 8),
                               const Icon(Icons.arrow_forward, size: 18),
                             ],
@@ -204,16 +208,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           alignment: WrapAlignment.center,
                           crossAxisAlignment: WrapCrossAlignment.center,
                           children: [
-                            Text(l10n.agreeToTerms, style: theme.textTheme.bodySmall),
+                            Text(
+                              l10n.agreeToTerms,
+                              style: theme.textTheme.bodySmall,
+                            ),
                             TextButton(
                               key: const Key('login.terms'),
-                              onPressed: () => context.go(Routes.legal(Routes.terms, from: Routes.login)),
+                              onPressed: () => context.go(
+                                Routes.legal(Routes.terms, from: Routes.login),
+                              ),
                               child: Text(l10n.termsOfService),
                             ),
                             Text('·', style: theme.textTheme.bodySmall),
                             TextButton(
                               key: const Key('login.privacy'),
-                              onPressed: () => context.go(Routes.legal(Routes.privacy, from: Routes.login)),
+                              onPressed: () => context.go(
+                                Routes.legal(
+                                  Routes.privacy,
+                                  from: Routes.login,
+                                ),
+                              ),
                               child: Text(l10n.privacyPolicy),
                             ),
                           ],
@@ -253,6 +267,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         controller: _code,
                         focusNode: _codeFocus,
                         onChanged: () => setState(() {}),
+                        label: l10n.enterCodeTitle,
                       ),
                       if (_error != null) ...[
                         const SizedBox(height: 8),
@@ -318,7 +333,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 Card(
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: AppColors.tealSoft,
+                      backgroundColor: context.tones.tealSoft,
                       child: Icon(
                         Icons.shield_outlined,
                         color: theme.colorScheme.primary,
@@ -362,43 +377,49 @@ class _StepCard extends StatelessWidget {
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                if (icon != null) ...[
-                  Icon(icon, size: 20),
-                  const SizedBox(width: 8),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (eyebrow != null)
-                        Text(
-                          eyebrow!.toUpperCase(),
-                          style: theme.textTheme.labelMedium?.copyWith(
-                            color: theme.colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 1,
+        // Keep the title, hints and links as their own nodes so they are not
+        // read as part of the text field's name.
+        child: Semantics(
+          container: true,
+          explicitChildNodes: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  if (icon != null) ...[
+                    Icon(icon, size: 20),
+                    const SizedBox(width: 8),
+                  ],
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (eyebrow != null)
+                          Text(
+                            eyebrow!.toUpperCase(),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: theme.colorScheme.primary,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 1,
+                            ),
                           ),
+                        Text(
+                          title,
+                          style: eyebrow != null
+                              ? theme.textTheme.titleLarge
+                              : theme.textTheme.titleSmall,
                         ),
-                      Text(
-                        title,
-                        style: eyebrow != null
-                            ? theme.textTheme.titleLarge
-                            : theme.textTheme.titleSmall,
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                ?trailing,
-              ],
-            ),
-            const SizedBox(height: 12),
-            ...children,
-          ],
+                  if (trailing != null) Flexible(child: trailing!),
+                ],
+              ),
+              const SizedBox(height: 12),
+              ...children,
+            ],
+          ),
         ),
       ),
     );
@@ -411,11 +432,15 @@ class _OtpBoxes extends StatelessWidget {
     required this.controller,
     required this.focusNode,
     required this.onChanged,
+    required this.label,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
   final VoidCallback onChanged;
+
+  /// Read by screen readers; the boxes are decoration.
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -426,40 +451,45 @@ class _OtpBoxes extends StatelessWidget {
       child: Stack(
         alignment: Alignment.center,
         children: [
-          Row(
-            children: [
-              for (var i = 0; i < 6; i++)
-                Expanded(
-                  child: Container(
-                    height: 54,
-                    margin: const EdgeInsets.symmetric(horizontal: 4),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: scheme.surfaceContainerHighest.withValues(
-                        alpha: 0.5,
+          ExcludeSemantics(
+            child: Row(
+              children: [
+                for (var i = 0; i < 6; i++)
+                  Expanded(
+                    child: Container(
+                      height: 54,
+                      margin: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: scheme.surfaceContainerHighest.withValues(
+                          alpha: 0.5,
+                        ),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: i == text.length && focusNode.hasFocus
+                              ? scheme.primary
+                              : context.tones.line,
+                          width: i == text.length && focusNode.hasFocus ? 2 : 1,
+                        ),
                       ),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: i == text.length && focusNode.hasFocus
-                            ? scheme.primary
-                            : AppColors.line,
-                        width: i == text.length && focusNode.hasFocus ? 2 : 1,
-                      ),
-                    ),
-                    child: Text(
-                      i < text.length ? text[i] : '',
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                      child: Text(
+                        i < text.length ? text[i] : '',
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
           Positioned.fill(
             child: Opacity(
               opacity: 0,
+              // Opacity 0 drops semantics by default; screen readers still
+              // need the real field.
+              alwaysIncludeSemantics: true,
               child: TextField(
                 key: const Key('login.code'),
                 controller: controller,
@@ -470,7 +500,8 @@ class _OtpBoxes extends StatelessWidget {
                 inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                 showCursor: false,
                 onChanged: (_) => onChanged(),
-                decoration: const InputDecoration(
+                decoration: InputDecoration(
+                  labelText: label,
                   counterText: '',
                   border: InputBorder.none,
                   filled: false,

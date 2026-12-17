@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,7 +110,7 @@ class _GuestTicketScreenState extends ConsumerState<GuestTicketScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l10n.ticketTitle), actions: const [LanguageToggle(), SizedBox(width: 8)]),
       body: position.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingSkeleton(),
         error: (e, _) => Center(
           child: Text(e is AppFailure && e.code == AppErrorCode.forbidden
               ? l10n.ticketLinkInvalid
@@ -181,7 +182,7 @@ class _GuestBody extends StatelessWidget {
           children: [
             Container(
               padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
-              decoration: BoxDecoration(color: AppColors.infoSoft, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: context.tones.infoSoft, borderRadius: BorderRadius.circular(12)),
               child: Row(
                 children: [
                   const Icon(Icons.bookmark_border, size: 18),
@@ -206,7 +207,7 @@ class _GuestBody extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Container(height: 5, color: called ? AppColors.amber : theme.colorScheme.primary),
+                  Container(height: 5, color: called ? context.tones.amber : theme.colorScheme.primary),
                   Padding(
                     padding: const EdgeInsets.all(16),
                     child: Column(
@@ -222,22 +223,22 @@ class _GuestBody extends StatelessWidget {
                         Container(
                           padding: const EdgeInsets.symmetric(vertical: 18),
                           decoration: BoxDecoration(
-                            color: called ? AppColors.amberSoft : AppColors.infoSoft.withValues(alpha: 0.6),
+                            color: called ? context.tones.amberSoft : context.tones.infoSoft.withValues(alpha: 0.6),
                             borderRadius: BorderRadius.circular(14),
                           ),
                           child: Column(
                             children: [
                               Text(l10n.yourTokenNumber.toUpperCase(), style: theme.textTheme.labelMedium),
                               Text(t.tokenLabel,
-                                  style: theme.textTheme.displayMedium?.copyWith(color: AppColors.tealDark)),
+                                  style: theme.textTheme.displayMedium?.copyWith(color: context.tones.tealDark)),
                               const SizedBox(height: 6),
                               Pill(
                                 dot: true,
                                 label: t.status == TicketStatus.waiting
                                     ? l10n.peopleAhead(position.peopleAhead)
                                     : l10n.ticketStatus(t.status),
-                                background: AppColors.amberSoft,
-                                foreground: AppColors.amberInk,
+                                background: context.tones.amberSoft,
+                                foreground: context.tones.amberInk,
                               ),
                               if (called && position.counterName != null) ...[
                                 const SizedBox(height: 8),
@@ -274,7 +275,7 @@ class _GuestBody extends StatelessWidget {
             Card(child: Padding(padding: const EdgeInsets.all(16), child: TicketSteps(current: step))),
             if (position.requiresCheckIn)
               Card(
-                color: AppColors.amberSoft,
+                color: context.tones.amberSoft,
                 child: Padding(
                   padding: const EdgeInsets.all(16),
                   child: Column(

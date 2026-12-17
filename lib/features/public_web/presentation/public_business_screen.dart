@@ -1,8 +1,12 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../app/theme.dart';
+import '../../discovery/presentation/discovery_screen.dart' show businessIcon;
+import '../../discovery/presentation/hours_label.dart';
 import '../../../app/language_button.dart';
 import '../../../app/routes.dart';
 import '../../../core/domain/entities.dart';
@@ -41,15 +45,16 @@ class PublicBusinessScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(page.value?.business.name ?? ''),
+        title: const AppLogo(),
         actions: [
           const LanguageButton(),
           if (!signedIn)
             TextButton(onPressed: () => context.go(Routes.login), child: Text(l10n.loginTitle)),
+          const SizedBox(width: 8),
         ],
       ),
       body: page.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingSkeleton(),
         error: (e, _) => Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -59,63 +64,62 @@ class PublicBusinessScreen extends ConsumerWidget {
             ),
           ),
         ),
-        data: (d) => Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                Text(d.business.name, style: Theme.of(context).textTheme.headlineSmall),
-                Text('${l10n.businessType(d.business.type)} · ${d.branch.name}'),
-                Text(d.branch.address, style: Theme.of(context).textTheme.bodySmall),
-                const SizedBox(height: 8),
-                Text(
-                  d.isOpenNow
-                      ? (d.today.open == null
-                          ? ''
-                          : l10n.openToday(formatMinutes(d.today.open!.start), formatMinutes(d.today.open!.end)))
-                      : l10n.closedNow,
-                  key: const Key('public.hours'),
-                ),
-                if (d.isHealthcare) ...[
-                  const SizedBox(height: 8),
-                  Text(l10n.notEmergencyNotice, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+        data: (d) => ReadableWidth(
+          maxWidth: 560,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+            children: [
+              _Hero(details: d),
+              const SizedBox(height: 14),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.location_on_outlined, color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(d.branch.address, style: Theme.of(context).textTheme.titleSmall)),
                 ],
-                const SizedBox(height: 16),
-                for (final s in d.services)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(12),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(s.service.name, style: Theme.of(context).textTheme.titleMedium),
-                          Text(s.openCounters == 0
-                              ? l10n.noCounterOpen
-                              : '${l10n.waitingCount(s.waitingCount)} · ${l10n.estimate(s.estimate)}'),
-                          const SizedBox(height: 8),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              FilledButton(
-                                key: Key('public.join.${s.service.id}'),
-                                onPressed: d.isOpenNow ? () => _join(context, ref, d, s, signedIn) : null,
-                                child: Text(l10n.joinQueue),
-                              ),
-                              if (s.service.allowsAppointments && d.business.has(BusinessModule.appointments))
-                                OutlinedButton(
-                                  onPressed: () => context.go(
-                                      signedIn ? Routes.book(d.branch.id, s.service.id) : Routes.login),
-                                  child: Text(signedIn ? l10n.bookAppointment : l10n.signInToBook),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
+              ),
+              if (d.isHealthcare) ...[
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(12),
                   ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.local_hospital_outlined, color: Theme.of(context).colorScheme.onErrorContainer),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          l10n.notEmergencyNotice,
+                          style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ],
-            ),
+              const SizedBox(height: 18),
+              Text(l10n.chooseServiceTitle, style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              for (final s in d.services)
+                _PublicServiceCard(
+                  details: d,
+                  info: s,
+                  signedIn: signedIn,
+                  onJoin: d.isOpenNow ? () => _join(context, ref, d, s, signedIn) : null,
+                ),
+              const SizedBox(height: 12),
+              Text(
+                l10n.guestJoinIntro,
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -233,7 +237,7 @@ class _GuestJoinDialogState extends ConsumerState<_GuestJoinDialog> {
             child: ListTile(
               leading: CircleAvatar(
                   backgroundColor: theme.colorScheme.primary,
-                  child: const Icon(Icons.content_cut, color: Colors.white, size: 18)),
+                  child: Icon(Icons.content_cut, color: theme.colorScheme.onPrimary, size: 18)),
               title: Text(widget.serviceName),
               subtitle: Text([
                 if (widget.price != null) l10n.priceLabel(widget.price.toString()),
@@ -274,6 +278,154 @@ class _GuestJoinDialogState extends ConsumerState<_GuestJoinDialog> {
           const SizedBox(height: 6),
           Text(l10n.noPasswordNote, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
         ],
+      ),
+    );
+  }
+}
+
+/// Brand banner with today's hours, matching the in-app branch page.
+class _Hero extends StatelessWidget {
+  const _Hero({required this.details});
+
+  final BranchDetails details;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final d = details;
+    final hours = todayHoursLabel(l10n, d);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          colors: [AppColors.teal, AppColors.tealDark],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+      ),
+      child: Stack(
+        children: [
+          PositionedDirectional(
+            end: -16,
+            top: -12,
+            child: Icon(businessIcon(d.business.type), size: 120, color: Colors.white.withValues(alpha: 0.12)),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                d.business.name,
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${l10n.businessType(d.business.type)} · ${d.branch.name}',
+                style: TextStyle(color: Colors.white.withValues(alpha: 0.85)),
+              ),
+              const SizedBox(height: 18),
+              Pill(
+                key: const Key('public.hours'),
+                dot: true,
+                label: d.isOpenNow ? hours : '${l10n.closedNow} · $hours',
+                background: Colors.black.withValues(alpha: 0.35),
+                foreground: d.isOpenNow ? AppColors.heroOpen : Colors.white,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PublicServiceCard extends StatelessWidget {
+  const _PublicServiceCard({required this.details, required this.info, required this.signedIn, required this.onJoin});
+
+  final BranchDetails details;
+  final ServiceQueueInfo info;
+  final bool signedIn;
+  final VoidCallback? onJoin;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final s = info.service;
+    final d = details;
+    final bookable = s.allowsAppointments && d.business.has(BusinessModule.appointments);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(color: context.tones.tealSoft, borderRadius: BorderRadius.circular(12)),
+                  child: Icon(businessIcon(d.business.type), color: theme.colorScheme.primary),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s.name, style: theme.textTheme.titleMedium),
+                      Text(
+                        info.openCounters == 0 ? l10n.noCounterOpen : l10n.waitingCount(info.waitingCount),
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+                      ),
+                    ],
+                  ),
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    if (s.price != null)
+                      Text(
+                        l10n.priceLabel(s.price.toString()),
+                        style: theme.textTheme.titleMedium?.copyWith(color: context.tones.tealDark),
+                      ),
+                    if (info.openCounters > 0) ...[
+                      const SizedBox(height: 4),
+                      Pill(
+                        icon: Icons.schedule,
+                        label: l10n.estimate(info.estimate),
+                        background: context.tones.amberSoft,
+                        foreground: context.tones.amberInk,
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                if (bookable) ...[
+                  OutlinedButton(
+                    onPressed: () => context.go(signedIn ? Routes.book(d.branch.id, s.id) : Routes.login),
+                    child: Text(signedIn ? l10n.bookAppointment : l10n.signInToBook),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                Expanded(
+                  child: FilledButton(
+                    key: Key('public.join.${s.id}'),
+                    onPressed: onJoin,
+                    child: Text(l10n.joinQueue, semanticsLabel: l10n.joinQueueAt('${s.name}, ${d.business.name}')),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

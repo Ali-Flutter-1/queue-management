@@ -1223,5 +1223,21 @@
     }
   },
   "agreeToTerms": "By continuing you agree to the",
-  "errorRateLimited": "Too many tries. Please wait a few minutes and try again."
+  "errorRateLimited": "Too many tries. Please wait a few minutes and try again.",
+  "savePlaceNamed": "Save {name}",
+  "@savePlaceNamed": {"description": "Screen-reader name of the bookmark button on a place card.", "placeholders": {"name": {"type": "String"}}},
+  "unsavePlaceNamed": "Remove {name} from saved places",
+  "@unsavePlaceNamed": {"placeholders": {"name": {"type": "String"}}},
+  "joinQueueAt": "Join the queue at {name}",
+  "@joinQueueAt": {"description": "Screen-reader name of a Join queue button on a place card.", "placeholders": {"name": {"type": "String"}}},
+  "bookAgainAt": "Book again at {name}",
+  "@bookAgainAt": {"placeholders": {"name": {"type": "String"}}},
+  "callTokenToMyCounter": "Call token {token} to my counter",
+  "@callTokenToMyCounter": {"placeholders": {"token": {"type": "String"}}},
+  "moreActionsForToken": "More actions for token {token}",
+  "@moreActionsForToken": {"placeholders": {"token": {"type": "String"}}},
+  "openAllDay": "Open 24 hours",
+  "@openAllDay": {"description": "Today's hours when the branch never closes."},
+  "loading": "Loading…",
+  "@loading": {"description": "Screen-reader text while a screen's data loads."}
 }

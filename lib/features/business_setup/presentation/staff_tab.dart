@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -42,7 +43,7 @@ class StaffTab extends ConsumerWidget {
         },
       ),
       body: staff.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: () => const LoadingSkeleton(),
         error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
         data: (list) => ListView(
           padding: const EdgeInsets.only(bottom: 96),
@@ -54,10 +55,10 @@ class StaffTab extends ConsumerWidget {
                 muted: m.isPending,
                 title: m.name ?? m.phone,
                 pills: [
-                  Pill(label: l10n.staffRole(m.role), background: AppColors.tealSoft, foreground: AppColors.tealDark),
+                  Pill(label: l10n.staffRole(m.role), background: context.tones.tealSoft, foreground: context.tones.tealDark),
                   if (m.canManageBeds) Pill(icon: Icons.bed_outlined, label: l10n.canManageBedsLabel),
                   if (m.isPending)
-                    Pill(label: l10n.invitePending, background: AppColors.amberSoft, foreground: AppColors.amberInk),
+                    Pill(label: l10n.invitePending, background: context.tones.amberSoft, foreground: context.tones.amberInk),
                 ],
                 detail: m.name != null ? m.phone : null,
                 trailing: IconButton(

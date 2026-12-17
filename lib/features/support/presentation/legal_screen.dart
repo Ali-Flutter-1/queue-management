@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,7 +47,7 @@ class LegalScreen extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 720),
           child: text.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => const LoadingSkeleton(),
             error: (_, _) => Center(child: Text(l10n.errorGeneric)),
             data: (md) => ListView(
               key: Key('legal.${doc.name}'),
@@ -57,13 +58,13 @@ class LegalScreen extends ConsumerWidget {
                     key: const Key('legal.draft'),
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(color: AppColors.amberSoft, borderRadius: BorderRadius.circular(12)),
+                    decoration: BoxDecoration(color: context.tones.amberSoft, borderRadius: BorderRadius.circular(12)),
                     child: Row(
                       children: [
-                        const Icon(Icons.edit_note, color: AppColors.amberInk),
+                        Icon(Icons.edit_note, color: context.tones.amberInk),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(l10n.legalDraftNotice, style: const TextStyle(color: AppColors.amberInk)),
+                          child: Text(l10n.legalDraftNotice, style: TextStyle(color: context.tones.amberInk)),
                         ),
                       ],
                     ),

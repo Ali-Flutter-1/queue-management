@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +38,7 @@ class StaffShell extends ConsumerWidget {
     final selection = ref.watch(staffSelectionProvider);
 
     return branches.when(
-      loading: () => const Scaffold(body: Center(child: CircularProgressIndicator())),
+      loading: () => const Scaffold(body: LoadingSkeleton()),
       error: (e, _) => Scaffold(body: Center(child: Text(failureMessage(l10n, e)))),
       data: (list) {
         if (list.isEmpty) {
@@ -61,7 +62,7 @@ class StaffShell extends ConsumerWidget {
                 if (current.business.status != BusinessStatus.approved)
                   MaterialBanner(
                     key: const Key('staff.pendingBanner'),
-                    backgroundColor: AppColors.amberSoft,
+                    backgroundColor: context.tones.amberSoft,
                     content: Text(
                       current.business.status == BusinessStatus.pending
                           ? l10n.businessPendingNotice
@@ -101,7 +102,10 @@ class _Header extends ConsumerWidget {
           key: key,
           style: TextButton.styleFrom(
             backgroundColor: active ? theme.colorScheme.primary : Colors.transparent,
-            foregroundColor: active ? Colors.white : theme.colorScheme.onSurface,
+            foregroundColor: active ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface,
+            // The current tab is disabled (no-op); keep it readable.
+            disabledBackgroundColor: theme.colorScheme.primary,
+            disabledForegroundColor: theme.colorScheme.onPrimary,
             padding: EdgeInsets.symmetric(horizontal: MediaQuery.sizeOf(context).width < 600 ? 10 : 14, vertical: 12),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
           ),
@@ -212,13 +216,32 @@ class _Header extends ConsumerWidget {
             ),
             if (extras.isNotEmpty) ...[
               const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
-                    for (final e in extras) Padding(padding: const EdgeInsetsDirectional.only(end: 8), child: e),
-                  ],
-                ),
+              // One line, no sideways scroll: the last control (the counter
+              // status) takes the remaining width so every status stays one
+              // tap away instead of being scrolled off screen. With large
+              // system text the controls stack instead.
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: MediaQuery.textScalerOf(context).scale(10) > 14
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = 0; i < extras.length; i++) ...[
+                            if (i > 0) const SizedBox(height: 8),
+                            i == extras.length - 1
+                                ? extras[i]
+                                : Align(alignment: AlignmentDirectional.centerStart, child: extras[i]),
+                          ],
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          for (var i = 0; i < extras.length; i++) ...[
+                            if (i > 0) const SizedBox(width: 8),
+                            i == extras.length - 1 ? Expanded(child: extras[i]) : extras[i],
+                          ],
+                        ],
+                      ),
               ),
             ],
           ],
@@ -250,8 +273,8 @@ class _Header extends ConsumerWidget {
                   Text(
                     l10n.businessTag.toUpperCase(),
                     style: TextStyle(
-                      fontSize: 10,
-                      letterSpacing: 1,
+                      fontSize: 11,
+                      letterSpacing: 0.8,
                       fontWeight: FontWeight.w700,
                       color: theme.colorScheme.primary,
                     ),
@@ -295,7 +318,7 @@ class _BoxedSelect extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: tinted ? AppColors.infoSoft : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
+        color: tinted ? context.tones.infoSoft : theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.5),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(

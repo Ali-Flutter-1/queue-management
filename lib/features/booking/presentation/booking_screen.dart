@@ -1,3 +1,4 @@
+import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -140,7 +141,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
                     Container(
                       width: 48,
                       height: 48,
-                      decoration: BoxDecoration(color: AppColors.tealSoft, borderRadius: BorderRadius.circular(12)),
+                      decoration: BoxDecoration(color: context.tones.tealSoft, borderRadius: BorderRadius.circular(12)),
                       child: Icon(businessIcon(details!.business.type), color: theme.colorScheme.primary),
                     ),
                     const SizedBox(width: 12),
@@ -207,7 +208,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           ]),
           const SizedBox(height: 8),
           ...slots.when(
-            loading: () => [const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))],
+            loading: () => [const Padding(padding: EdgeInsets.all(32), child: LoadingSkeleton())],
             error: (e, _) => [Padding(padding: const EdgeInsets.all(24), child: Text(failureMessage(l10n, e)))],
             data: (list) {
               if (!list.any((s) => s.isFree)) {
@@ -257,7 +258,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
             Container(
               key: const Key('booking.summary'),
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: AppColors.infoSoft, borderRadius: BorderRadius.circular(14)),
+              decoration: BoxDecoration(color: context.tones.infoSoft, borderRadius: BorderRadius.circular(14)),
               child: Column(
                 children: [
                   _SummaryRow(l10n.dateAndTime, '${l10n.dayLabel(_selected!, _now)}, ${l10n.timeOf(_selected!)}'),
@@ -295,12 +296,12 @@ class _DayCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    final fg = selected ? Colors.white : theme.colorScheme.onSurface;
+    final fg = selected ? theme.colorScheme.onPrimary : theme.colorScheme.onSurface;
     return Material(
       color: selected ? theme.colorScheme.primary : theme.colorScheme.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(14),
-        side: BorderSide(color: selected ? theme.colorScheme.primary : AppColors.line),
+        side: BorderSide(color: selected ? theme.colorScheme.primary : context.tones.line),
       ),
       child: InkWell(
         key: Key('booking.day.${day.day}'),
@@ -343,15 +344,15 @@ class _SlotTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final fg = selected
-        ? Colors.white
+        ? theme.colorScheme.onPrimary
         : free
             ? theme.colorScheme.onSurface
             : theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6);
     return Material(
-      color: selected ? theme.colorScheme.primary : (free ? theme.colorScheme.surface : AppColors.infoSoft),
+      color: selected ? theme.colorScheme.primary : (free ? theme.colorScheme.surface : context.tones.infoSoft),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: selected ? theme.colorScheme.primary : AppColors.line),
+        side: BorderSide(color: selected ? theme.colorScheme.primary : context.tones.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
