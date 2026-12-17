@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +9,6 @@ import '../../../app/sign_out_button.dart';
 import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/domain/notifications.dart';
-import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/utils/run_action.dart';
@@ -196,7 +196,7 @@ class _OverviewView extends ConsumerWidget {
 
     return overview.when(
       loading: () => const LoadingSkeleton(),
-      error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+      error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(_overviewProvider)),
       data: (o) {
         final messages = o.messagesToday.values.fold(0, (a, b) => a + b);
         final tiles = [
@@ -523,7 +523,7 @@ class _BusinessesView extends ConsumerWidget {
     final listings = ref.watch(_listingsProvider);
     return listings.when(
       loading: () => const LoadingSkeleton(),
-      error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+      error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(_listingsProvider)),
       data: (all) {
         final pending = all.where((l) => l.business.status == BusinessStatus.pending).toList();
         final others = all.where((l) => l.business.status != BusinessStatus.pending).toList();

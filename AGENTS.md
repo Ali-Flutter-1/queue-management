@@ -17,7 +17,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
   - Slice 2: register business (pending) → platform admin approves; business setup (services, counters, hours/breaks/holidays, staff invites); joins refused when closed.
   - Phase 2 slice A: QR check-in, auto no-show, waiting-room display (`/display/<branchId>?t=<token>`, open from Business setup → Settings), language switcher.
   - Phase 2 slice B: appointments — Book button on bookable services, day/time picker, reschedule & cancel from the ticket screen.
-  - Phase 2 slice C: reports (staff console → chart icon, admins only).
+  - Phase 2 slice C: reports (staff console → chart icon, admins only), with CSV / PDF export (ADR-047).
   - Phase 3 slice A: triage (console menu + chips, patient urgent flag), bed board (staff console → bed icon), Setup → Wards, staff "Can manage beds".
   - Phase 3 slice B: bed waitlist per ward (auto-holds freed beds), manual holds, bed occupancy in reports.
   - Pilot readiness slice 1: public page `/b/<slug>` and no-install guest ticket `/t/<id>?k=<secret>` (both signed out), join QR + link name + "Show in search" in Setup → Settings. Demo links: `/b/fade-barbers`, `/b/city-clinic`, `/b/green-valley-hospital`.
@@ -56,7 +56,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 2. **Record new decisions.** If you choose a library, pattern or rule that others must follow, add an ADR (short is fine).
 3. **Update ROADMAP.md** when you start or finish a task.
 4. **Keep UI backend-agnostic**: UI and controllers depend only on repository interfaces in `domain/`. Backend-specific code (FakeBackend, Serverpod client) lives only in `data/`.
-19. **Rules live in `packages/queue_domain`** (pure Dart, no Flutter). Add new rules there, not in the app or the server. Server rules: lock the branch row for queue changes, `once()` for idempotency, `saveTransition()` for audit rows, `requireStaffAt()` for tenant checks, `serverClock()` for time (ADR-042).
+19. **Rules live in `packages/queue_domain`** (pure Dart, no Flutter). Add new rules there, not in the app or the server. Server rules: lock the branch row for queue changes, `once()` for idempotency, `saveTransition()` for audit rows, `requireStaffAt()` for tenant checks, `serverClock()` for time (ADR-042). Rules that span branches (per business / per customer) also take `lockBusiness()`; DB guard indexes live in `db_guards.dart` (ADR-048).
 5. **The server is the single source of truth for queue order, token numbers and bed status.** The app never computes who is next or assigns token numbers locally.
 6. **Every query is scoped to a tenant** (`business_id`). No endpoint, RPC or table policy may return another business's data.
 7. **Concurrency-critical operations are atomic on the server**: create ticket + token number, call next, assign bed. See FLOW.md section 5.
@@ -74,6 +74,8 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 17. **Keep the staff side one-tap.** Staff are the daily users and the queue's accuracy depends on them (STRATEGY.md §2). Every common action must be one tap from the console.
 18. **Never require the customer app.** Anything a customer can do in the app should also work from a web link (FR-25, ADR-031).
 
+20. **Offline (ADR-046)**: error states use `ErrorRetryView` with `onRetry: () => ref.invalidate(...)`, not bare text; user actions go through `runAction` (or catch and show `failureMessage`); never let a repository call's error escape a callback.
+
 ### Must not
 - Show customer names on public screens (waiting-room display) or to other customers. Token numbers only.
 - Store diagnoses or medical details. Hospital data is limited to triage level, ward, bed and timestamps.
@@ -84,7 +86,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 ## Tech (decided parts)
 
 - Flutter (SDK ^3.10), one codebase: customer app, staff/owner app (role-based), admin web, waiting-room display.
-- Other packages: `uuid`, `intl`, `geolocator` ("Nearest" sort only, ADR-038; use `locationServiceProvider`, override it in tests), `mobile_scanner` (QR scan; camera permission set for iOS/macOS, Android via plugin), `qr_flutter`, `shared_preferences` (device settings: language).
+- Other packages: `uuid`, `intl`, `geolocator` ("Nearest" sort only, ADR-038; use `locationServiceProvider`, override it in tests), `mobile_scanner` (QR scan; camera permission set for iOS/macOS, Android via plugin), `qr_flutter`, `shared_preferences` (device settings: language), `pdf` + `share_plus` + `web` (report export, ADR-047; save files via `fileSharerProvider`).
 - State: **Riverpod**. Routing: **go_router**. Architecture: feature-first clean architecture (`data / domain / presentation`).
 - Backend: **Serverpod 3.4** (ADR-042) on **PostgreSQL** (ADR-003). Sign-in: phone OTP → Serverpod JWT.
 - Push: **Firebase Cloud Messaging**.

@@ -510,6 +510,7 @@ class QueueService {
 
   /// FR-12 (one active ticket per business) and FLOW §7 (repeat no-shows).
   Future<void> _checkCustomerLimits(BranchCtx ctx, int customerId) async {
+    await lockBusiness(ctx.s, ctx.tx, ctx.business.id!);
     final mine = await Ticket.db.find(
       ctx.s,
       where: (t) => t.customerId.equals(customerId) & t.businessId.equals(ctx.business.id!),
@@ -521,6 +522,7 @@ class QueueService {
   }
 
   Future<void> _checkPhoneLimits(BranchCtx ctx, String phone) async {
+    await lockBusiness(ctx.s, ctx.tx, ctx.business.id!);
     final mine = await Ticket.db.find(
       ctx.s,
       where: (t) => t.walkInPhone.equals(phone) & t.businessId.equals(ctx.business.id!),

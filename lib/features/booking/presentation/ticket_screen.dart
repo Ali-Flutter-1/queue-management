@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'dart:async';
 
@@ -147,7 +148,7 @@ class _TicketScreenState extends ConsumerState<TicketScreen> {
       body: ReadableWidth(
         child: position.when(
           loading: () => const LoadingSkeleton(),
-          error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+          error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(ticketPositionProvider(widget.ticketId))),
           data: (p) => TicketBody(
             position: p,
             cancelling: _cancelling,

@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,7 @@ import '../../business_setup/presentation/business_setup_providers.dart';
 import '../../staff_console/presentation/staff_shell.dart';
 import '../data/reports_providers.dart';
 import 'report_charts.dart';
+import 'report_export_button.dart';
 
 enum ReportRange { today, last7, last30, custom }
 
@@ -66,7 +68,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
 
     return branch.when(
       loading: () => const LoadingSkeleton(),
-      error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+      error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(setupBranchProvider(widget.businessId))),
       data: (br) {
         final report = ref.watch(_reportProvider((branchId: br.id, from: from, to: to)));
         return ListView(
@@ -132,6 +134,11 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
                         }
                       },
                     ),
+                    ReportExportButton(
+                      report: report.value,
+                      businessName: ref.watch(setupBusinessProvider(widget.businessId)).value?.name ?? '',
+                      branchName: br.name,
+                    ),
                   ],
                 ),
               ],
@@ -139,7 +146,7 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
             const SizedBox(height: 16),
             ...report.when(
               loading: () => [const Center(child: Padding(padding: EdgeInsets.all(32), child: CircularProgressIndicator()))],
-              error: (e, _) => [Text(failureMessage(l10n, e))],
+              error: (e, _) => [ErrorRetryView(error: e, onRetry: () => ref.invalidate(_reportProvider((branchId: br.id, from: from, to: to))))],
               data: (r) => _content(context, r, now),
             ),
             if (report.hasValue)

@@ -1,10 +1,10 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/domain/bed_status.dart';
-import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/realtime/live_query.dart';
@@ -77,7 +77,7 @@ class _BoardState extends ConsumerState<_Board> {
 
     return board.when(
       loading: () => const LoadingSkeleton(),
-      error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+      error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(bedBoardProvider(branchId))),
       data: (wards) {
         final all = [for (final w in wards) ...w.beds];
         int count(BedStatus s) => all.where((b) => b.bed.status == s).length;

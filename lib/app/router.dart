@@ -24,6 +24,7 @@ import '../features/public_web/presentation/public_business_screen.dart';
 import '../features/reports/presentation/reports_screen.dart';
 import '../features/staff_console/presentation/staff_console_screen.dart';
 import 'routes.dart';
+import 'startup_screen.dart';
 
 export 'routes.dart';
 
@@ -46,6 +47,9 @@ String? redirectFor({required AsyncValue<Session?> session, required String loca
     return null;
   }
   if (session.isLoading && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
+  // Couldn't load the session (e.g. offline at launch): stay on the start
+  // screen with Try again rather than signing the user out (ADR-046).
+  if (session.hasError && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
   final s = session.value;
   if (s == null) return location == Routes.login ? null : Routes.login;
   if (location == Routes.splash || location == Routes.login) return homeFor(s);
@@ -72,7 +76,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: Routes.splash,
-        builder: (_, _) => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        builder: (_, _) => const StartupScreen(),
       ),
       GoRoute(path: Routes.login, builder: (_, _) => const LoginScreen()),
       GoRoute(

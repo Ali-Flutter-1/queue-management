@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -13,7 +14,6 @@ import '../../discovery/presentation/discovery_screen.dart' show TicketSteps;
 import '../../../app/routes.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/errors/app_failure.dart';
-import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/realtime/realtime_providers.dart';
 import '../../../core/utils/run_action.dart';
@@ -111,11 +111,12 @@ class _GuestTicketScreenState extends ConsumerState<GuestTicketScreen> {
       appBar: AppBar(title: Text(l10n.ticketTitle), actions: const [LanguageToggle(), SizedBox(width: 8)]),
       body: position.when(
         loading: () => const LoadingSkeleton(),
-        error: (e, _) => Center(
-          child: Text(e is AppFailure && e.code == AppErrorCode.forbidden
-              ? l10n.ticketLinkInvalid
-              : failureMessage(l10n, e)),
-        ),
+        error: (e, _) => e is AppFailure && e.code == AppErrorCode.forbidden
+            ? Center(child: Text(l10n.ticketLinkInvalid))
+            : ErrorRetryView(
+                error: e,
+                onRetry: () => ref.invalidate(guestPositionProvider((ticketId: widget.ticketId, token: widget.token))),
+              ),
         data: (p) => _GuestBody(
           position: p,
           link: link,

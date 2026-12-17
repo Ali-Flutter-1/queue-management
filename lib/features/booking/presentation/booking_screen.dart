@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -209,7 +210,7 @@ class _BookingScreenState extends ConsumerState<BookingScreen> {
           const SizedBox(height: 8),
           ...slots.when(
             loading: () => [const Padding(padding: EdgeInsets.all(32), child: LoadingSkeleton())],
-            error: (e, _) => [Padding(padding: const EdgeInsets.all(24), child: Text(failureMessage(l10n, e)))],
+            error: (e, _) => [ErrorRetryView(error: e, onRetry: () => ref.invalidate(_slotsProvider(_query)))],
             data: (list) {
               if (!list.any((s) => s.isFree)) {
                 return [Padding(padding: const EdgeInsets.symmetric(vertical: 32), child: Center(child: Text(l10n.noSlots)))];

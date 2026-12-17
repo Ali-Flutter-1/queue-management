@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'dart:async';
 
@@ -204,7 +205,12 @@ class _ConsoleState extends ConsumerState<_Console> {
     }
     final error = counters.error ?? board.error;
     if (error != null && (!counters.hasValue || !board.hasValue)) {
-      return Center(child: Text(failureMessage(l10n, error)));
+      return ErrorRetryView(
+        error: error,
+        onRetry: () => ref
+          ..invalidate(staffCountersProvider(branch.id))
+          ..invalidate(staffBoardProvider(branch.id)),
+      );
     }
     final counter = resolveCounter(counters.value!, ref.watch(staffSelectionProvider).counterId);
     if (counter == null) return Center(child: Text(l10n.noCountersYet));

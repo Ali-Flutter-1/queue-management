@@ -26,9 +26,9 @@ Order of work: **slice 1** core loop (FR-6–12) → **slice 2** business setup 
 - [x] FR-9 Live position + estimate (realtime) — ticket screen, "updated X ago", keeps last value on failed refetch
 - [x] FR-10 Staff console: call next (FLOW 5.2), recall, skip, no-show, transfer, start, complete, cancel; counter open/pause/close
 - [x] FR-11 Cancel — customer "Leave queue" with confirm; staff cancel from the line
-- [~] FR-12 Limits — enforced in fake + UI errors ("View my ticket" shortcut). TODO: DB constraints in real backend
+- [x] FR-12 Limits — enforced in fake + UI errors ("View my ticket" shortcut); server: business-level lock + DB guard indexes (ADR-048)
 - [ ] FR-13 Push notifications
-- [~] Concurrency tests + queue logic unit tests — Dart rules + fake + widget flow tests done; server concurrency tests pending backend
+- [x] Concurrency tests + queue logic unit tests — Dart rules + fake + widget flow tests; server: parallel joins, parallel call next, cross-branch FR-12 race, two staff on one bed, busy-morning load test (ADR-048)
 - [ ] Pilot with one barber shop and one clinic
 
 ## Phase 2
@@ -38,7 +38,7 @@ Order of work: **slice A** check-in, no-show, display, language → **slice B** 
 - [x] FR-15 QR check-in — daily rotating code, QR on display, scan (mobile) or type code, staff manual check-in; keeps place in line
 - [x] FR-16 Auto no-show — per-branch minutes, "arrive within" countdown, 3 no-shows/30 days blocks remote join. Real server needs a scheduled job
 - [x] FR-17 Waiting-room display — /display/:branch?t=token, signed out, tokens only, live, token rotation
-- [~] FR-22 Reports — served, avg wait, no-show rate, avg service, peak hours, daily served/no-shows, per service, bed occupancy (hospitals); Today / 7 / 30 days. TODO: CSV/PDF export
+- [x] FR-22 Reports — served, avg wait, no-show rate, avg service, peak hours, daily served/no-shows, per service, bed occupancy (hospitals); Today / 7 / 30 days / custom; CSV + PDF export (ADR-047)
 - [~] FR-23 Language switcher (en/ur), remembered on device, RTL verified by test. Urdu hidden for now: English only, `--dart-define=URDU=true` turns it back on (ADR-044). Urdu polish (native-speaker review, Nastaliq font) deferred until the owner asks for it
 
 ## Phase 3 — Hospital module
@@ -90,6 +90,9 @@ Order: what a real pilot needs first.
 | 2026-11-27 | Initial docs created (AGENTS.md, docs/*) |
 | 2026-12-11 | Backend decided: Serverpod (ADR-042). `packages/queue_domain` shared by app and server; `server/queue_server` slice 1 (phone OTP + JWT, join, call next, staff actions, board, live events) with 11 PostgreSQL integration tests and a CI job |
 | 2026-12-11 | App talks to the server (ADR-043): `ServerBackend` behind the repository interfaces, `BACKEND=server` switch, discovery / account / staff lookup endpoints |
+| 2026-12-17 | Server hardening (ADR-048): fixed FR-12 race across branches (business lock), DB guard indexes (one active ticket per customer / guest phone, one patient per bed, one bed per patient, one waitlist entry), guard violations mapped to app errors, `load_test.dart` (40 joins + 2 counters, bed race); 30 server tests |
+| 2026-12-17 | Report export (ADR-047): Reports → Export → Spreadsheet (CSV) or PDF report; browser downloads, phones share; no personal data; `test/features/report_export_test.dart` |
+| 2026-12-17 | Offline handling (ADR-046): offline banner, "You're offline · Try again" error states with auto-retry, offline launch keeps the sign-in, live screens keep last data and reconnect, more network errors recognised, global error handlers, sign-out works offline; `test/core/offline_test.dart` |
 | 2026-12-17 | UI follow-ups (ADR-045): loading skeletons instead of spinners, side rail on wide customer screens, large-text (200%) test + fixes (login, home cards, staff header and actions, counter picker), last raw colours themed |
 | 2026-12-17 | UI audit + fixes (ADR-045): dark mode contrast across every screen (`AppTones`), login code field and phone field readable by screen readers, staff tab and counter status readable and on one line, named repeated buttons, readable width on desktop, public business page in the app's style, service icons per business type, "Open 24 hours", min 11–12px text |
 | 2026-12-12 | End-to-end check `test_server/` (56 steps: customer, guest, staff, hospital, platform admin through the app's `ServerBackend` against the dev server); web build in server mode clicked through (login, home, profile history, console, setup, reports, beds, public page); `ServerBackend` takes an optional auth storage |

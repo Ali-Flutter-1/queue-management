@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -55,15 +56,14 @@ class PublicBusinessScreen extends ConsumerWidget {
       ),
       body: page.when(
         loading: () => const LoadingSkeleton(),
-        error: (e, _) => Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Text(
-              e is AppFailure && e.code == AppErrorCode.notFound ? l10n.pageNotFound : failureMessage(l10n, e),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ),
+        error: (e, _) => e is AppFailure && e.code == AppErrorCode.notFound
+            ? Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text(l10n.pageNotFound, textAlign: TextAlign.center),
+                ),
+              )
+            : ErrorRetryView(error: e, onRetry: () => ref.invalidate(publicPageProvider(slug))),
         data: (d) => ReadableWidth(
           maxWidth: 560,
           child: ListView(

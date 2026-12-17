@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,7 +10,6 @@ import '../../../app/sign_out_button.dart';
 import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/domain/ticket_status.dart';
-import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/location/location_service.dart';
@@ -162,7 +162,7 @@ class DiscoveryScreen extends ConsumerWidget {
                   loading: () => const SliverToBoxAdapter(
                     child: Padding(padding: EdgeInsets.all(32), child: LoadingSkeleton()),
                   ),
-                  error: (e, _) => SliverToBoxAdapter(child: Center(child: Text(failureMessage(l10n, e)))),
+                  error: (e, _) => SliverToBoxAdapter(child: ErrorRetryView(error: e, onRetry: () => ref.invalidate(searchResultsProvider))),
                   data: (items) => items.isEmpty
                       ? SliverToBoxAdapter(
                           child: Padding(

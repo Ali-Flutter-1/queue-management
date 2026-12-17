@@ -106,6 +106,17 @@ Future<void> lockBranch(Session s, Transaction tx, int branchId) async {
   if (rows.isEmpty) throw fail('NOT_FOUND');
 }
 
+/// FR-12 limits span every branch of a business, so checking them under the
+/// branch lock alone lets two joins at two branches both pass. Taken after
+/// the branch lock (always in that order, so no deadlock). Must run in [tx].
+Future<void> lockBusiness(Session s, Transaction tx, int businessId) async {
+  await s.db.unsafeQuery(
+    'SELECT id FROM "business" WHERE id = @id FOR UPDATE',
+    parameters: QueryParameters.named({'id': businessId}),
+    transaction: tx,
+  );
+}
+
 /// ADR-009: one result per key. A retry returns the first result's id.
 Future<int> once(
   Session s,

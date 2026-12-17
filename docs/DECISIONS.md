@@ -413,3 +413,45 @@ The audit found dark mode unreadable in many places (pale tints with light text,
 - Wide customer screens (>= 840 px) use a `NavigationRail` (`CustomerNavLayout`) instead of the bottom bar.
 - Large text: `test/features/large_text_test.dart` opens the main screens at 200% on a 390 px phone and fails on any overflow. Patterns: wide action buttons use `ButtonLabel` (label wraps), and rows that cannot fit stack when `textScaler.scale(10) > 14`.
 
+
+## ADR-046 — Offline handling: never crash, keep last data, retry
+
+**Status:** Accepted (2026-12-17). Builds on NFR-7 (keep last known data) and ADR-007 (events mean refetch).
+
+No connectivity package: "offline" means "the last server call didn't get through", which is what matters to the user.
+- **Errors:** `failureOf` maps every "couldn't reach the server" error to `AppErrorCode.network`. That covers Serverpod client exceptions, method-stream/WebSocket exceptions, `TimeoutException` and, on mobile/desktop, `SocketException`/`HttpException`/`HandshakeException` (`lib/core/errors/network_error*.dart`, split by platform so web builds).
+- **Status:** `connectionOnlineProvider` (`lib/core/realtime/connection_status.dart`) is set by `liveQuery` and `runAction`. `QueueApp` shows `OfflineBanner` at the top of every screen while it is false.
+- **Live screens:** `liveQuery` errors only if the first fetch fails. After that, failures keep the last value. When a refetch fails or the realtime stream drops, it retries with backoff (1s → 30s) and resubscribes after the next successful fetch.
+- **Error states:** screens use `ErrorRetryView` (`lib/app/error_view.dart`) instead of bare text. Offline errors show "You're offline" with Try again and retry by themselves every 15s, so the waiting-room TV recovers unattended. Other errors show the translated message with Try again (`ref.invalidate(provider)`).
+- **Launch:** if the saved session can't be loaded because of the network, the router stays on `StartupScreen` ("You're offline · Try again"). The user is not sent to login and the saved sign-in is kept.
+- **Sign out** always works on the device, even if the server can't be told.
+- **Last resort:** `main.dart` installs `FlutterError.onError`, `PlatformDispatcher.onError` (log, don't crash) and, in release, a quiet `ErrorWidget`.
+- Actions are not queued offline. They fail with "No internet connection… try again", and the idempotency key makes a retry safe.
+
+## ADR-047 — Report export: CSV and PDF built in the app
+
+**Status:** Accepted (2026-12-17). Completes FR-22 export.
+
+- **Where:** the app builds the files from the `BranchReport` the server already returned (`lib/features/reports/presentation/report_export.dart`), so the file always matches the screen and the server needs no new endpoint. Reports hold counts and times only, never customer names or phone numbers. The PDF says so.
+- **CSV:** one file with sections (summary, per day, per service, per staff, per hour), separated by blank lines. Numbers are plain (minutes, Rs, %) for spreadsheets. UTF-8 with BOM for Excel, RFC 4180 quoting, and cells starting with `= + - @` are prefixed with `'` (no formula injection from service or staff names).
+- **PDF:** package `pdf` (pure Dart), A4, with the same KPIs and tables as the screen. Font: bundled Noto Sans Regular/Bold (`assets/fonts/`, SIL OFL), loaded only when exporting, because the PDF base fonts can't draw `–`, `…` or future Urdu.
+- **Saving:** `fileSharerProvider` (`lib/core/utils/file_share.dart`). Browser: a normal download (`package:web`). Phones/desktop app: the share sheet (`share_plus`). Tests override the provider.
+- **Dependency note:** `image` is capped `<4.11` in pubspec, because image 4.11 needs archive ≥ 4.1 and `pdf` 3.12 allows archive < 4.1. Remove the cap when `pdf` is upgraded (needs Dart ≥ 3.12).
+
+## ADR-048 — Business-level lock for FR-12 and database guards
+
+**Status:** Accepted (2026-12-17). Extends ADR-042 (row locks) and FLOW.md §5.
+
+- **Bug fixed:** the server checked "one active ticket per customer per business" (FR-12) while holding only the branch lock. Two joins by the same customer at two branches of one business, at the same moment, could both pass. `_checkCustomerLimits` / `_checkPhoneLimits` now also take `lockBusiness()` (`SELECT … FROM business FOR UPDATE`). The order is always branch lock first, then business lock, so there is no deadlock.
+- **Database guards:** partial unique indexes from ARCHITECTURE.md §2, created by `ensureDbGuards()` (`server/queue_server/lib/src/business/db_guards.dart`) on every server start and in the test seed:
+  - `ticket_one_active_per_customer`
+  - `ticket_one_active_per_guest_phone` (web guests)
+  - `bed_allocation_one_per_bed`
+  - `bed_allocation_one_per_ticket`
+  - `bed_waitlist_one_active_per_ticket`
+  
+  Serverpod model files can't declare partial indexes, and a hand-edited migration would be dropped by a later repair migration, so they are created with `CREATE UNIQUE INDEX IF NOT EXISTS`. Each guard is never stricter than the code's own check. A guard that can't be created (existing rows break it) is logged as an error and skipped.
+- **Errors:** `withBranch` maps a guard violation (Postgres 23505) to the code the app already handles: `ALREADY_HAS_ACTIVE_TICKET`, `BED_TAKEN`, `INVALID_INPUT`.
+- **Expected log line:** at startup Serverpod prints "The database does not match the target database … Missing Index …" for these five. That is expected. Don't "repair" it.
+- **Tests:** `test/integration/load_test.dart` covers the guards existing, the cross-branch race (fails without the fix), two staff on one bed, and a busy morning (40 joins while 2 counters call/start/complete: unique tokens, everyone served once, audit rows for every step).
+- New rules that span branches (per business or per customer) must take `lockBusiness()` too.

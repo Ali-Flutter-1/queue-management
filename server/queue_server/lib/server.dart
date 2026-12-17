@@ -4,6 +4,7 @@ import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart' show JwtConfigFromPasswords, AuthServicesInit;
 
 import 'src/business/branch_ctx.dart';
+import 'src/business/db_guards.dart';
 import 'src/business/demo_seed.dart';
 import 'src/generated/endpoints.dart';
 import 'src/generated/protocol.dart';
@@ -16,6 +17,14 @@ void run(List<String> args) async {
   pod.initializeAuthServices(tokenManagerBuilders: [JwtConfigFromPasswords()]);
 
   await pod.start();
+
+  // ADR-048: partial unique indexes Serverpod models can't declare.
+  final guardSession = await pod.createSession();
+  try {
+    await ensureDbGuards(guardSession);
+  } finally {
+    await guardSession.close();
+  }
 
   if (pod.runMode == ServerpodRunMode.development) {
     final session = await pod.createSession();

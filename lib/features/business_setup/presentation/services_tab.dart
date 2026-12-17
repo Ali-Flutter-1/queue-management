@@ -1,10 +1,10 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/domain/entities.dart';
-import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/utils/run_action.dart';
 import '../../staff_console/presentation/staff_console_providers.dart';
@@ -33,7 +33,7 @@ class ServicesTab extends ConsumerWidget {
       ),
       body: services.when(
         loading: () => const LoadingSkeleton(),
-        error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+        error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(setupServicesProvider(branchId))),
         data: (list) => list.isEmpty
             ? Center(child: Text(l10n.noServicesYet))
             : ListView(

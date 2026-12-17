@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,7 +45,7 @@ class StaffTab extends ConsumerWidget {
       ),
       body: staff.when(
         loading: () => const LoadingSkeleton(),
-        error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+        error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(setupStaffProvider(businessId))),
         data: (list) => ListView(
           padding: const EdgeInsets.only(bottom: 96),
           children: [

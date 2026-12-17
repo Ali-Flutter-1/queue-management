@@ -1,10 +1,10 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
-import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../staff_console/presentation/staff_shell.dart';
 import 'business_setup_providers.dart';
@@ -44,7 +44,14 @@ class _SetupBody extends ConsumerWidget {
     final business = ref.watch(setupBusinessProvider(businessId));
     final branch = ref.watch(setupBranchProvider(businessId));
     final error = business.error ?? branch.error;
-    if (error != null) return Center(child: Text(failureMessage(l10n, error)));
+    if (error != null) {
+      return ErrorRetryView(
+        error: error,
+        onRetry: () => ref
+          ..invalidate(setupBusinessProvider(businessId))
+          ..invalidate(setupBranchProvider(businessId)),
+      );
+    }
     if (!business.hasValue || !branch.hasValue) return const LoadingSkeleton();
     final b = business.value!;
     final br = branch.value!;

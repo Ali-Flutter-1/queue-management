@@ -647,7 +647,7 @@ abstract class AppLocalizations {
   /// No description provided for @errorNetwork.
   ///
   /// In en, this message translates to:
-  /// **'No connection. Showing the last known information.'**
+  /// **'No internet connection. Check your connection and try again.'**
   String get errorNetwork;
 
   /// No description provided for @businessSetupTitle.
@@ -3811,6 +3811,192 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading…'**
   String get loading;
+
+  /// No description provided for @offlineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline'**
+  String get offlineTitle;
+
+  /// No description provided for @offlineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your internet connection, then try again.'**
+  String get offlineBody;
+
+  /// No description provided for @offlineBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. We\'ll reconnect automatically.'**
+  String get offlineBanner;
+
+  /// No description provided for @errorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong'**
+  String get errorTitle;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @exportReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export'**
+  String get exportReport;
+
+  /// No description provided for @exportCsv.
+  ///
+  /// In en, this message translates to:
+  /// **'Spreadsheet (CSV)'**
+  String get exportCsv;
+
+  /// No description provided for @exportCsvHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens in Excel or Google Sheets'**
+  String get exportCsvHint;
+
+  /// No description provided for @exportPdf.
+  ///
+  /// In en, this message translates to:
+  /// **'PDF report'**
+  String get exportPdf;
+
+  /// No description provided for @exportPdfHint.
+  ///
+  /// In en, this message translates to:
+  /// **'To print or share'**
+  String get exportPdfHint;
+
+  /// No description provided for @exportSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'Summary'**
+  String get exportSummary;
+
+  /// No description provided for @exportPeriod.
+  ///
+  /// In en, this message translates to:
+  /// **'Period'**
+  String get exportPeriod;
+
+  /// No description provided for @exportBranch.
+  ///
+  /// In en, this message translates to:
+  /// **'Branch'**
+  String get exportBranch;
+
+  /// No description provided for @exportGenerated.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated {date}'**
+  String exportGenerated(String date);
+
+  /// No description provided for @exportTotalTickets.
+  ///
+  /// In en, this message translates to:
+  /// **'Total tickets'**
+  String get exportTotalTickets;
+
+  /// No description provided for @exportCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get exportCancelled;
+
+  /// No description provided for @exportWalkIns.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-ins'**
+  String get exportWalkIns;
+
+  /// No description provided for @exportJoinedOnline.
+  ///
+  /// In en, this message translates to:
+  /// **'Joined online'**
+  String get exportJoinedOnline;
+
+  /// No description provided for @exportAppointments.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointments'**
+  String get exportAppointments;
+
+  /// No description provided for @exportWalkAwayRate.
+  ///
+  /// In en, this message translates to:
+  /// **'Walk-away rate'**
+  String get exportWalkAwayRate;
+
+  /// No description provided for @exportPeakHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest hour'**
+  String get exportPeakHour;
+
+  /// No description provided for @exportMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (min)'**
+  String exportMinutes(String label);
+
+  /// No description provided for @exportPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (%)'**
+  String exportPercent(String label);
+
+  /// No description provided for @exportRevenueRs.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (Rs)'**
+  String exportRevenueRs(String label);
+
+  /// No description provided for @exportHours.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} (h)'**
+  String exportHours(String label);
+
+  /// No description provided for @exportHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Hour'**
+  String get exportHour;
+
+  /// No description provided for @exportArrivals.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrivals'**
+  String get exportArrivals;
+
+  /// No description provided for @exportBeds.
+  ///
+  /// In en, this message translates to:
+  /// **'Beds'**
+  String get exportBeds;
+
+  /// No description provided for @exportEtaSamples.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimates checked'**
+  String get exportEtaSamples;
+
+  /// No description provided for @exportSpeedRatio.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed (1.00 = average)'**
+  String get exportSpeedRatio;
+
+  /// No description provided for @exportNoPersonalData.
+  ///
+  /// In en, this message translates to:
+  /// **'No customer names or phone numbers are included.'**
+  String get exportNoPersonalData;
 }
 
 class _AppLocalizationsDelegate

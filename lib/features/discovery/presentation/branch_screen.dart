@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -109,7 +110,7 @@ class _BranchScreenState extends ConsumerState<BranchScreen> {
       body: ReadableWidth(
         child: details.when(
           loading: () => const LoadingSkeleton(),
-          error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+          error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(branchDetailsProvider(widget.branchId))),
           data: (d) => _content(context, d),
         ),
       ),

@@ -13,6 +13,7 @@ import '../domain/bed_status.dart';
 import '../domain/entities.dart';
 import '../domain/geo.dart';
 import '../domain/hospital.dart';
+import '../errors/network_error.dart';
 import '../domain/issue_report.dart';
 import '../domain/notifications.dart';
 import '../domain/queue_rules.dart';
@@ -405,5 +406,7 @@ AppFailure failureOf(Object e) => switch (e) {
       api.ServerpodClientException(:final statusCode) when statusCode == 401 || statusCode == 403 =>
         const AppFailure(AppErrorCode.forbidden),
       api.ServerpodClientException() => const AppFailure(AppErrorCode.network),
+      api.MethodStreamException() => const AppFailure(AppErrorCode.network),
+      _ when isNetworkError(e) => const AppFailure(AppErrorCode.network),
       _ => AppFailure(AppErrorCode.unknown, '$e'),
     };

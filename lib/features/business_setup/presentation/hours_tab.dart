@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +7,6 @@ import 'package:uuid/uuid.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/domain/schedule.dart';
-import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/utils/run_action.dart';
@@ -22,12 +22,11 @@ class HoursTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context);
     return ref
         .watch(setupScheduleProvider(branchId))
         .when(
           loading: () => const LoadingSkeleton(),
-          error: (e, _) => Center(child: Text(failureMessage(l10n, e))),
+          error: (e, _) => ErrorRetryView(error: e, onRetry: () => ref.invalidate(setupScheduleProvider(branchId))),
           data: (s) => _HoursEditor(branchId: branchId, initial: s),
         );
   }

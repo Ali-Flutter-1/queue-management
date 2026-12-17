@@ -90,8 +90,16 @@ class ServerBackend
     }
   }
 
+  /// Signing out always works on this device, even offline: if the server
+  /// can't be told, the local session is still cleared.
   @override
-  Future<void> signOut() => client.auth.signOutDevice();
+  Future<void> signOut() async {
+    try {
+      await client.auth.signOutDevice();
+    } catch (_) {
+      await client.auth.updateSignedInUser(null);
+    }
+  }
 
   // ---------------------------------------------------------- discovery
 

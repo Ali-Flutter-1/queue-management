@@ -1,3 +1,4 @@
+import 'package:queue_server/src/business/db_guards.dart';
 import 'package:queue_server/src/business/demo_seed.dart';
 import 'package:queue_server/src/business/phone_auth.dart';
 import 'package:queue_server/src/generated/protocol.dart';
@@ -19,7 +20,10 @@ Future<TestSessionBuilder> signedIn(TestSessionBuilder base, String phone) async
   );
 }
 
-Future<void> seed(TestSessionBuilder base) => seedDemoData(base.build(), walkIns: false, history: false);
+Future<void> seed(TestSessionBuilder base) async {
+  await ensureDbGuards(base.build());
+  await seedDemoData(base.build(), walkIns: false, history: false);
+}
 
 class Demo {
   Demo(this.branch, this.haircut, this.chair1, this.chair2);

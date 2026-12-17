@@ -332,7 +332,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorNetwork =>
-      'No connection. Showing the last known information.';
+      'No internet connection. Check your connection and try again.';
 
   @override
   String get businessSetupTitle => 'Business setup';
@@ -2163,4 +2163,109 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get loading => 'Loading…';
+
+  @override
+  String get offlineTitle => 'You\'re offline';
+
+  @override
+  String get offlineBody => 'Check your internet connection, then try again.';
+
+  @override
+  String get offlineBanner =>
+      'You\'re offline. We\'ll reconnect automatically.';
+
+  @override
+  String get errorTitle => 'Something went wrong';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get exportReport => 'Export';
+
+  @override
+  String get exportCsv => 'Spreadsheet (CSV)';
+
+  @override
+  String get exportCsvHint => 'Opens in Excel or Google Sheets';
+
+  @override
+  String get exportPdf => 'PDF report';
+
+  @override
+  String get exportPdfHint => 'To print or share';
+
+  @override
+  String get exportSummary => 'Summary';
+
+  @override
+  String get exportPeriod => 'Period';
+
+  @override
+  String get exportBranch => 'Branch';
+
+  @override
+  String exportGenerated(String date) {
+    return 'Generated $date';
+  }
+
+  @override
+  String get exportTotalTickets => 'Total tickets';
+
+  @override
+  String get exportCancelled => 'Cancelled';
+
+  @override
+  String get exportWalkIns => 'Walk-ins';
+
+  @override
+  String get exportJoinedOnline => 'Joined online';
+
+  @override
+  String get exportAppointments => 'Appointments';
+
+  @override
+  String get exportWalkAwayRate => 'Walk-away rate';
+
+  @override
+  String get exportPeakHour => 'Busiest hour';
+
+  @override
+  String exportMinutes(String label) {
+    return '$label (min)';
+  }
+
+  @override
+  String exportPercent(String label) {
+    return '$label (%)';
+  }
+
+  @override
+  String exportRevenueRs(String label) {
+    return '$label (Rs)';
+  }
+
+  @override
+  String exportHours(String label) {
+    return '$label (h)';
+  }
+
+  @override
+  String get exportHour => 'Hour';
+
+  @override
+  String get exportArrivals => 'Arrivals';
+
+  @override
+  String get exportBeds => 'Beds';
+
+  @override
+  String get exportEtaSamples => 'Estimates checked';
+
+  @override
+  String get exportSpeedRatio => 'Speed (1.00 = average)';
+
+  @override
+  String get exportNoPersonalData =>
+      'No customer names or phone numbers are included.';
 }

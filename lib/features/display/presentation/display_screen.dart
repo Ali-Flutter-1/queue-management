@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -42,18 +43,21 @@ class DisplayScreen extends ConsumerWidget {
           body: SafeArea(
             child: board.when(
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (e, _) => Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(
-                    e is AppFailure && e.code == AppErrorCode.forbidden
-                        ? l10n.displayInvalidLink
-                        : l10n.errorGeneric,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                ),
-              ),
+              error: (e, _) => e is AppFailure && e.code == AppErrorCode.forbidden
+                  ? Center(
+                      child: Padding(
+                        padding: const EdgeInsets.all(32),
+                        child: Text(
+                          l10n.displayInvalidLink,
+                          textAlign: TextAlign.center,
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                      ),
+                    )
+                  : ErrorRetryView(
+                      error: e,
+                      onRetry: () => ref.invalidate(displayBoardProvider((branchId: branchId, token: token))),
+                    ),
               data: (b) => _Board(board: b),
             ),
           ),

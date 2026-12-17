@@ -8,6 +8,7 @@ import 'package:serverpod/serverpod.dart';
 
 import '../generated/protocol.dart';
 import 'core.dart';
+import 'db_guards.dart';
 
 /// One branch's day, loaded inside a transaction (normally after
 /// [lockBranch]). Ticket writes go through [save] / [insert] so the snapshot
@@ -465,14 +466,19 @@ class BranchCtx {
 /// (auto-assign, messages) and announces the change after commit.
 Future<T> withBranch<T>(Session s, int branchId, Future<T> Function(BranchCtx ctx) body) async {
   var changed = false;
-  final result = await s.db.transaction((tx) async {
-    await lockBranch(s, tx, branchId);
-    final ctx = await BranchCtx.load(s, tx, branchId);
-    final r = await body(ctx);
-    if (ctx.changed) await ctx.settle();
-    changed = ctx.changed;
-    return r;
-  });
+  final T result;
+  try {
+    result = await s.db.transaction((tx) async {
+      await lockBranch(s, tx, branchId);
+      final ctx = await BranchCtx.load(s, tx, branchId);
+      final r = await body(ctx);
+      if (ctx.changed) await ctx.settle();
+      changed = ctx.changed;
+      return r;
+    });
+  } catch (e, st) {
+    rethrowAsAppFailure(e, st);
+  }
   if (changed) await announce(s, branchId);
   return result;
 }

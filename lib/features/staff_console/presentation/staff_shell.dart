@@ -1,3 +1,4 @@
+import '../../../app/error_view.dart';
 import '../../../app/skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +9,6 @@ import '../../../app/routes.dart';
 import '../../../app/sign_out_button.dart';
 import '../../../app/theme.dart';
 import '../../../core/domain/entities.dart';
-import '../../../core/errors/failure_message.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../domain/staff_queue_repository.dart';
 import '../../auth/presentation/session_controller.dart';
@@ -39,7 +39,7 @@ class StaffShell extends ConsumerWidget {
 
     return branches.when(
       loading: () => const Scaffold(body: LoadingSkeleton()),
-      error: (e, _) => Scaffold(body: Center(child: Text(failureMessage(l10n, e)))),
+      error: (e, _) => Scaffold(body: ErrorRetryView(error: e, onRetry: () => ref.invalidate(myBranchesProvider))),
       data: (list) {
         if (list.isEmpty) {
           return Scaffold(
