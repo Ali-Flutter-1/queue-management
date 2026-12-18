@@ -260,7 +260,7 @@ class ServerBackend
 
   @override
   Future<Counter> setCounterStatus(String counterId, CounterStatus status, {required String idempotencyKey}) =>
-      _call(() async => counterOf(await client.staffQueue.setCounterStatus(serverId(counterId), status.name)));
+      _call(() async => counterOf(await client.staffQueue.setCounterStatus(serverId(counterId), status.name, idempotencyKey)));
 
   @override
   Future<Ticket> callNext(String counterId, {required String idempotencyKey}) =>

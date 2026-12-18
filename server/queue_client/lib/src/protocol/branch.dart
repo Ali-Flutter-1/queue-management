@@ -30,7 +30,6 @@ abstract class Branch implements _i1.SerializableModel {
     String? notifyChannel,
     int? nearTurnAt,
     this.scheduleJson,
-    this.displayToken,
   }) : address = address ?? '',
        utcOffsetMinutes = utcOffsetMinutes ?? 300,
        requireCheckIn = requireCheckIn ?? false,
@@ -55,7 +54,6 @@ abstract class Branch implements _i1.SerializableModel {
     String? notifyChannel,
     int? nearTurnAt,
     String? scheduleJson,
-    String? displayToken,
   }) = _BranchImpl;
 
   factory Branch.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -80,7 +78,6 @@ abstract class Branch implements _i1.SerializableModel {
       notifyChannel: jsonSerialization['notifyChannel'] as String?,
       nearTurnAt: jsonSerialization['nearTurnAt'] as int?,
       scheduleJson: jsonSerialization['scheduleJson'] as String?,
-      displayToken: jsonSerialization['displayToken'] as String?,
     );
   }
 
@@ -120,9 +117,6 @@ abstract class Branch implements _i1.SerializableModel {
   /// BranchSchedule as JSON (queue_domain schedule codec). Null = default hours.
   String? scheduleJson;
 
-  /// Waiting-room display link secret (FR-17).
-  String? displayToken;
-
   /// Returns a shallow copy of this [Branch]
   /// with some or all fields replaced by the given arguments.
   @_i1.useResult
@@ -141,7 +135,6 @@ abstract class Branch implements _i1.SerializableModel {
     String? notifyChannel,
     int? nearTurnAt,
     String? scheduleJson,
-    String? displayToken,
   });
   @override
   Map<String, dynamic> toJson() {
@@ -161,7 +154,6 @@ abstract class Branch implements _i1.SerializableModel {
       'notifyChannel': notifyChannel,
       'nearTurnAt': nearTurnAt,
       if (scheduleJson != null) 'scheduleJson': scheduleJson,
-      if (displayToken != null) 'displayToken': displayToken,
     };
   }
 
@@ -189,7 +181,6 @@ class _BranchImpl extends Branch {
     String? notifyChannel,
     int? nearTurnAt,
     String? scheduleJson,
-    String? displayToken,
   }) : super._(
          id: id,
          businessId: businessId,
@@ -205,7 +196,6 @@ class _BranchImpl extends Branch {
          notifyChannel: notifyChannel,
          nearTurnAt: nearTurnAt,
          scheduleJson: scheduleJson,
-         displayToken: displayToken,
        );
 
   /// Returns a shallow copy of this [Branch]
@@ -227,7 +217,6 @@ class _BranchImpl extends Branch {
     String? notifyChannel,
     int? nearTurnAt,
     Object? scheduleJson = _Undefined,
-    Object? displayToken = _Undefined,
   }) {
     return Branch(
       id: id is int? ? id : this.id,
@@ -244,7 +233,6 @@ class _BranchImpl extends Branch {
       notifyChannel: notifyChannel ?? this.notifyChannel,
       nearTurnAt: nearTurnAt ?? this.nearTurnAt,
       scheduleJson: scheduleJson is String? ? scheduleJson : this.scheduleJson,
-      displayToken: displayToken is String? ? displayToken : this.displayToken,
     );
   }
 }

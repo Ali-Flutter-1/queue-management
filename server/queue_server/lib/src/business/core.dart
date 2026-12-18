@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 import 'dart:math';
 
 import 'package:crypto/crypto.dart';
@@ -160,10 +161,31 @@ String randomCode(int length) =>
     List.generate(length, (_) => _codeAlphabet[_random.nextInt(_codeAlphabet.length)]).join();
 
 
+/// The secret every derived code is keyed with (OTP hashes, check-in codes,
+/// guest links). Outside development/test a missing pepper is a startup
+/// mistake, not something to paper over with a public default.
+String serverPepper(Session s) {
+  final pepper = s.passwords['otpHashPepper'] ?? s.passwords['serviceSecret'] ?? '';
+  if (pepper.isNotEmpty) return pepper;
+  final mode = s.serverpod.runMode;
+  if (mode == ServerpodRunMode.development || mode == ServerpodRunMode.test) return 'dev';
+  throw fail('UNKNOWN', 'otpHashPepper not set');
+}
+
+/// Compares secrets in constant time.
+bool sameSecret(String a, String b) {
+  if (a.length != b.length) return false;
+  var diff = 0;
+  for (var i = 0; i < a.length; i++) {
+    diff |= a.codeUnitAt(i) ^ b.codeUnitAt(i);
+  }
+  return diff == 0;
+}
+
 /// Today's check-in code for a branch (ADR-024): derived, so nothing to
 /// store or rotate; changes every branch-local day.
 String checkInCodeFor(Session s, Branch b, DateTime utcNow) {
-  final pepper = s.passwords['otpHashPepper'] ?? 'dev';
+  final pepper = serverPepper(s);
   final day = localDateOf(b, utcNow).toIso8601String().substring(0, 10);
   final bytes = Hmac(sha256, utf8.encode(pepper)).convert(utf8.encode('checkin:${b.id}:$day')).bytes;
   return [for (var i = 0; i < 6; i++) _codeAlphabet[bytes[i] % _codeAlphabet.length]].join();
@@ -173,7 +195,7 @@ String checkInCodeFor(Session s, Branch b, DateTime utcNow) {
 /// with the server pepper, so a retried join returns the same link and
 /// nothing secret is stored.
 String guestSecretFor(Session s, int ticketId) {
-  final pepper = s.passwords['otpHashPepper'] ?? 'dev';
+  final pepper = serverPepper(s);
   final bytes = Hmac(sha256, utf8.encode(pepper)).convert(utf8.encode('guest:$ticketId')).bytes;
   return [for (var i = 0; i < 24; i++) _codeAlphabet[bytes[i] % _codeAlphabet.length]].join();
 }
@@ -184,7 +206,10 @@ String? normalizeGuestPhone(String? phone) {
   final p = phone.replaceAll(RegExp(r'[\s-]'), '');
   if (p.isEmpty) return null;
   if (!RegExp(r'^\+?\d{10,13}$').hasMatch(p)) throw fail('INVALID_INPUT', 'phone');
-  return p;
+  // One Pakistani number, one form: +923001234567 / 923001234567 → 03001234567,
+  // so the per-phone limit can't be dodged by writing it differently.
+  final pk = RegExp(r'^\+?92(3\d{9})$').firstMatch(p);
+  return pk != null ? '0${pk.group(1)}' : p;
 }
 
 void requireText(String? v, {int max = 120}) {
@@ -233,3 +258,54 @@ String staffDisplayName(Ticket t, AppUser? customer) {
 
 /// What a client may see of a ticket: no link secret, no message state.
 Ticket forClient(Ticket t) => t.copyWith(sentMessageTypes: null, aheadWhenConfirmed: null);
+
+// ------------------------------------------------------------ rate limits
+
+/// Tests set this to act as a caller from one address (in-process calls have
+/// no HTTP request).
+String? testClientIp;
+
+/// The caller's IP address, or null for in-process calls. Behind a proxy or
+/// load balancer set QUEUE_TRUST_PROXY=1 so the address comes from the
+/// proxy's X-Forwarded-For (its last entry, the one the proxy saw). Never
+/// trust that header without a proxy in front: clients could fake it.
+String? clientIp(Session s) {
+  if (testClientIp != null) return testClientIp;
+  final req = s.request;
+  if (req == null) return null;
+  if (Platform.environment['QUEUE_TRUST_PROXY'] == '1') {
+    final forwarded = req.headers.xForwardedFor?.addresses;
+    if (forwarded != null && forwarded.isNotEmpty) return forwarded.last.trim();
+  }
+  return req.connectionInfo.remote.address.toString();
+}
+
+/// Counts one hit for [key] in a fixed window and throws RATE_LIMITED past
+/// [max]. One atomic upsert, so parallel calls are counted correctly and it
+/// works with several server instances (ADR-050).
+Future<void> rateLimit(Session s, String key, {required int max, required Duration window}) async {
+  final now = serverClock();
+  final rows = await s.db.unsafeQuery(
+    'INSERT INTO "rate_bucket" ("key", "windowStart", "hits") VALUES (@key, @now, 1) '
+    'ON CONFLICT ("key") DO UPDATE SET '
+    '"hits" = CASE WHEN "rate_bucket"."windowStart" <= @cutoff THEN 1 ELSE "rate_bucket"."hits" + 1 END, '
+    '"windowStart" = CASE WHEN "rate_bucket"."windowStart" <= @cutoff THEN @now ELSE "rate_bucket"."windowStart" END '
+    'RETURNING "hits"',
+    parameters: QueryParameters.named({'key': key, 'now': now, 'cutoff': now.subtract(window)}),
+  );
+  final hits = rows.first.first as int;
+  if (hits > max) throw fail('RATE_LIMITED');
+}
+
+/// Web guest joins: per caller address per hour, and per branch per
+/// 10 minutes (a flood from many addresses still can't fill a queue).
+const guestJoinsPerIp = 30;
+const guestJoinsPerBranch = 120;
+
+/// Limits per caller IP; skipped for in-process calls. Generous, because
+/// Pakistani mobile networks put many phones behind one address (CGNAT).
+Future<void> rateLimitIp(Session s, String action, {required int max, required Duration window}) async {
+  final ip = clientIp(s);
+  if (ip == null) return;
+  await rateLimit(s, '$action:ip:$ip', max: max, window: window);
+}

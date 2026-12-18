@@ -137,7 +137,6 @@ abstract class Business
       'status': status,
       if (modules != null) 'modules': modules?.toJson(),
       'listedInDiscovery': listedInDiscovery,
-      if (ownerUserId != null) 'ownerUserId': ownerUserId,
       'createdAt': createdAt.toJson(),
     };
   }

@@ -968,12 +968,6 @@ abstract class AppLocalizations {
   /// **'Invited {phone}. They get access when they sign in.'**
   String inviteSent(String phone);
 
-  /// No description provided for @remove.
-  ///
-  /// In en, this message translates to:
-  /// **'Remove'**
-  String get remove;
-
   /// No description provided for @closedNow.
   ///
   /// In en, this message translates to:
@@ -3847,6 +3841,198 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Export'**
   String get exportReport;
+
+  /// No description provided for @serviceFormHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Something customers queue for, and how long it usually takes.'**
+  String get serviceFormHint;
+
+  /// No description provided for @counterFormHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A desk, chair, doctor or room where staff call customers.'**
+  String get counterFormHint;
+
+  /// No description provided for @inviteFormHint.
+  ///
+  /// In en, this message translates to:
+  /// **'They sign in with this number and see your console.'**
+  String get inviteFormHint;
+
+  /// No description provided for @wardFormHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Beds are created and numbered for you.'**
+  String get wardFormHint;
+
+  /// No description provided for @bedFormHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add one more bed to {ward}.'**
+  String bedFormHint(String ward);
+
+  /// No description provided for @minutesShort.
+  ///
+  /// In en, this message translates to:
+  /// **'min'**
+  String get minutesShort;
+
+  /// No description provided for @currencyShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Rs'**
+  String get currencyShort;
+
+  /// No description provided for @serviceNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Haircut, OPD consultation'**
+  String get serviceNameHint;
+
+  /// No description provided for @counterNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Chair 1, Room 4, Dr. Ayesha'**
+  String get counterNameHint;
+
+  /// No description provided for @wardNameHint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Maternity'**
+  String get wardNameHint;
+
+  /// No description provided for @avgMinutesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Used to estimate how long people wait.'**
+  String get avgMinutesHelp;
+
+  /// No description provided for @maxQueueHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Leave empty for no limit.'**
+  String get maxQueueHelp;
+
+  /// No description provided for @maxQueueShortLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Max people waiting'**
+  String get maxQueueShortLabel;
+
+  /// No description provided for @pricingSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Price and limits'**
+  String get pricingSection;
+
+  /// No description provided for @appointmentsSection.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointments'**
+  String get appointmentsSection;
+
+  /// No description provided for @activeHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers can join this service.'**
+  String get activeHelp;
+
+  /// No description provided for @appointmentsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Customers can also book a time.'**
+  String get appointmentsHelp;
+
+  /// No description provided for @counterServicesHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one. Customers for these services are called here.'**
+  String get counterServicesHelp;
+
+  /// No description provided for @wardTypeLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get wardTypeLabel;
+
+  /// No description provided for @bedPrefixHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Beds will be named {prefix}-1, {prefix}-2 …'**
+  String bedPrefixHelp(String prefix);
+
+  /// No description provided for @roleStaffHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Runs the console: calls and serves customers.'**
+  String get roleStaffHelp;
+
+  /// No description provided for @roleAdminHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything staff can do, plus setup, staff and reports.'**
+  String get roleAdminHelp;
+
+  /// No description provided for @canManageBedsHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Admit, move and discharge patients.'**
+  String get canManageBedsHelp;
+
+  /// No description provided for @removeStaffTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String removeStaffTitle(String name);
+
+  /// No description provided for @removeStaffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They lose access to this business straight away. You can invite them again later.'**
+  String get removeStaffBody;
+
+  /// No description provided for @remove.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get remove;
+
+  /// No description provided for @decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get decline;
+
+  /// No description provided for @noVenuesYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No live businesses yet.'**
+  String get noVenuesYet;
+
+  /// No description provided for @suspendTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Suspend {name}?'**
+  String suspendTitle(String name);
+
+  /// No description provided for @suspendBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It disappears from search and can\'t take customers. Everyone waiting or booked is told their ticket is cancelled. You can restore it later.'**
+  String get suspendBody;
+
+  /// No description provided for @declineTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline {name}?'**
+  String declineTitle(String name);
+
+  /// No description provided for @declineBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The application is not approved. You can still approve it later.'**
+  String get declineBody;
 
   /// No description provided for @exportCsv.
   ///

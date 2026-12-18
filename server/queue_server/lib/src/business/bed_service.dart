@@ -383,6 +383,8 @@ class BedService {
         where: (t) => t.wardId.inSet(wardIds) & t.status.inSet({'waiting', 'offered'}), transaction: ctx.tx)) {
       final st = (await _ticket(ctx, e.ticketId))?.status;
       if (st == d.TicketStatus.cancelled.wire || st == d.TicketStatus.noShow.wire) {
+        // Other screens must refetch: a held bed may be freed or re-offered.
+        ctx.changed = true;
         final w = await _dropEntry(ctx, e);
         if (w != null) freed.add(w);
       }

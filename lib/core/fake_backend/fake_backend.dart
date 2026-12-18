@@ -451,9 +451,12 @@ class FakeBackend
       _session ?? (throw const AppFailure(AppErrorCode.forbidden, 'Not signed in'));
 
   /// Tenant + role check (NFR-5).
-  void _requireStaffAt(String businessId) {
+  /// Like the server's requireStaffAt: staff limited to one branch may only
+  /// act there ([branchId] given for branch-level actions).
+  void _requireStaffAt(String businessId, {String? branchId}) {
     final s = _requireSession();
-    if (s.membershipFor(businessId) == null) {
+    final m = s.membershipFor(businessId);
+    if (m == null || (branchId != null && m.branchId != null && m.branchId != branchId)) {
       throw const AppFailure(AppErrorCode.forbidden);
     }
   }
@@ -916,6 +919,10 @@ class FakeBackend
       TicketAction.transfer => t.copyWith(
           status: to,
           serviceId: toServiceId,
+          // Keep the chosen counter only if it offers the new service.
+          preferredCounterId: counterRows[t.preferredCounterId]?.serviceIds.contains(toServiceId) == true
+              ? null
+              : () => null,
           counterId: () => null,
           calledAt: () => null,
           startedAt: () => null,
@@ -1470,20 +1477,20 @@ class FakeBackend
 
   @override
   Future<List<Service>> services(String branchId) async {
-    _requireStaffAt(branches[branchId]?.businessId ?? '');
+    _requireStaffAt(branches[branchId]?.businessId ?? '', branchId: branchId);
     return [for (final svc in serviceRows.values) if (svc.branchId == branchId) svc];
   }
 
   @override
   Future<List<Counter>> counters(String branchId) async {
-    _requireStaffAt(branches[branchId]?.businessId ?? '');
+    _requireStaffAt(branches[branchId]?.businessId ?? '', branchId: branchId);
     return counterRows.values.where((c) => c.branchId == branchId).toList();
   }
 
   @override
   Future<List<BoardEntry>> board(String branchId) async {
     sweepNoShows();
-    _requireStaffAt(branches[branchId]?.businessId ?? '');
+    _requireStaffAt(branches[branchId]?.businessId ?? '', branchId: branchId);
     final active = _todayAt(branchId).where((t) => t.status.isActive);
     return [
       for (final t in sortForCall(active, _now()))
@@ -1501,8 +1508,9 @@ class FakeBackend
   Future<Counter> setCounterStatus(String counterId, CounterStatus status,
       {required String idempotencyKey}) async {
     final c = _counter(counterId);
-    _requireStaffAt(c.businessId);
+    _requireStaffAt(c.businessId, branchId: c.branchId);
     return _once(idempotencyKey, () {
+      if (status == CounterStatus.closed && _isBusy(counterId)) throw const AppFailure(AppErrorCode.counterBusy);
       final updated = c.copyWith(
         status: status,
         currentStaffId: () => status == CounterStatus.open ? _session!.userId : null,
@@ -1517,8 +1525,11 @@ class FakeBackend
   Future<Ticket> callNext(String counterId, {required String idempotencyKey}) async {
     sweepNoShows();
     final c = _counter(counterId);
-    _requireStaffAt(c.businessId);
+    _requireStaffAt(c.businessId, branchId: c.branchId);
     return _once(idempotencyKey, () {
+      if (businessRows[c.businessId]?.status != BusinessStatus.approved) {
+        throw const AppFailure(AppErrorCode.businessNotApproved);
+      }
       if (c.status != CounterStatus.open) {
         throw const AppFailure(AppErrorCode.forbidden, 'Counter is not open');
       }
@@ -1532,7 +1543,7 @@ class FakeBackend
   @override
   Future<CounterDaySummary> counterToday(String counterId) async {
     final c = _counter(counterId);
-    _requireStaffAt(c.businessId);
+    _requireStaffAt(c.businessId, branchId: c.branchId);
     final done = _todayAt(c.branchId)
         .where((t) => t.counterId == counterId && t.status == TicketStatus.completed)
         .toList();
@@ -1553,8 +1564,11 @@ class FakeBackend
   Future<Ticket> callTicket(String counterId, String ticketId, {required String idempotencyKey}) async {
     sweepNoShows();
     final c = _counter(counterId);
-    _requireStaffAt(c.businessId);
+    _requireStaffAt(c.businessId, branchId: c.branchId);
     return _once(idempotencyKey, () {
+      if (businessRows[c.businessId]?.status != BusinessStatus.approved) {
+        throw const AppFailure(AppErrorCode.businessNotApproved);
+      }
       if (c.status != CounterStatus.open) {
         throw const AppFailure(AppErrorCode.forbidden, 'Counter is not open');
       }
@@ -1576,7 +1590,7 @@ class FakeBackend
   @override
   Future<Ticket> act(String ticketId, TicketAction action, {required String idempotencyKey}) async {
     final t = _ticket(ticketId);
-    _requireStaffAt(t.businessId);
+    _requireStaffAt(t.businessId, branchId: t.branchId);
     if (action == TicketAction.call || action == TicketAction.transfer) {
       throw ArgumentError('Use callNext() / transfer() for ${action.wire}');
     }
@@ -1587,9 +1601,9 @@ class FakeBackend
   Future<Ticket> transfer(String ticketId,
       {required String toServiceId, required String idempotencyKey}) async {
     final t = _ticket(ticketId);
-    _requireStaffAt(t.businessId);
+    _requireStaffAt(t.businessId, branchId: t.branchId);
     final target = serviceRows[toServiceId];
-    if (target == null || target.branchId != t.branchId) {
+    if (target == null || target.branchId != t.branchId || !target.isActive) {
       throw const AppFailure(AppErrorCode.notFound, 'Service not found');
     }
     return _once(idempotencyKey,
@@ -1605,7 +1619,7 @@ class FakeBackend
     String? preferredCounterId,
     required String idempotencyKey,
   }) async {
-    _requireStaffAt(branches[branchId]?.businessId ?? '');
+    _requireStaffAt(branches[branchId]?.businessId ?? '', branchId: branchId);
     return _once(
         idempotencyKey,
         () => _createTicket(
@@ -1620,7 +1634,7 @@ class FakeBackend
   @override
   Future<Ticket> setPriority(String ticketId, int level, {required String idempotencyKey}) async {
     final t = _ticket(ticketId);
-    _requireStaffAt(t.businessId);
+    _requireStaffAt(t.businessId, branchId: t.branchId);
     if (!businessRows[t.businessId]!.has(BusinessModule.triage)) {
       throw const AppFailure(AppErrorCode.forbidden, 'Triage module is off');
     }
@@ -1830,7 +1844,7 @@ class FakeBackend
 
   @override
   Future<BranchSchedule> scheduleOf(String branchId) async {
-    _requireStaffAt(_branch(branchId).businessId);
+    _requireStaffAt(_branch(branchId).businessId, branchId: branchId);
     return _scheduleOf(branchId);
   }
 
@@ -1953,6 +1967,9 @@ class FakeBackend
       if (branchId != null && branches[branchId]?.businessId != businessId) {
         throw const AppFailure(AppErrorCode.notFound, 'Branch not found');
       }
+      if (role == StaffRole.businessAdmin && branchId != null) throw const AppFailure(AppErrorCode.invalidInput);
+      // Re-inviting replaces the role; never demote the only admin.
+      if (role != StaffRole.businessAdmin) _requireAnotherAdmin(businessId, normalized);
       _staffRows.removeWhere((r) => r.phone == normalized && r.businessId == businessId);
       _staffRows.add(_StaffRow(normalized, businessId, branchId, role, canManageBeds: canManageBeds));
       return true;
@@ -1967,15 +1984,16 @@ class FakeBackend
   }) async {
     _requireAdminAt(businessId);
     _once(idempotencyKey, () {
-      final admins = _staffRows
-          .where((r) => r.businessId == businessId && r.role == StaffRole.businessAdmin)
-          .toList();
-      if (admins.length == 1 && admins.single.phone == phone) {
-        throw const AppFailure(AppErrorCode.lastAdmin);
-      }
-      _staffRows.removeWhere((r) => r.phone == phone && r.businessId == businessId);
+      final normalized = phone.replaceAll(RegExp(r'[\s-]'), '');
+      _requireAnotherAdmin(businessId, normalized);
+      _staffRows.removeWhere((r) => r.phone == normalized && r.businessId == businessId);
       return true;
     });
+  }
+
+  void _requireAnotherAdmin(String businessId, String phone) {
+    final admins = _staffRows.where((r) => r.businessId == businessId && r.role == StaffRole.businessAdmin).toList();
+    if (admins.length == 1 && admins.single.phone == phone) throw const AppFailure(AppErrorCode.lastAdmin);
   }
 
   // --------------------------------------------------------- platform admin
@@ -2061,8 +2079,20 @@ class FakeBackend
     return _once(idempotencyKey, () {
       final b = businessRows[businessId] ??
           (throw const AppFailure(AppErrorCode.notFound, 'Business not found'));
-      final updated = b.copyWith(status: status);
-      return businessRows[businessId] = updated;
+      if (!canChangeBusinessStatus(b.status, status)) throw const AppFailure(AppErrorCode.invalidTransition);
+      final updated = businessRows[businessId] = b.copyWith(status: status);
+      // ADR-049: suspended → waiting and booked customers are cancelled.
+      if (status == BusinessStatus.suspended) {
+        for (final t in tickets.values.toList()) {
+          if (t.businessId == businessId && (t.status == TicketStatus.waiting || t.status == TicketStatus.booked)) {
+            _transition(t, TicketAction.cancel);
+          }
+        }
+      }
+      for (final br in branches.values.where((br) => br.businessId == businessId)) {
+        _emitQueueUpdated(br.id, '');
+      }
+      return updated;
     });
   }
 
@@ -2202,7 +2232,7 @@ class FakeBackend
   @override
   Future<List<WardView>> bedBoard(String branchId) async {
     final branch = _branch(branchId);
-    _requireStaffAt(branch.businessId);
+    _requireStaffAt(branch.businessId, branchId: branchId);
     _requireBedsModule(branch.businessId);
     sweepNoShows();
     _cleanWaitlist();

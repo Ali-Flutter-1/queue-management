@@ -21,7 +21,7 @@ fields:
   ### BranchSchedule as JSON (queue_domain schedule codec). Null = default hours.
   scheduleJson: String?
   ### Waiting-room display link secret (FR-17).
-  displayToken: String?
+  displayToken: String?, scope=serverOnly
 indexes:
   branch_business_idx:
     fields: businessId

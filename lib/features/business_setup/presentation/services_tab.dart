@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/domain/entities.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/utils/run_action.dart';
+import 'setup_form.dart';
 import '../../staff_console/presentation/staff_console_providers.dart';
 import '../data/business_setup_providers.dart';
 import 'business_setup_providers.dart';
@@ -54,7 +55,11 @@ class ServicesTab extends ConsumerWidget {
                             foreground: context.tones.success,
                           ),
                         if (!s.isActive)
-                          Pill(label: l10n.inactiveLabel, background: context.tones.amberSoft, foreground: context.tones.amberInk),
+                          Pill(
+                            label: l10n.inactiveLabel,
+                            background: context.tones.amberSoft,
+                            foreground: context.tones.amberInk,
+                          ),
                       ],
                       trailing: const Padding(padding: EdgeInsets.all(8), child: Icon(Icons.edit_outlined, size: 20)),
                       onTap: () => _edit(context, ref, s),
@@ -66,10 +71,7 @@ class ServicesTab extends ConsumerWidget {
   }
 
   Future<void> _edit(BuildContext context, WidgetRef ref, Service? existing) async {
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => _ServiceDialog(branchId: branchId, existing: existing),
-    );
+    final saved = await showSetupForm<bool>(context, (_) => _ServiceDialog(branchId: branchId, existing: existing));
     if (saved == true) {
       ref.invalidate(setupServicesProvider(branchId));
       ref.invalidate(staffServicesProvider(branchId));
@@ -112,7 +114,9 @@ class _ServiceDialogState extends ConsumerState<_ServiceDialog> {
     if (!_form.currentState!.validate()) return;
     setState(() => _busy = true);
     final ok = await runAction(context, () async {
-      await ref.read(businessSetupRepositoryProvider).saveService(
+      await ref
+          .read(businessSetupRepositoryProvider)
+          .saveService(
             id: widget.existing?.id,
             branchId: widget.branchId,
             name: _name.text,
@@ -141,88 +145,98 @@ class _ServiceDialogState extends ConsumerState<_ServiceDialog> {
       return n == null || n < 1 ? l10n.errorInvalidInput : null;
     }
 
-    return AlertDialog(
-      title: Text(widget.existing == null ? l10n.addService : l10n.editService),
-      content: Form(
-        key: _form,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    return SetupForm(
+      formKey: _form,
+      icon: Icons.content_cut,
+      title: widget.existing == null ? l10n.addService : l10n.editService,
+      subtitle: l10n.serviceFormHint,
+      primaryLabel: l10n.save,
+      primaryKey: const Key('service.save'),
+      busy: _busy,
+      onPrimary: _save,
+      children: [
+        TextFormField(
+          key: const Key('service.name'),
+          controller: _name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: InputDecoration(labelText: l10n.nameLabel, hintText: l10n.serviceNameHint),
+          validator: required,
+        ),
+        TextFormField(
+          key: const Key('service.minutes'),
+          controller: _minutes,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: l10n.avgMinutesLabel,
+            helperText: l10n.avgMinutesHelp,
+            prefixIcon: const Icon(Icons.timer_outlined),
+            suffixText: l10n.minutesShort,
+          ),
+          validator: positiveInt,
+        ),
+        FormSection(
+          label: l10n.pricingSection,
+          child: FieldRow(
             children: [
-              TextFormField(
-                key: const Key('service.name'),
-                controller: _name,
-                autofocus: true,
-                decoration: InputDecoration(labelText: l10n.nameLabel),
-                validator: required,
-              ),
-              TextFormField(
-                key: const Key('service.minutes'),
-                controller: _minutes,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l10n.avgMinutesLabel),
-                validator: positiveInt,
-              ),
               TextFormField(
                 controller: _price,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: InputDecoration(labelText: l10n.priceOptionalLabel),
-                validator: (v) => v == null || v.trim().isEmpty || (num.tryParse(v) ?? -1) >= 0
-                    ? null
-                    : l10n.errorInvalidInput,
+                decoration: InputDecoration(labelText: l10n.priceOptionalLabel, prefixText: '${l10n.currencyShort} '),
+                validator: (v) =>
+                    v == null || v.trim().isEmpty || (num.tryParse(v) ?? -1) >= 0 ? null : l10n.errorInvalidInput,
               ),
               TextFormField(
                 controller: _maxQueue,
                 keyboardType: TextInputType.number,
-                decoration: InputDecoration(labelText: l10n.maxQueueOptionalLabel),
+                decoration: InputDecoration(labelText: l10n.maxQueueShortLabel, helperText: l10n.maxQueueHelp),
                 validator: (v) => positiveInt(v, optional: true),
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.activeLabel),
-                value: _active,
-                onChanged: (v) => setState(() => _active = v),
-              ),
-              SwitchListTile(
-                key: const Key('service.appointments'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.allowAppointmentsLabel),
-                value: _appointments,
-                onChanged: (v) => setState(() => _appointments = v),
-              ),
-              if (_appointments) ...[
-                TextFormField(
-                  key: const Key('service.slotMinutes'),
-                  controller: _slotMinutes,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(
-                    labelText: l10n.slotMinutesLabel,
-                    hintText: _minutes.text,
-                  ),
-                  validator: (v) {
-                    if (v == null || v.trim().isEmpty) return null;
-                    final n = int.tryParse(v);
-                    return n == null || n < 5 ? l10n.errorInvalidInput : null;
-                  },
-                ),
-                TextFormField(
-                  controller: _slotCapacity,
-                  keyboardType: TextInputType.number,
-                  decoration: InputDecoration(labelText: l10n.slotCapacityLabel),
-                  validator: positiveInt,
-                ),
-              ],
             ],
           ),
         ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(
-          key: const Key('service.save'),
-          onPressed: _busy ? null : _save,
-          child: Text(l10n.save),
+        ToggleCard(
+          key: const Key('service.active'),
+          icon: Icons.check_circle_outline,
+          title: l10n.activeLabel,
+          subtitle: l10n.activeHelp,
+          value: _active,
+          onChanged: (v) => setState(() => _active = v),
         ),
+        ToggleCard(
+          key: const Key('service.appointments'),
+          icon: Icons.event_available_outlined,
+          title: l10n.allowAppointmentsLabel,
+          subtitle: l10n.appointmentsHelp,
+          value: _appointments,
+          onChanged: (v) => setState(() => _appointments = v),
+        ),
+        if (_appointments)
+          FieldRow(
+            children: [
+              TextFormField(
+                key: const Key('service.slotMinutes'),
+                controller: _slotMinutes,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l10n.slotMinutesLabel,
+                  hintText: _minutes.text,
+                  suffixText: l10n.minutesShort,
+                ),
+                validator: (v) {
+                  if (v == null || v.trim().isEmpty) return null;
+                  final n = int.tryParse(v);
+                  return n == null || n < 5 ? l10n.errorInvalidInput : null;
+                },
+              ),
+              TextFormField(
+                controller: _slotCapacity,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(labelText: l10n.slotCapacityLabel),
+                validator: positiveInt,
+              ),
+            ],
+          ),
       ],
     );
   }

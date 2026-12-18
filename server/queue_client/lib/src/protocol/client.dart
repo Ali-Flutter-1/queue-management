@@ -1015,12 +1015,14 @@ class EndpointStaffQueue extends _i2.EndpointRef {
   _i3.Future<_i25.Counter> setCounterStatus(
     int counterId,
     String status,
+    String idempotencyKey,
   ) => caller.callServerEndpoint<_i25.Counter>(
     'staffQueue',
     'setCounterStatus',
     {
       'counterId': counterId,
       'status': status,
+      'idempotencyKey': idempotencyKey,
     },
   );
 

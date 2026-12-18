@@ -2035,6 +2035,11 @@ class Endpoints extends _i1.EndpointDispatch {
               type: _i1.getType<String>(),
               nullable: false,
             ),
+            'idempotencyKey': _i1.ParameterDescription(
+              name: 'idempotencyKey',
+              type: _i1.getType<String>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -2045,6 +2050,7 @@ class Endpoints extends _i1.EndpointDispatch {
                     session,
                     params['counterId'],
                     params['status'],
+                    params['idempotencyKey'],
                   ),
         ),
         'callNext': _i1.MethodConnector(

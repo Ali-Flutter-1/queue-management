@@ -1,0 +1,15 @@
+### A fixed-window request counter (ADR-050), e.g. OTP requests per IP.
+### Rows older than a day are deleted by the minutely job.
+class: RateBucket
+serverOnly: true
+table: rate_bucket
+fields:
+  key: String
+  windowStart: DateTime
+  hits: int
+indexes:
+  rate_bucket_key_idx:
+    fields: key
+    unique: true
+  rate_bucket_window_idx:
+    fields: windowStart

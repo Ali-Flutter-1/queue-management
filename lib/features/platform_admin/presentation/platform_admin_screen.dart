@@ -44,6 +44,32 @@ class _PlatformAdminScreenState extends ConsumerState<PlatformAdminScreen> {
   _Section _section = _Section.overview;
 
   Future<void> _setStatus(BusinessListing l, BusinessStatus status) async {
+    if (status == BusinessStatus.suspended) {
+      // ADR-049: suspending cancels waiting and booked customers, so confirm.
+      final l10n = AppLocalizations.of(context);
+      final pending = l.business.status == BusinessStatus.pending;
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          icon: Icon(pending ? Icons.block : Icons.pause_circle_outline),
+          title: Text(pending ? l10n.declineTitle(l.business.name) : l10n.suspendTitle(l.business.name)),
+          content: Text(pending ? l10n.declineBody : l10n.suspendBody),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
+            FilledButton(
+              key: const Key('admin.confirmStatus'),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(pending ? l10n.decline : l10n.suspend),
+            ),
+          ],
+        ),
+      );
+      if (sure != true || !mounted) return;
+    }
     final ok = await runAction(
       context,
       () => ref
@@ -191,8 +217,10 @@ class _OverviewView extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final overview = ref.watch(_overviewProvider);
-    final listings = ref.watch(_listingsProvider).value ?? const <BusinessListing>[];
-    final pending = listings.where((l) => l.business.status == BusinessStatus.pending).toList();
+    final listingsAsync = ref.watch(_listingsProvider);
+    final pending = (listingsAsync.value ?? const <BusinessListing>[])
+        .where((l) => l.business.status == BusinessStatus.pending)
+        .toList();
 
     return overview.when(
       loading: () => const LoadingSkeleton(),
@@ -224,7 +252,12 @@ class _OverviewView extends ConsumerWidget {
           title: l10n.pendingTitle,
           subtitle: l10n.pendingHelp,
           children: [
-            if (pending.isEmpty)
+            // Don't claim "no pending" while the list is loading or failed.
+            if (!listingsAsync.hasValue && listingsAsync.hasError)
+              ErrorRetryView(error: listingsAsync.error!, onRetry: () => ref.invalidate(_listingsProvider))
+            else if (!listingsAsync.hasValue)
+              const LoadingSkeleton(cards: 2)
+            else if (pending.isEmpty)
               Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Text(l10n.noPending)),
             for (final l in pending) _PendingRow(listing: l, onSetStatus: onSetStatus),
           ],
@@ -407,7 +440,7 @@ class _PendingRow extends StatelessWidget {
               OutlinedButton(
                 key: Key('admin.suspend.${l.business.id}'),
                 onPressed: () => onSetStatus(l, BusinessStatus.suspended),
-                child: Text(l10n.suspend),
+                child: Text(l10n.decline),
               ),
               FilledButton(
                 key: Key('admin.approve.${l.business.id}'),
@@ -472,7 +505,7 @@ class _VenuesTable extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
-    if (venues.isEmpty) return Text(l10n.noPending);
+    if (venues.isEmpty) return Text(l10n.noVenuesYet);
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: DataTable(

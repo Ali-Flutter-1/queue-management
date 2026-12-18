@@ -455,3 +455,34 @@ No connectivity package: "offline" means "the last server call didn't get throug
 - **Expected log line:** at startup Serverpod prints "The database does not match the target database … Missing Index …" for these five. That is expected. Don't "repair" it.
 - **Tests:** `test/integration/load_test.dart` covers the guards existing, the cross-branch race (fails without the fix), two staff on one bed, and a busy morning (40 joins while 2 counters call/start/complete: unique tokens, everyone served once, audit rows for every step).
 - New rules that span branches (per business or per customer) must take `lockBusiness()` too.
+
+## ADR-049 — Role review fixes: business status rules, last admin, setup forms
+
+**Status:** Accepted (2026-12-18). Came out of a code review of the platform admin, business admin and customer flows.
+
+- **Business status moves** (`canChangeBusinessStatus` in `queue_domain/entities.dart`): pending → approved or suspended ("Decline"); approved → suspended; suspended → approved. Nothing goes back to pending. Server and fake both check this (`INVALID_TRANSITION`).
+- **Suspending a business** cancels its waiting and booked tickets, one branch lock at a time, with a `ticket_events` row each, and wakes every branch's live screens. Staff can't call tickets while the business isn't approved (`BUSINESS_NOT_APPROVED`). The app asks for confirmation first.
+- **Admin audit:** every status change writes an `admin_audit_event` row (actor, business, from, to, time). The table is server-only.
+- **Server-only fields:** `Branch.displayToken` and `Business.ownerUserId` are `scope=serverOnly`. The display token used to reach clients through public search, and today's check-in code can be worked out from it.
+- **Secrets:** OTP hashes, check-in codes and guest links use `serverPepper()`. Outside development and test it refuses to fall back to a built-in value. Compares are constant-time (`sameSecret`). Each OTP attempt is counted with one atomic `UPDATE … WHERE attempts < max` before the code is checked, so parallel guesses can't get past the limit.
+- **Last admin:** a business always keeps at least one admin. Removing or demoting the last one fails with `LAST_ADMIN`, checked under `lockBusiness()`. Admins cover every branch, so an admin invite with a branch is `INVALID_INPUT`.
+- **Transfer** refuses an inactive service and drops a chosen staff member who doesn't serve the new service. **A busy counter can't be closed** (`COUNTER_BUSY`).
+- **App routes:** `/staff/setup/<id>` and `/staff/reports/<id>` need an admin membership for that business. Being admin somewhere else isn't enough.
+- **Setup forms** (`lib/features/business_setup/presentation/setup_form.dart`): all business setup add/edit forms use `showSetupForm` + `SetupForm`. That gives a bottom sheet on phones (< 600 px) and a 540 px dialog on wider screens, with an icon header, a subtitle, grouped sections (`FormSection`), whole-card switches (`ToggleCard`), radio cards (`ChoiceCard`), `FieldRow` for side-by-side fields (stacked on small or large-text screens), and a fixed action bar. New setup forms must use it. Destructive staff actions ask first.
+
+## ADR-050 — Rate limits per address, safe first sign-in, deep links through login
+
+**Status:** Accepted (2026-12-18). Follows ADR-049.
+
+- **Rate limits** live in the database (`rate_bucket` table, one atomic upsert per hit, fixed window), so they hold across several server instances. Helpers: `rateLimit()` / `rateLimitIp()` in `core.dart`. Limits:
+  - OTP requests: 60 per hour per address. This is on top of the existing 3 per 10 minutes per phone.
+  - OTP checks: 120 per hour per address. This is on top of the 5 tries per code.
+  - Web guest joins: 30 per hour per address, and 120 per 10 minutes per branch.
+
+  The limits are generous because Pakistani mobile networks put many phones behind one address (CGNAT). Old rows are deleted by the minutely job. Over the limit, the server returns `RATE_LIMITED`, which the app already shows.
+- **Caller address:** the socket address by default. Behind a proxy or load balancer, set `QUEUE_TRUST_PROXY=1` to use the last `X-Forwarded-For` entry. Never set it without a proxy in front, because clients could then fake their address. In-process calls (no HTTP request) are not limited. Tests set `testClientIp`.
+- **First sign-in:** `findOrCreateUser` makes the auth user and the app user in one transaction under a per-phone advisory lock. Two sign-ins at once, or a sign-in and a staff invite at once, give one person and no orphan auth user.
+- **Platform overview:** counted by grouped SQL queries instead of loading every branch. "Today" (tickets and messages) is each branch's own local day.
+- **`setCounterStatus`** now takes an idempotency key on the server like every other mutation (rule 11).
+- **Fake backend:** staff limited to one branch can't act at another branch, the same as the server.
+- **Deep links:** a signed-out user opening an app link goes to `/login?from=<link>` (via the start screen while loading) and lands back on it after signing in, if their role may open it. Only in-app paths are accepted.

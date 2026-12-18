@@ -36,30 +36,59 @@ String homeFor(Session s) => s.isPlatformAdmin
     : Routes.customer;
 
 /// Role guard. Returns a redirect path or `null` to allow.
+///
+/// [location] is the full location (path + query). A signed-out user who
+/// opens a deep link (e.g. a shared ticket or branch link) goes to
+/// `/login?from=<link>` and lands back on it after signing in, if their role
+/// may open it.
 @visibleForTesting
 String? redirectFor({required AsyncValue<Session?> session, required String location}) {
+  final uri = Uri.parse(location);
+  final path = uri.path;
   // Waiting-room screens (FR-17), public business pages (FR-26) and guest
   // tickets (FR-25) work signed out; signed-in users may open them too.
-  if (location.startsWith(Routes.displayPrefix) ||
-      location.startsWith('${Routes.publicPrefix}/') ||
-      location.startsWith('${Routes.guestTicketPrefix}/') ||
-      location.startsWith('${Routes.legalPrefix}/')) {
+  if (path.startsWith(Routes.displayPrefix) ||
+      path.startsWith('${Routes.publicPrefix}/') ||
+      path.startsWith('${Routes.guestTicketPrefix}/') ||
+      path.startsWith('${Routes.legalPrefix}/')) {
     return null;
   }
-  if (session.isLoading && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
-  // Couldn't load the session (e.g. offline at launch): stay on the start
+  final entry = path == Routes.splash || path == Routes.login;
+  // The page to return to after the start screen / sign-in.
+  final pending = entry ? uri.queryParameters['from'] : (_isHome(path) ? null : location);
+  String keepFrom(String target) =>
+      pending == null ? target : Uri(path: target, queryParameters: {'from': pending}).toString();
+
+  // Couldn't load the session yet (or offline at launch): stay on the start
   // screen with Try again rather than signing the user out (ADR-046).
-  if (session.hasError && !session.hasValue) return location == Routes.splash ? null : Routes.splash;
+  if (!session.hasValue && (session.isLoading || session.hasError)) {
+    return path == Routes.splash ? null : keepFrom(Routes.splash);
+  }
   final s = session.value;
-  if (s == null) return location == Routes.login ? null : Routes.login;
-  if (location == Routes.splash || location == Routes.login) return homeFor(s);
-  final adminOnly = location.startsWith('${Routes.staff}/setup') || location.startsWith('${Routes.staff}/reports');
-  if (adminOnly && !s.memberships.any((m) => m.role == StaffRole.businessAdmin)) {
+  if (s == null) return path == Routes.login ? null : keepFrom(Routes.login);
+  if (entry) {
+    final back = pending;
+    if (back != null && _isSafeReturn(back) && redirectFor(session: session, location: back) == null) return back;
     return homeFor(s);
   }
-  if (location.startsWith(Routes.staff) && !s.isStaff) return homeFor(s);
-  if (location.startsWith(Routes.admin) && !s.isPlatformAdmin) return homeFor(s);
+  // Setup and reports are per business: admin of *that* business only.
+  final admin = RegExp('^${Routes.staff}/(setup|reports)/([^/?]+)').firstMatch(path);
+  if (admin != null &&
+      !s.memberships.any((m) => m.businessId == admin.group(2) && m.role == StaffRole.businessAdmin)) {
+    return homeFor(s);
+  }
+  if (path.startsWith(Routes.staff) && !s.isStaff) return homeFor(s);
+  if (path.startsWith(Routes.admin) && !s.isPlatformAdmin) return homeFor(s);
   return null;
+}
+
+bool _isHome(String path) => path == Routes.customer || path == Routes.staff || path == Routes.admin;
+
+/// Only in-app paths: no other sites, no loops back to the start or login.
+bool _isSafeReturn(String from) {
+  if (!from.startsWith('/') || from.startsWith('//') || from.contains('://') || from.contains(r'\')) return false;
+  final path = Uri.tryParse(from)?.path;
+  return path != null && path != Routes.splash && path != Routes.login;
 }
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -72,7 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: Routes.splash,
     refreshListenable: refresh,
     redirect: (context, state) =>
-        redirectFor(session: ref.read(sessionControllerProvider), location: state.matchedLocation),
+        redirectFor(session: ref.read(sessionControllerProvider), location: state.uri.toString()),
     routes: [
       GoRoute(
         path: Routes.splash,
@@ -114,6 +143,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'reschedule',
+                // A hand-typed or truncated link without ?branch=&service= goes
+                // back to the ticket instead of crashing.
+                redirect: (_, state) => state.uri.queryParameters['branch'] == null ||
+                        state.uri.queryParameters['service'] == null
+                    ? Routes.ticket(state.pathParameters['ticketId']!)
+                    : null,
                 builder: (_, state) => BookingScreen(
                   branchId: state.uri.queryParameters['branch']!,
                   serviceId: state.uri.queryParameters['service']!,

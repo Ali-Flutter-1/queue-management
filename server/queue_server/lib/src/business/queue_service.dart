@@ -37,7 +37,7 @@ class QueueService {
   Future<Ticket> cancel(Session s, {required int ticketId, required String key}) async {
     final user = await currentUser(s);
     final ticket = await _ticket(s, ticketId);
-    if (ticket.customerId != user.id) await requireStaffAt(s, user, ticket.businessId);
+    if (ticket.customerId != user.id) await requireStaffAt(s, user, ticket.businessId, branchId: ticket.branchId);
     return _act(s, user.id, ticket, d.TicketAction.cancel, key);
   }
 
@@ -77,7 +77,7 @@ class QueueService {
   Future<TicketPosition> position(Session s, int ticketId) async {
     final user = await currentUser(s);
     final ticket = await _ticket(s, ticketId);
-    if (ticket.customerId != user.id) await requireStaffAt(s, user, ticket.businessId);
+    if (ticket.customerId != user.id) await requireStaffAt(s, user, ticket.businessId, branchId: ticket.branchId);
     return readBranch(s, ticket.branchId, (ctx) async => ctx.positionOf(await _reread(ctx, ticketId)));
   }
 
@@ -194,6 +194,9 @@ class QueueService {
       required String key}) async {
     requireText(name, max: 60);
     final cleanPhone = normalizeGuestPhone(phone);
+    // No sign-in here, so limit by address and cap web joins per branch.
+    await rateLimitIp(s, 'guest_join', max: guestJoinsPerIp, window: const Duration(hours: 1));
+    await rateLimit(s, 'guest_join:branch:$branchId', max: guestJoinsPerBranch, window: const Duration(minutes: 10));
     final ticket = await _ticketResult(s, branchId, (ctx) => once(s, ctx.tx, key: key, userId: null, operation: 'joinAsGuest',
         run: () async => (await _create(ctx,
                 serviceId: serviceId,
@@ -208,7 +211,7 @@ class QueueService {
 
   Future<Ticket> _guestTicket(Session s, int ticketId, String accessToken) async {
     final t = await Ticket.db.findById(s, ticketId);
-    if (t == null || t.source != 'web' || accessToken != guestSecretFor(s, ticketId)) {
+    if (t == null || t.source != 'web' || !sameSecret(accessToken, guestSecretFor(s, ticketId))) {
       throw fail('FORBIDDEN', 'Invalid ticket link');
     }
     return t;
@@ -251,6 +254,7 @@ class QueueService {
     return _ticketResult(s, counter.branchId, (ctx) async {
       await ctx.sweep();
       return once(s, ctx.tx, key: key, userId: user.id, operation: 'callNext', run: () async {
+        if (ctx.business.status != 'approved') throw fail('BUSINESS_NOT_APPROVED');
         final c = ctx.counters[counterId]!;
         if (c.status != 'open') throw fail('INVALID_TRANSITION', 'counter is not open');
         if (ctx.isBusy(counterId)) throw fail('COUNTER_BUSY');
@@ -269,6 +273,7 @@ class QueueService {
     return _ticketResult(s, counter.branchId, (ctx) async {
       await ctx.sweep();
       return once(s, ctx.tx, key: key, userId: user.id, operation: 'callTicket', run: () async {
+        if (ctx.business.status != 'approved') throw fail('BUSINESS_NOT_APPROVED');
         final c = ctx.counters[counterId]!;
         if (c.status != 'open') throw fail('INVALID_TRANSITION', 'counter is not open');
         if (ctx.isBusy(counterId)) throw fail('COUNTER_BUSY');
@@ -307,7 +312,7 @@ class QueueService {
     final ticket = await _ticket(s, ticketId);
     await requireStaffAt(s, user, ticket.businessId, branchId: ticket.branchId);
     return _ticketResult(s, ticket.branchId, (ctx) async {
-      if (ctx.services[toServiceId] == null) throw fail('NOT_FOUND', 'Service not found');
+      if (ctx.services[toServiceId]?.isActive != true) throw fail('NOT_FOUND', 'Service not found');
       return once(s, ctx.tx, key: key, userId: user.id, operation: 'transfer', run: () async {
         final t = await _reread(ctx, ticketId);
         return (await ctx.transition(t, d.TicketAction.transfer, toServiceId: toServiceId, byUserId: user.id)).id!;
@@ -401,22 +406,28 @@ class QueueService {
   }
 
   /// Open, pause or close a counter. Opening records who staffs it.
-  Future<Counter> setCounterStatus(Session s, int counterId, String status) async {
+  Future<Counter> setCounterStatus(Session s, int counterId, String status, {required String key}) async {
     if (!const {'open', 'paused', 'closed'}.contains(status)) throw fail('INVALID_INPUT', 'status');
     final user = await currentUser(s);
     final c = await _counter(s, counterId);
     await requireStaffAt(s, user, c.businessId, branchId: c.branchId);
     return withBranch(s, c.branchId, (ctx) async {
-      final saved = await Counter.db.updateRow(
-        s,
-        ctx.counters[counterId]!.copyWith(status: status, currentStaffId: status == 'open' ? user.id : null),
-        transaction: ctx.tx,
-      );
-      ctx.counters[counterId] = saved;
-      ctx.changed = true;
-      return saved;
+      await once(s, ctx.tx, key: key, userId: user.id, operation: 'setCounterStatus', run: () async {
+        // Finish (or no-show) the current customer first; pausing is fine.
+        if (status == 'closed' && ctx.isBusy(counterId)) throw fail('COUNTER_BUSY');
+        final saved = await Counter.db.updateRow(
+          s,
+          ctx.counters[counterId]!.copyWith(status: status, currentStaffId: status == 'open' ? user.id : null),
+          transaction: ctx.tx,
+        );
+        ctx.counters[counterId] = saved;
+        ctx.changed = true;
+        return saved.id!;
+      });
+      return ctx.counters[counterId]!;
     });
   }
+
 
   // ------------------------------------------------------------ helpers
 

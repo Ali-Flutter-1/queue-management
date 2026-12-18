@@ -33,6 +33,10 @@ final publicPageProvider = StreamProvider.autoDispose.family<BranchDetails, Stri
 
 /// FR-26: public business page `/b/<slug>`. Works signed out (no app, no
 /// account) and signed in (joins as the account holder).
+/// Join intents in flight / their keys (kept across rebuilds of this screen).
+final _joining = <String>{};
+final _joinKeys = <String, String>{};
+
 class PublicBusinessScreen extends ConsumerWidget {
   const PublicBusinessScreen({super.key, required this.slug});
 
@@ -132,16 +136,32 @@ class PublicBusinessScreen extends ConsumerWidget {
     final choice = await pickProvider(context, s);
     if (choice == null || !context.mounted) return;
     if (signedIn) {
+      // One key per intent (branch, service, counter) until it succeeds, and
+      // no second join while one is in flight (rule 11).
+      final intent = '${d.branch.id}/${s.service.id}/${choice.counterId}';
+      if (!_joining.add(intent)) return;
+      final key = _joinKeys.putIfAbsent(intent, () => const Uuid().v4());
       try {
         final t = await ref.read(ticketRepositoryProvider).joinQueue(
-            branchId: d.branch.id,
-            serviceId: s.service.id,
-            preferredCounterId: choice.counterId,
-            idempotencyKey: const Uuid().v4());
+            branchId: d.branch.id, serviceId: s.service.id, preferredCounterId: choice.counterId, idempotencyKey: key);
+        _joinKeys.remove(intent);
         ref.invalidate(myActiveTicketsProvider);
         if (context.mounted) context.go(Routes.ticket(t.id));
+      } on AppFailure catch (e) {
+        _joinKeys.remove(intent);
+        final existing = e.code == AppErrorCode.alreadyHasActiveTicket
+            ? (await ref.read(myActiveTicketsProvider.future)).where((t) => t.businessId == d.business.id).firstOrNull
+            : null;
+        messenger.showSnackBar(SnackBar(
+          content: Text(failureMessage(l10n, e)),
+          action: existing == null || !context.mounted
+              ? null
+              : SnackBarAction(label: l10n.viewMyTicket, onPressed: () => context.go(Routes.ticket(existing.id))),
+        ));
       } catch (e) {
         messenger.showSnackBar(SnackBar(content: Text(failureMessage(l10n, e))));
+      } finally {
+        _joining.remove(intent);
       }
       return;
     }

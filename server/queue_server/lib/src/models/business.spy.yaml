@@ -13,7 +13,7 @@ fields:
   ### FR-35: shown in customer search.
   listedInDiscovery: bool, default=true
   ### Who registered it (platform admin sees their phone).
-  ownerUserId: int?
+  ownerUserId: int?, scope=serverOnly
   createdAt: DateTime
 indexes:
   business_slug_idx:

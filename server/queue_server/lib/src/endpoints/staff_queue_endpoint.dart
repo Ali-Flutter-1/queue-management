@@ -24,8 +24,8 @@ class StaffQueueEndpoint extends Endpoint {
   Future<List<BoardRow>> board(Session session, int branchId) => _q.board(session, branchId);
 
   /// [status]: open | paused | closed.
-  Future<Counter> setCounterStatus(Session session, int counterId, String status) =>
-      _q.setCounterStatus(session, counterId, status);
+  Future<Counter> setCounterStatus(Session session, int counterId, String status, String idempotencyKey) =>
+      _q.setCounterStatus(session, counterId, status, key: idempotencyKey);
 
   Future<Ticket> callNext(Session session, int counterId, String idempotencyKey) =>
       _q.callNext(session, counterId: counterId, key: idempotencyKey);

@@ -24,7 +24,6 @@ abstract class Business implements _i1.SerializableModel {
     required this.status,
     this.modules,
     bool? listedInDiscovery,
-    this.ownerUserId,
     required this.createdAt,
   }) : listedInDiscovery = listedInDiscovery ?? true;
 
@@ -36,7 +35,6 @@ abstract class Business implements _i1.SerializableModel {
     required String status,
     List<String>? modules,
     bool? listedInDiscovery,
-    int? ownerUserId,
     required DateTime createdAt,
   }) = _BusinessImpl;
 
@@ -57,7 +55,6 @@ abstract class Business implements _i1.SerializableModel {
           : _i1.BoolJsonExtension.fromJson(
               jsonSerialization['listedInDiscovery'],
             ),
-      ownerUserId: jsonSerialization['ownerUserId'] as int?,
       createdAt: _i1.DateTimeJsonExtension.fromJson(
         jsonSerialization['createdAt'],
       ),
@@ -85,9 +82,6 @@ abstract class Business implements _i1.SerializableModel {
   /// FR-35: shown in customer search.
   bool listedInDiscovery;
 
-  /// Who registered it (platform admin sees their phone).
-  int? ownerUserId;
-
   DateTime createdAt;
 
   /// Returns a shallow copy of this [Business]
@@ -101,7 +95,6 @@ abstract class Business implements _i1.SerializableModel {
     String? status,
     List<String>? modules,
     bool? listedInDiscovery,
-    int? ownerUserId,
     DateTime? createdAt,
   });
   @override
@@ -115,7 +108,6 @@ abstract class Business implements _i1.SerializableModel {
       'status': status,
       if (modules != null) 'modules': modules?.toJson(),
       'listedInDiscovery': listedInDiscovery,
-      if (ownerUserId != null) 'ownerUserId': ownerUserId,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -137,7 +129,6 @@ class _BusinessImpl extends Business {
     required String status,
     List<String>? modules,
     bool? listedInDiscovery,
-    int? ownerUserId,
     required DateTime createdAt,
   }) : super._(
          id: id,
@@ -147,7 +138,6 @@ class _BusinessImpl extends Business {
          status: status,
          modules: modules,
          listedInDiscovery: listedInDiscovery,
-         ownerUserId: ownerUserId,
          createdAt: createdAt,
        );
 
@@ -163,7 +153,6 @@ class _BusinessImpl extends Business {
     String? status,
     Object? modules = _Undefined,
     bool? listedInDiscovery,
-    Object? ownerUserId = _Undefined,
     DateTime? createdAt,
   }) {
     return Business(
@@ -176,7 +165,6 @@ class _BusinessImpl extends Business {
           ? modules
           : this.modules?.map((e0) => e0).toList(),
       listedInDiscovery: listedInDiscovery ?? this.listedInDiscovery,
-      ownerUserId: ownerUserId is int? ? ownerUserId : this.ownerUserId,
       createdAt: createdAt ?? this.createdAt,
     );
   }

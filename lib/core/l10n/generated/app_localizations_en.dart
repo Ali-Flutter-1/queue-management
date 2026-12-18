@@ -504,9 +504,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get remove => 'Remove';
-
-  @override
   String get closedNow => 'Closed now';
 
   @override
@@ -2182,6 +2179,120 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get exportReport => 'Export';
+
+  @override
+  String get serviceFormHint =>
+      'Something customers queue for, and how long it usually takes.';
+
+  @override
+  String get counterFormHint =>
+      'A desk, chair, doctor or room where staff call customers.';
+
+  @override
+  String get inviteFormHint =>
+      'They sign in with this number and see your console.';
+
+  @override
+  String get wardFormHint => 'Beds are created and numbered for you.';
+
+  @override
+  String bedFormHint(String ward) {
+    return 'Add one more bed to $ward.';
+  }
+
+  @override
+  String get minutesShort => 'min';
+
+  @override
+  String get currencyShort => 'Rs';
+
+  @override
+  String get serviceNameHint => 'e.g. Haircut, OPD consultation';
+
+  @override
+  String get counterNameHint => 'e.g. Chair 1, Room 4, Dr. Ayesha';
+
+  @override
+  String get wardNameHint => 'e.g. Maternity';
+
+  @override
+  String get avgMinutesHelp => 'Used to estimate how long people wait.';
+
+  @override
+  String get maxQueueHelp => 'Optional. Leave empty for no limit.';
+
+  @override
+  String get maxQueueShortLabel => 'Max people waiting';
+
+  @override
+  String get pricingSection => 'Price and limits';
+
+  @override
+  String get appointmentsSection => 'Appointments';
+
+  @override
+  String get activeHelp => 'Customers can join this service.';
+
+  @override
+  String get appointmentsHelp => 'Customers can also book a time.';
+
+  @override
+  String get counterServicesHelp =>
+      'Choose at least one. Customers for these services are called here.';
+
+  @override
+  String get wardTypeLabel => 'Type';
+
+  @override
+  String bedPrefixHelp(String prefix) {
+    return 'Beds will be named $prefix-1, $prefix-2 …';
+  }
+
+  @override
+  String get roleStaffHelp => 'Runs the console: calls and serves customers.';
+
+  @override
+  String get roleAdminHelp =>
+      'Everything staff can do, plus setup, staff and reports.';
+
+  @override
+  String get canManageBedsHelp => 'Admit, move and discharge patients.';
+
+  @override
+  String removeStaffTitle(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get removeStaffBody =>
+      'They lose access to this business straight away. You can invite them again later.';
+
+  @override
+  String get remove => 'Remove';
+
+  @override
+  String get decline => 'Decline';
+
+  @override
+  String get noVenuesYet => 'No live businesses yet.';
+
+  @override
+  String suspendTitle(String name) {
+    return 'Suspend $name?';
+  }
+
+  @override
+  String get suspendBody =>
+      'It disappears from search and can\'t take customers. Everyone waiting or booked is told their ticket is cancelled. You can restore it later.';
+
+  @override
+  String declineTitle(String name) {
+    return 'Decline $name?';
+  }
+
+  @override
+  String get declineBody =>
+      'The application is not approved. You can still approve it later.';
 
   @override
   String get exportCsv => 'Spreadsheet (CSV)';

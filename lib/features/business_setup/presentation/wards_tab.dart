@@ -11,6 +11,7 @@ import '../../../core/utils/run_action.dart';
 import '../../beds/data/bed_providers.dart';
 import '../../beds/presentation/bed_board_screen.dart';
 import '../../../app/theme.dart';
+import 'setup_form.dart';
 import 'setup_item.dart';
 
 /// FR-19: wards and beds (beds module only). Bed status changes happen on
@@ -29,7 +30,7 @@ class WardsTab extends ConsumerWidget {
         key: const Key('setup.addWard'),
         icon: const Icon(Icons.add),
         label: Text(l10n.addWard),
-        onPressed: () => showDialog<void>(context: context, builder: (_) => _WardDialog(branchId: branchId)),
+        onPressed: () => showSetupForm<void>(context, (_) => _WardDialog(branchId: branchId)),
       ),
       body: board.when(
         loading: () => const LoadingSkeleton(),
@@ -64,9 +65,9 @@ class WardsTab extends ConsumerWidget {
 
   Future<void> _addBed(BuildContext context, WidgetRef ref, Ward ward) async {
     final l10n = AppLocalizations.of(context);
-    final label = await showDialog<String>(
-      context: context,
-      builder: (context) => _TextDialog(title: '${l10n.addBed} · ${ward.name}', label: l10n.bedLabel),
+    final label = await showSetupForm<String>(
+      context,
+      (context) => _TextDialog(title: l10n.addBed, subtitle: l10n.bedFormHint(ward.name), label: l10n.bedLabel),
     );
     if (label == null || label.trim().isEmpty || !context.mounted) return;
     await runAction(context,
@@ -120,50 +121,80 @@ class _WardDialogState extends ConsumerState<_WardDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.addWard),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              key: const Key('ward.name'),
-              controller: _name,
-              autofocus: true,
-              decoration: InputDecoration(labelText: l10n.wardNameLabel),
-            ),
-            DropdownButtonFormField<WardType>(
-              initialValue: _type,
-              decoration: InputDecoration(labelText: l10n.counterKindLabel),
-              items: [for (final t in WardType.values) DropdownMenuItem(value: t, child: Text(l10n.wardType(t)))],
-              onChanged: (t) => setState(() => _type = t!),
-            ),
-            TextField(
-              key: const Key('ward.count'),
-              controller: _count,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(labelText: l10n.bedCountLabel),
-            ),
-            TextField(
-              key: const Key('ward.prefix'),
-              controller: _prefix,
-              decoration: InputDecoration(labelText: l10n.bedPrefixLabel, hintText: 'W'),
-            ),
-          ],
+    final count = int.tryParse(_count.text);
+    final countOk = count != null && count >= 0 && count <= 100;
+    final name = _name.text.trim();
+    final prefix = _prefix.text.trim().isNotEmpty ? _prefix.text.trim() : (name.isEmpty ? 'W' : name.substring(0, 1).toUpperCase());
+    return SetupForm(
+      icon: Icons.bed_outlined,
+      title: l10n.addWard,
+      subtitle: l10n.wardFormHint,
+      primaryLabel: l10n.save,
+      primaryKey: const Key('ward.save'),
+      busy: _busy,
+      onPrimary: name.isNotEmpty && countOk ? _save : null,
+      children: [
+        TextField(
+          key: const Key('ward.name'),
+          controller: _name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(labelText: l10n.wardNameLabel, hintText: l10n.wardNameHint),
+          onChanged: (_) => setState(() {}),
         ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(key: const Key('ward.save'), onPressed: _busy ? null : _save, child: Text(l10n.save)),
+        FormSection(
+          label: l10n.wardTypeLabel,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final t in WardType.values)
+                ChoiceChip(
+                  key: Key('ward.type.${t.name}'),
+                  label: Text(l10n.wardType(t)),
+                  selected: _type == t,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _type = t),
+                ),
+            ],
+          ),
+        ),
+        FormSection(
+          label: l10n.bedsSection,
+          helper: l10n.bedPrefixHelp(prefix),
+          child: FieldRow(
+            children: [
+              TextField(
+                key: const Key('ward.count'),
+                controller: _count,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l10n.bedCountLabel,
+                  prefixIcon: const Icon(Icons.bed_outlined),
+                  errorText: countOk ? null : l10n.errorInvalidInput,
+                ),
+                onChanged: (_) => setState(() {}),
+              ),
+              TextField(
+                key: const Key('ward.prefix'),
+                controller: _prefix,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(labelText: l10n.bedPrefixLabel, hintText: prefix),
+                onChanged: (_) => setState(() {}),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }
 }
 
 class _TextDialog extends StatefulWidget {
-  const _TextDialog({required this.title, required this.label});
+  const _TextDialog({required this.title, required this.subtitle, required this.label});
 
   final String title;
+  final String subtitle;
   final String label;
 
   @override
@@ -182,21 +213,22 @@ class _TextDialogState extends State<_TextDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(widget.title),
-      content: TextField(
-        key: const Key('textDialog.field'),
-        controller: _c,
-        autofocus: true,
-        decoration: InputDecoration(labelText: widget.label),
-        onSubmitted: (v) => Navigator.pop(context, v),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(
-          key: const Key('textDialog.ok'),
-          onPressed: () => Navigator.pop(context, _c.text),
-          child: Text(l10n.add),
+    return SetupForm(
+      icon: Icons.add_box_outlined,
+      title: widget.title,
+      subtitle: widget.subtitle,
+      primaryLabel: l10n.add,
+      primaryKey: const Key('textDialog.ok'),
+      onPrimary: _c.text.trim().isEmpty ? null : () => Navigator.pop(context, _c.text),
+      children: [
+        TextField(
+          key: const Key('textDialog.field'),
+          controller: _c,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: InputDecoration(labelText: widget.label),
+          onChanged: (_) => setState(() {}),
+          onSubmitted: (v) => v.trim().isEmpty ? null : Navigator.pop(context, v),
         ),
       ],
     );

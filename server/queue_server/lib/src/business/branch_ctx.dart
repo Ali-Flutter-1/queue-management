@@ -171,6 +171,10 @@ class BranchCtx {
       d.TicketAction.transfer => t.copyWith(
           status: to.wire,
           serviceId: toServiceId,
+          // Keep the chosen counter only if it offers the new service, or no
+          // counter could ever call this ticket.
+          preferredCounterId:
+              counters[t.preferredCounterId]?.serviceIds.contains(toServiceId) == true ? t.preferredCounterId : null,
           counterId: null,
           calledAt: null,
           startedAt: null,
@@ -491,6 +495,7 @@ Future<T> readBranch<T>(Session s, int branchId, Future<T> Function(BranchCtx ct
 /// every branch with tickets today.
 Future<void> runTimedJobs(Session s) async {
   final now = serverClock();
+  await RateBucket.db.deleteWhere(s, where: (t) => t.windowStart < now.subtract(const Duration(days: 1)));
   final ids = <int>{
     for (final t in await Ticket.db.find(
       s,

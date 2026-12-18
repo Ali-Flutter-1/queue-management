@@ -35,6 +35,39 @@ void main() {
     expect(_go(_staff, Routes.customer), isNull, reason: 'staff are customers too');
   });
 
+  test('deep links survive sign-in', () {
+    const link = '/home/ticket/t1';
+    final login = _go(null, link)!;
+    expect(Uri.parse(login).path, Routes.login);
+    expect(Uri.parse(login).queryParameters['from'], link);
+    expect(_go(_customer, login), link);
+    // A link the role can't open goes home instead.
+    expect(_go(_customer, '/login?from=${Uri.encodeComponent(Routes.admin)}'), Routes.customer);
+    // Only in-app paths.
+    expect(_go(_customer, '/login?from=${Uri.encodeComponent('//evil.example')}'), Routes.customer);
+    expect(_go(_customer, '/login?from=${Uri.encodeComponent('https://evil.example')}'), Routes.customer);
+    // Through the start screen while the session loads.
+    final splash = redirectFor(session: const AsyncLoading(), location: link)!;
+    expect(Uri.parse(splash).queryParameters['from'], link);
+    expect(_go(_customer, splash), link);
+    expect(_go(null, splash), login);
+  });
+
+  test('setup and reports need admin of that business', () {
+    const owner = Session(
+      userId: 'o',
+      phone: '4',
+      memberships: [
+        Membership(businessId: 'b1', role: StaffRole.businessAdmin),
+        Membership(businessId: 'b2', role: StaffRole.staff),
+      ],
+    );
+    expect(_go(owner, '/staff/setup/b1'), isNull);
+    expect(_go(owner, '/staff/reports/b1'), isNull);
+    expect(_go(owner, '/staff/setup/b2'), Routes.staff);
+    expect(_go(owner, '/staff/reports/b3'), Routes.staff);
+  });
+
   test('while loading, stay on splash', () {
     expect(redirectFor(session: const AsyncLoading(), location: Routes.customer), Routes.splash);
   });

@@ -2815,6 +2815,7 @@ class _StaffQueueEndpoint {
     _i1.TestSessionBuilder sessionBuilder,
     int counterId,
     String status,
+    String idempotencyKey,
   ) async {
     return _i1.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -2830,6 +2831,7 @@ class _StaffQueueEndpoint {
           parameters: _i1.testObjectToJson({
             'counterId': counterId,
             'status': status,
+            'idempotencyKey': idempotencyKey,
           }),
           serializationManager: _serializationManager,
         );

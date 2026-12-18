@@ -11,6 +11,20 @@ enum BusinessType { barber, salon, clinic, hospital, bank, lab, other }
 
 enum BusinessStatus { pending, approved, suspended }
 
+/// Platform admin moves (ADR-049): approve or decline an application,
+/// suspend a live business, restore a suspended one. Nothing goes back to
+/// pending. Setting the current status again is a no-op.
+bool canChangeBusinessStatus(BusinessStatus from, BusinessStatus to) =>
+    from == to ||
+    switch ((from, to)) {
+      (BusinessStatus.pending, BusinessStatus.approved) ||
+      (BusinessStatus.pending, BusinessStatus.suspended) ||
+      (BusinessStatus.approved, BusinessStatus.suspended) ||
+      (BusinessStatus.suspended, BusinessStatus.approved) =>
+        true,
+      _ => false,
+    };
+
 enum BusinessModule { queue, appointments, triage, beds }
 
 /// Modules switched on at registration (ADR-001). Platform admin can change later.
@@ -319,6 +333,7 @@ class Ticket {
     int? tokenNo,
     DateTime? Function()? slotTime,
     String? Function()? counterId,
+    String? Function()? preferredCounterId,
     int? priority,
     bool? urgentFlag,
     TicketStatus? status,
@@ -341,7 +356,7 @@ class Ticket {
         customerId: customerId,
         walkInName: walkInName,
         walkInPhone: walkInPhone,
-        preferredCounterId: preferredCounterId,
+        preferredCounterId: preferredCounterId != null ? preferredCounterId() : this.preferredCounterId,
         etaMinAtJoin: etaMinAtJoin ?? this.etaMinAtJoin,
         etaMaxAtJoin: etaMaxAtJoin ?? this.etaMaxAtJoin,
         source: source,

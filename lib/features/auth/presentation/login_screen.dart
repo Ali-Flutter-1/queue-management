@@ -215,7 +215,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                             TextButton(
                               key: const Key('login.terms'),
                               onPressed: () => context.go(
-                                Routes.legal(Routes.terms, from: Routes.login),
+                                Routes.legal(Routes.terms, from: _here(context)),
                               ),
                               child: Text(l10n.termsOfService),
                             ),
@@ -225,7 +225,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               onPressed: () => context.go(
                                 Routes.legal(
                                   Routes.privacy,
-                                  from: Routes.login,
+                                  from: _here(context),
                                 ),
                               ),
                               child: Text(l10n.privacyPolicy),
@@ -512,5 +512,14 @@ class _OtpBoxes extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// This page with its `from` link, so Terms/Privacy come back to it.
+String _here(BuildContext context) {
+  try {
+    return GoRouterState.of(context).uri.toString();
+  } catch (_) {
+    return Routes.login;
   }
 }

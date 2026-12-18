@@ -96,7 +96,7 @@ void main() {
     await tester.tap(find.byKey(const Key('setup.addCounter')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byKey(const Key('counter.name')), 'Room A');
-    await tester.tap(find.byType(CheckboxListTile));
+    await tester.tap(find.descendant(of: find.byKey(const Key('counter.services')), matching: find.byType(FilterChip)));
     await tester.pump();
     await tester.tap(find.byKey(const Key('counter.save')));
     await tester.pumpAndSettle();

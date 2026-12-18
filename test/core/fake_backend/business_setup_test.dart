@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:queue/core/domain/entities.dart';
 import 'package:queue/core/domain/roles.dart';
 import 'package:queue/core/domain/schedule.dart';
+import 'package:queue/core/domain/ticket_status.dart';
 import 'package:queue/core/errors/app_failure.dart';
 import 'package:queue/core/fake_backend/fake_backend.dart';
 
@@ -141,6 +142,35 @@ void main() {
     expect(backend.staffOf(ids.businessId), _failsWith(AppErrorCode.forbidden));
   });
 
+  test('staff limited to one branch cannot act at another branch', () async {
+    final ids = await setUpSalon();
+    // A second branch of the same business (no add-branch screen yet).
+    backend.branches['br-2'] =
+        Branch(id: 'br-2', businessId: ids.businessId, name: 'Gulberg', address: 'Main Blvd');
+    final svc2 = await backend.saveService(branchId: 'br-2', name: 'Facial', avgMinutes: 30, idempotencyKey: key());
+    final ctr2 = await backend.saveCounter(
+        branchId: 'br-2', name: 'Room B', kind: CounterKind.room, serviceIds: {svc2.id}, idempotencyKey: key());
+    await backend.inviteStaff(
+        businessId: ids.businessId,
+        phone: _newStaff,
+        role: StaffRole.staff,
+        branchId: ids.branchId,
+        idempotencyKey: key());
+
+    await signIn(_newStaff);
+    expect(
+      backend.setCounterStatus(ctr2.id, CounterStatus.open, idempotencyKey: key()),
+      _failsWith(AppErrorCode.forbidden),
+    );
+    expect(
+      backend.addWalkIn(branchId: 'br-2', serviceId: svc2.id, name: 'Sara', idempotencyKey: key()),
+      _failsWith(AppErrorCode.forbidden),
+    );
+    // Their own branch works.
+    final own = backend.counterRows.values.firstWhere((c) => c.branchId == ids.branchId);
+    await backend.setCounterStatus(own.id, CounterStatus.paused, idempotencyKey: key());
+  });
+
   test('invalid phone and last admin are refused', () async {
     final ids = await setUpSalon();
     expect(
@@ -151,6 +181,41 @@ void main() {
       backend.removeStaff(businessId: ids.businessId, phone: _owner, idempotencyKey: key()),
       _failsWith(AppErrorCode.lastAdmin),
     );
+  });
+
+  test('the only admin cannot demote themselves; admins cover every branch', () async {
+    final ids = await setUpSalon();
+    expect(
+      backend.inviteStaff(businessId: ids.businessId, phone: _owner, role: StaffRole.staff, idempotencyKey: key()),
+      _failsWith(AppErrorCode.lastAdmin),
+    );
+    expect(
+      backend.inviteStaff(
+          businessId: ids.businessId,
+          phone: _newStaff,
+          role: StaffRole.businessAdmin,
+          branchId: ids.branchId,
+          idempotencyKey: key()),
+      _failsWith(AppErrorCode.invalidInput),
+    );
+  });
+
+  test('status moves are checked; suspending cancels waiting tickets and stops calls', () async {
+    final ids = await setUpSalon();
+    await signIn(fakeAdminPhone);
+    await backend.setBusinessStatus(ids.businessId, BusinessStatus.approved, idempotencyKey: key());
+    expect(
+      backend.setBusinessStatus(ids.businessId, BusinessStatus.pending, idempotencyKey: key()),
+      _failsWith(AppErrorCode.invalidTransition),
+    );
+    await signIn(_customer);
+    final t = await backend.joinQueue(branchId: ids.branchId, serviceId: ids.serviceId, idempotencyKey: key());
+
+    await signIn(fakeAdminPhone);
+    await backend.setBusinessStatus(ids.businessId, BusinessStatus.suspended, idempotencyKey: key());
+    await signIn(_customer);
+    expect(await backend.myActiveTickets(), isEmpty);
+    expect(backend.tickets[t.id]!.status, TicketStatus.cancelled);
   });
 
   test('admins of one business cannot touch another (tenant isolation)', () async {

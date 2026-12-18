@@ -8,6 +8,7 @@ import '../../../core/domain/entities.dart';
 import '../../../core/l10n/generated/app_localizations.dart';
 import '../../../core/l10n/l10n_labels.dart';
 import '../../../core/utils/run_action.dart';
+import 'setup_form.dart';
 import '../data/business_setup_providers.dart';
 import 'business_setup_providers.dart';
 import '../../../app/theme.dart';
@@ -64,9 +65,9 @@ class CountersTab extends ConsumerWidget {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.addServiceFirst)));
       return;
     }
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => _CounterDialog(branchId: branchId, services: services, existing: existing),
+    final saved = await showSetupForm<bool>(
+      context,
+      (_) => _CounterDialog(branchId: branchId, services: services, existing: existing),
     );
     if (saved == true) ref.invalidate(setupCountersProvider(branchId));
   }
@@ -117,51 +118,67 @@ class _CounterDialogState extends ConsumerState<_CounterDialog> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final canSave = !_busy && _name.text.trim().isNotEmpty && _serviceIds.isNotEmpty;
-    return AlertDialog(
-      title: Text(widget.existing == null ? l10n.addCounter : l10n.editCounter),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TextField(
-              key: const Key('counter.name'),
-              controller: _name,
-              autofocus: true,
-              decoration: InputDecoration(labelText: l10n.nameLabel),
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 12),
-            DropdownButtonFormField<CounterKind>(
-              initialValue: _kind,
-              decoration: InputDecoration(labelText: l10n.counterKindLabel),
-              items: [
-                for (final k in CounterKind.values)
-                  DropdownMenuItem(value: k, child: Text(l10n.counterKind(k))),
-              ],
-              onChanged: (k) => setState(() => _kind = k!),
-            ),
-            const SizedBox(height: 16),
-            Text(l10n.servicesServedLabel, style: Theme.of(context).textTheme.labelLarge),
-            for (final s in widget.services)
-              CheckboxListTile(
-                key: Key('counter.service.${s.id}'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(s.name),
-                value: _serviceIds.contains(s.id),
-                onChanged: (v) => setState(() => v! ? _serviceIds.add(s.id) : _serviceIds.remove(s.id)),
-              ),
-          ],
+    return SetupForm(
+      icon: Icons.chair_alt_outlined,
+      title: widget.existing == null ? l10n.addCounter : l10n.editCounter,
+      subtitle: l10n.counterFormHint,
+      primaryLabel: l10n.save,
+      primaryKey: const Key('counter.save'),
+      busy: _busy,
+      onPrimary: canSave ? _save : null,
+      children: [
+        TextField(
+          key: const Key('counter.name'),
+          controller: _name,
+          autofocus: true,
+          textCapitalization: TextCapitalization.words,
+          decoration: InputDecoration(labelText: l10n.nameLabel, hintText: l10n.counterNameHint),
+          onChanged: (_) => setState(() {}),
         ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(
-          key: const Key('counter.save'),
-          onPressed: canSave ? _save : null,
-          child: Text(l10n.save),
+        FormSection(
+          label: l10n.counterKindLabel,
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final k in CounterKind.values)
+                ChoiceChip(
+                  key: Key('counter.kind.${k.name}'),
+                  avatar: Icon(_kindIcon(k), size: 18),
+                  label: Text(l10n.counterKind(k)),
+                  selected: _kind == k,
+                  showCheckmark: false,
+                  onSelected: (_) => setState(() => _kind = k),
+                ),
+            ],
+          ),
+        ),
+        FormSection(
+          label: l10n.servicesServedLabel,
+          helper: l10n.counterServicesHelp,
+          child: Wrap(
+            key: const Key('counter.services'),
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final s in widget.services)
+                FilterChip(
+                  key: Key('counter.service.${s.id}'),
+                  label: Text(s.name),
+                  selected: _serviceIds.contains(s.id),
+                  onSelected: (v) => setState(() => v ? _serviceIds.add(s.id) : _serviceIds.remove(s.id)),
+                ),
+            ],
+          ),
         ),
       ],
     );
   }
 }
+
+IconData _kindIcon(CounterKind k) => switch (k) {
+      CounterKind.desk => Icons.desk_outlined,
+      CounterKind.chair => Icons.chair_alt_outlined,
+      CounterKind.doctor => Icons.medical_services_outlined,
+      CounterKind.room => Icons.meeting_room_outlined,
+    };

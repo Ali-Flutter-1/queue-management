@@ -75,9 +75,17 @@ class Holiday {
 
 class BranchSchedule {
   BranchSchedule({required List<DayHours> week, this.holidays = const []})
-      : assert(week.length == 7 && week.map((d) => d.weekday).toSet().length == 7,
-            'week needs one entry per weekday'),
-        week = List.unmodifiable([...week]..sort((a, b) => a.weekday.compareTo(b.weekday)));
+      : week = List.unmodifiable(_checkedWeek(week)..sort((a, b) => a.weekday.compareTo(b.weekday)));
+
+  /// A real check, not an assert: a bad week saved from any client would
+  /// otherwise break every lookup for that branch in production.
+  static List<DayHours> _checkedWeek(List<DayHours> week) {
+    final days = week.map((d) => d.weekday).toSet();
+    if (week.length != 7 || days.length != 7 || days.any((d) => d < 1 || d > 7)) {
+      throw ArgumentError.value(week.length, 'week', 'needs one entry per weekday 1-7');
+    }
+    return [...week];
+  }
 
   /// Exactly 7 entries, Monday first.
   final List<DayHours> week;

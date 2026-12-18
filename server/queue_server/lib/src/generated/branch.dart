@@ -188,7 +188,6 @@ abstract class Branch implements _i1.TableRow<int?>, _i1.ProtocolSerialization {
       'notifyChannel': notifyChannel,
       'nearTurnAt': nearTurnAt,
       if (scheduleJson != null) 'scheduleJson': scheduleJson,
-      if (displayToken != null) 'displayToken': displayToken,
     };
   }
 

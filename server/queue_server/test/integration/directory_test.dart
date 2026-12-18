@@ -62,10 +62,10 @@ void main() {
       expect(row.displayName, '0301•••11');
       expect(row.serviceName, 'Haircut');
 
-      final paused = await endpoints.staffQueue.setCounterStatus(staff, demo.chair1.id!, 'paused');
+      final paused = await endpoints.staffQueue.setCounterStatus(staff, demo.chair1.id!, 'paused', key());
       expect(paused.status, 'paused');
-      await expectLater(endpoints.staffQueue.setCounterStatus(ali, demo.chair1.id!, 'open'), failsWith('FORBIDDEN'));
-      await endpoints.staffQueue.setCounterStatus(staff, demo.chair1.id!, 'open');
+      await expectLater(endpoints.staffQueue.setCounterStatus(ali, demo.chair1.id!, 'open', key()), failsWith('FORBIDDEN'));
+      await endpoints.staffQueue.setCounterStatus(staff, demo.chair1.id!, 'open', key());
     });
   });
 }

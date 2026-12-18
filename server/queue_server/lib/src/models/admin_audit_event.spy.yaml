@@ -1,0 +1,15 @@
+### NFR-5 / ADR-049: who changed a business's status, from what, to what, when.
+class: AdminAuditEvent
+serverOnly: true
+table: admin_audit_event
+fields:
+  actorUserId: int
+  businessId: int
+  ### e.g. set_business_status
+  action: String
+  fromValue: String?
+  toValue: String?
+  at: DateTime
+indexes:
+  admin_audit_business_idx:
+    fields: businessId, at

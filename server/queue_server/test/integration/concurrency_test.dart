@@ -1,3 +1,4 @@
+import 'package:queue_server/src/business/phone_auth.dart';
 import 'package:queue_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
 import 'package:test/test.dart';
@@ -63,6 +64,15 @@ void main() {
         endpoints.staffQueue.callNext(staff, demo.chair2.id!, key()),
       ]);
       expect(called[0].id, isNot(called[1].id));
+    });
+
+    test('parallel first sign-ins make one person', () async {
+      final phone = '0302${DateTime.now().microsecondsSinceEpoch % 10000000}'.padRight(11, '0');
+      final results = await Future.wait([
+        for (var i = 0; i < 6; i++) findOrCreateUser(sb.build(), phone),
+      ]);
+      expect(results.map((u) => u.id).toSet(), hasLength(1));
+      expect(await AppUser.db.count(sb.build(), where: (t) => t.phone.equals(phone)), 1);
     });
   });
 }

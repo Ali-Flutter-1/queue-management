@@ -12,6 +12,7 @@ import '../../../core/utils/run_action.dart';
 import '../data/business_setup_providers.dart';
 import 'business_setup_providers.dart';
 import '../../../app/theme.dart';
+import 'setup_form.dart';
 import 'setup_item.dart';
 
 /// FR-3: invite staff by phone and assign roles. An invite becomes a
@@ -33,9 +34,9 @@ class StaffTab extends ConsumerWidget {
         icon: const Icon(Icons.person_add_alt),
         label: Text(l10n.inviteStaff),
         onPressed: () async {
-          final invited = await showDialog<String>(
-            context: context,
-            builder: (_) => _InviteDialog(businessId: businessId, bedsEnabled: bedsEnabled),
+          final invited = await showSetupForm<String>(
+            context,
+            (_) => _InviteDialog(businessId: businessId, bedsEnabled: bedsEnabled),
           );
           if (invited != null && context.mounted) {
             ref.invalidate(setupStaffProvider(businessId));
@@ -66,6 +67,27 @@ class StaffTab extends ConsumerWidget {
                   tooltip: l10n.remove,
                   icon: const Icon(Icons.person_remove_outlined),
                   onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (context) => AlertDialog(
+                        icon: const Icon(Icons.person_remove_outlined),
+                        title: Text(l10n.removeStaffTitle(m.name ?? m.phone)),
+                        content: Text(l10n.removeStaffBody),
+                        actions: [
+                          TextButton(onPressed: () => Navigator.pop(context, false), child: Text(l10n.cancel)),
+                          FilledButton(
+                            key: const Key('staff.remove.confirm'),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: Theme.of(context).colorScheme.error,
+                              foregroundColor: Theme.of(context).colorScheme.onError,
+                            ),
+                            onPressed: () => Navigator.pop(context, true),
+                            child: Text(l10n.remove),
+                          ),
+                        ],
+                      ),
+                    );
+                    if (confirmed != true || !context.mounted) return;
                     final ok = await runAction(
                       context,
                       () => ref.read(businessSetupRepositoryProvider).removeStaff(
@@ -133,48 +155,60 @@ class _InviteDialogState extends ConsumerState<_InviteDialog> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return AlertDialog(
-      title: Text(l10n.inviteStaff),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            key: const Key('invite.phone'),
-            controller: _phone,
-            autofocus: true,
-            keyboardType: TextInputType.phone,
-            decoration: InputDecoration(labelText: l10n.phoneLabel, hintText: l10n.phoneHint),
+    return SetupForm(
+      icon: Icons.person_add_alt,
+      title: l10n.inviteStaff,
+      subtitle: l10n.inviteFormHint,
+      primaryLabel: l10n.inviteStaff,
+      primaryKey: const Key('invite.submit'),
+      busy: _busy,
+      error: _error,
+      onPrimary: _submit,
+      children: [
+        TextField(
+          key: const Key('invite.phone'),
+          controller: _phone,
+          autofocus: true,
+          keyboardType: TextInputType.phone,
+          decoration: InputDecoration(
+            labelText: l10n.phoneLabel,
+            hintText: l10n.phoneHint,
+            prefixIcon: const Icon(Icons.phone_iphone),
           ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<StaffRole>(
-            initialValue: _role,
-            decoration: InputDecoration(labelText: l10n.roleLabel),
-            items: [
-              for (final r in StaffRole.values) DropdownMenuItem(value: r, child: Text(l10n.staffRole(r))),
-            ],
-            onChanged: (r) => setState(() => _role = r!),
-          ),
-          if (widget.bedsEnabled && _role == StaffRole.staff)
-            CheckboxListTile(
-              key: const Key('invite.beds'),
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.canManageBedsLabel),
-              value: _canManageBeds,
-              onChanged: (v) => setState(() => _canManageBeds = v!),
-            ),
-          if (_error != null) ...[
-            const SizedBox(height: 8),
-            Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          ],
-        ],
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.cancel)),
-        FilledButton(
-          key: const Key('invite.submit'),
-          onPressed: _busy ? null : _submit,
-          child: Text(l10n.inviteStaff),
         ),
+        FormSection(
+          label: l10n.roleLabel,
+          child: Column(
+            children: [
+              ChoiceCard(
+                key: const Key('invite.role.staff'),
+                icon: Icons.badge_outlined,
+                title: l10n.staffRole(StaffRole.staff),
+                subtitle: l10n.roleStaffHelp,
+                selected: _role == StaffRole.staff,
+                onTap: () => setState(() => _role = StaffRole.staff),
+              ),
+              const SizedBox(height: 8),
+              ChoiceCard(
+                key: const Key('invite.role.admin'),
+                icon: Icons.admin_panel_settings_outlined,
+                title: l10n.staffRole(StaffRole.businessAdmin),
+                subtitle: l10n.roleAdminHelp,
+                selected: _role == StaffRole.businessAdmin,
+                onTap: () => setState(() => _role = StaffRole.businessAdmin),
+              ),
+            ],
+          ),
+        ),
+        if (widget.bedsEnabled && _role == StaffRole.staff)
+          ToggleCard(
+            key: const Key('invite.beds'),
+            icon: Icons.bed_outlined,
+            title: l10n.canManageBedsLabel,
+            subtitle: l10n.canManageBedsHelp,
+            value: _canManageBeds,
+            onChanged: (v) => setState(() => _canManageBeds = v),
+          ),
       ],
     );
   }
