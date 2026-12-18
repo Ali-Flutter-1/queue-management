@@ -4183,6 +4183,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No customer names or phone numbers are included.'**
   String get exportNoPersonalData;
+
+  /// Shown under the code boxes in demo builds
+  ///
+  /// In en, this message translates to:
+  /// **'Demo: the code is always 123456.'**
+  String get demoCodeHint;
 }
 
 class _AppLocalizationsDelegate

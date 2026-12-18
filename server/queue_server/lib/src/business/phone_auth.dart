@@ -27,9 +27,10 @@ typedef OtpSender = Future<void> Function(Session session, String phone, String 
 
 OtpSender? productionOtpSender;
 
+/// Fixed code [devOtpCode], no SMS: development, tests, and demo mode.
 bool _isDevRun(Session s) {
   final mode = s.serverpod.runMode;
-  return mode == ServerpodRunMode.development || mode == ServerpodRunMode.test;
+  return mode == ServerpodRunMode.development || mode == ServerpodRunMode.test || isDemoMode;
 }
 
 String _hash(Session s, String phone, String code) {

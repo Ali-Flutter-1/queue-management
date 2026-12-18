@@ -486,3 +486,12 @@ No connectivity package: "offline" means "the last server call didn't get throug
 - **`setCounterStatus`** now takes an idempotency key on the server like every other mutation (rule 11).
 - **Fake backend:** staff limited to one branch can't act at another branch, the same as the server.
 - **Deep links:** a signed-out user opening an app link goes to `/login?from=<link>` (via the start screen while loading) and lands back on it after signing in, if their role may open it. Only in-app paths are accepted.
+
+## ADR-051 — Hosting on Railway; public demo mode; path URLs on web
+
+**Status:** Accepted (2026-12-18). Hosting choice for the pilot and demo. See docs/DEPLOY.md.
+
+- **Railway**, three services built from the GitHub repo: PostgreSQL, `queue-api` (`deploy/server.Dockerfile`: AOT-compiled Serverpod in a scratch image, `--mode production --apply-migrations`) and `queue-web` (`deploy/web.Dockerfile`: Flutter web built with `BACKEND=server`, served by nginx). All config and secrets come from environment variables (`SERVERPOD_*`, `SERVERPOD_PASSWORD_*`). `config/production.yaml` runs only the API server (no Insights or web server).
+- **Demo mode** (`QUEUE_DEMO_MODE=1`): fixed sign-in code `123456` and the demo data seeded on start, until an SMS provider is chosen (ADR-004). Anyone can sign in as anyone, so it's only for demos. The web build's `DEMO=true` shows the code on the sign-in screen. The real secrets (`otpHashPepper`, JWT keys) are still required in demo mode.
+- **Path URLs on web** (`usePathUrlStrategy`): share links and QR codes (`/b/<slug>`, `/t/<id>?k=`, `/display/...`) are plain paths, so the web host must serve `index.html` for unknown paths (`deploy/nginx.conf.template`).
+- **One API replica** until the minutely job moves to a FutureCall.

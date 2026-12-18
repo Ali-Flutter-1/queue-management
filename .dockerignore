@@ -1,0 +1,15 @@
+# Never send local secrets to a build.
+**/config/passwords.yaml
+**/.env
+**/.env.*
+# Build output and caches (rebuilt in the image).
+**/.dart_tool/
+**/build/
+.git/
+.idea/
+.vscode/
+android/
+ios/
+macos/
+windows/
+linux/

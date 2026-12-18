@@ -35,6 +35,7 @@ It is a **real product meant for launch** (first market: Pakistan, Urdu + Englis
 - Demo data: the app's fake backend also seeds 14 past days of finished tickets for reports (`seedHistory: true`; tests usually leave it off).
 - Demo data: "Fade Barbers" (2 walk-ins waiting, Chair 1 open, Chair 2 closed) and "City Clinic" (shows the not-an-emergency notice).
 - **Backend: Serverpod (Dart), ADR-042.** `packages/queue_domain/` holds the rules shared by app and server (app's `lib/core/domain/*` re-export it). `server/queue_server/` implements every repository operation (slices 1–3) with integration tests; its dev seed matches the demo logins. The app runs on `FakeBackend` by default; `--dart-define=BACKEND=server` switches it to `ServerBackend` (`lib/core/server_backend/`, ADR-043). Keep UI on repository interfaces (ADR-006).
+- Hosting: Railway (ADR-051, docs/DEPLOY.md); public demo uses `QUEUE_DEMO_MODE=1` (code 123456) until an SMS provider is chosen.
 - Git: `main` on https://github.com/Ali-Flutter-1/queue-management. Commit/push only when asked. CI: `.github/workflows/ci.yml` (analyze + test).
 - Progress is tracked in [docs/ROADMAP.md](docs/ROADMAP.md).
 

@@ -1311,5 +1311,7 @@
   "exportEtaSamples": "Estimates checked",
   "exportSpeedRatio": "Speed (1.00 = average)",
   "exportNoPersonalData": "No customer names or phone numbers are included.",
-  "@loading": {"description": "Screen-reader text while a screen's data loads."}
+  "@loading": {"description": "Screen-reader text while a screen's data loads."},
+  "demoCodeHint": "Demo: the code is always 123456.",
+  "@demoCodeHint": {"description": "Shown under the code boxes in demo builds"}
 }

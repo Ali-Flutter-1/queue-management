@@ -1,9 +1,11 @@
 import 'dart:async';
+import 'dart:io' show stderr;
 
 import 'package:serverpod/serverpod.dart';
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart' show JwtConfigFromPasswords, AuthServicesInit;
 
 import 'src/business/branch_ctx.dart';
+import 'src/business/core.dart' show isDemoMode;
 import 'src/business/db_guards.dart';
 import 'src/business/demo_seed.dart';
 import 'src/generated/endpoints.dart';
@@ -26,7 +28,10 @@ void run(List<String> args) async {
     await guardSession.close();
   }
 
-  if (pod.runMode == ServerpodRunMode.development) {
+  if (isDemoMode) {
+    stderr.writeln('QUEUE_DEMO_MODE is on: sign-in code is always 123456. Demo only, no real customers.');
+  }
+  if (pod.runMode == ServerpodRunMode.development || isDemoMode) {
     final session = await pod.createSession();
     try {
       await seedDemoData(session);

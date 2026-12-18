@@ -21,6 +21,10 @@ abstract final class AppConfig {
 
   static const useServer = backend == 'server';
 
+  /// Public demo build (`--dart-define=DEMO=true`, server in demo mode): sign
+  /// in with the fixed code 123456. The in-memory backend is always a demo.
+  static const isDemo = bool.fromEnvironment('DEMO') || !useServer;
+
   /// Serverpod API origin, `--dart-define=SERVER_URL=https://api.example.com/`.
   static const serverUrl = String.fromEnvironment(
     'SERVER_URL',

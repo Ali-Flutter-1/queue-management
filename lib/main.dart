@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
@@ -8,6 +9,9 @@ import 'app/retry_policy.dart';
 import 'core/settings/settings_store.dart';
 
 Future<void> main() async {
+  // Plain paths (/b/<slug>, /t/<id>) so shared links and QR codes open the
+  // right page on web. The host must serve index.html for unknown paths.
+  usePathUrlStrategy();
   WidgetsFlutterBinding.ensureInitialized();
   installErrorHandlers();
   final prefs = await SharedPreferences.getInstance();

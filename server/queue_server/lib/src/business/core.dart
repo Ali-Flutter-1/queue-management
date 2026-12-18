@@ -259,6 +259,13 @@ String staffDisplayName(Ticket t, AppUser? customer) {
 /// What a client may see of a ticket: no link secret, no message state.
 Ticket forClient(Ticket t) => t.copyWith(sentMessageTypes: null, aheadWhenConfirmed: null);
 
+// ------------------------------------------------------------ demo mode
+
+/// Public demo deployment (ADR-051): QUEUE_DEMO_MODE=1 accepts the fixed
+/// sign-in code and seeds the demo businesses. Anyone can then sign in as
+/// any number, so never turn it on for real customers.
+bool get isDemoMode => Platform.environment['QUEUE_DEMO_MODE'] == '1';
+
 // ------------------------------------------------------------ rate limits
 
 /// Tests set this to act as a caller from one address (in-process calls have

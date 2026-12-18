@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/domain/phone.dart';
 import '../../../app/routes.dart';
 import '../../../app/language_button.dart';
@@ -269,6 +270,16 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onChanged: () => setState(() {}),
                         label: l10n.enterCodeTitle,
                       ),
+                      if (AppConfig.isDemo) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          l10n.demoCodeHint,
+                          key: const Key('login.demoHint'),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
                       if (_error != null) ...[
                         const SizedBox(height: 8),
                         Text(

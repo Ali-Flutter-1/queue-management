@@ -2380,4 +2380,7 @@ class AppLocalizationsUr extends AppLocalizations {
   @override
   String get exportNoPersonalData =>
       'No customer names or phone numbers are included.';
+
+  @override
+  String get demoCodeHint => 'Demo: the code is always 123456.';
 }
